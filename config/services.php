@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    'alena_diligence' => [
+        'webhook_url' => env('WEBHOOK_ALENA_DILIGENCE'),
+        'token' => env('WEBHOOK_ALENA_DILIGENCE_TOKEN'),
+    ],
+
+    'counterparties' => [
+        'url' => env('COUNTERPARTIES_API_URL'),
+        'token' => env('COUNTERPARTIES_API_TOKEN'),
+    ],
+
 ];
