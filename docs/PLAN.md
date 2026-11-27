@@ -116,7 +116,7 @@ app/
   Enums/            RoleName, Permission, ServiceType, ServiceRequestStatus, ServiceRequestResult,
                     PersonType, DocumentType, AiResponseStatus, MeetingSignatureStatus,
                     Support\{TicketStatus, TicketPriority, CloseReason, SupportPermission} (vienen de v1)
-                    (todos con label() y color(); backed por los MISMOS strings que hoy hay en BD)
+                    (todos con getLabel()/getColor() de Filament (HasLabel, HasColor); backed por los MISMOS strings que hoy hay en BD)
   Models/           Company, User, Profile, ServiceRequest, ServiceRequestDocument, ServiceRequestMember,
                     DocumentRead, CounterpartyType, UserCounterparty,
                     MeetingDocument, MeetingAssistant, MeetingSignature, MeetingEvidence,
@@ -147,6 +147,7 @@ Pendiente ──asignar operador──▶ En proceso ──cerrar con resultado�
    ├──rechazar──▶ Rechazada
    └──cancelar (cliente)──▶ Cancelada por el cliente / Cancelada
 ```
+Además, como en v1: el operador puede **cancelar** una solicitud En proceso o Intensificada (→ Cancelada) y **devolver al inicio** cualquier solicitud (→ Pendiente). Las reglas están en `ServiceRequestStatus::canTransitionTo()` y sus tests.
 Respuesta IA: llega por webhook → `ai_response_status = Pendiente` → el operador **aprueba** (cierra con el resultado de la IA, `num_consult = no_vixor`) o **rechaza**. En v1, aprobar también marcaba `status_accounting = 'Por facturar'`; en v2 ese paso **se quita** (D3).
 
 ---
@@ -174,7 +175,7 @@ Principios: **conservar los UUID y los IDs enteros**, conservar `code`, conserva
 | `meeting_signatures` | `assistant_metting_document` | Mismo `id`; `approved`, `ip_address`, `browser`, `device`, `comment`, `approval_date`. 1.377 firmas pendientes; **29 con enlace vivo** (menos de 30 días) que dependen del `APP_KEY` (H5). |
 | `meeting_evidences` | `metting_document_evidences` | Mismo `id`, `disk`, `path`. |
 | `support_tickets`, `support_ticket_messages`, `support_ticket_attachments`, `support_ticket_events`, `support_categories`, `support_canned_responses`, `support_settings`, `support_attention_log` | mismas tablas de v1 | **Se conservan los nombres** (ya están bien escritos) y los IDs. Los adjuntos se quedan en su disco y ruta. Ajustar las referencias polimórficas a las clases nuevas. |
-| `activity_log` | `activity_log` | Migrar ajustando `subject_type`/`causer_type` a las clases nuevas. |
+| `activity_log` | `activity_log` | Migrar ajustando `subject_type`/`causer_type` a las clases nuevas (`ServiceRequestModel` → `ServiceRequest`, etc.). v2 usa spatie/activitylog **v5**: los cambios van en la columna `attribute_changes` (`{attributes, old}`), no dentro de `properties` como en v1; el ETL los mueve. Conservar el log `solicitudes` (historial, §5.5). |
 | — | `polygraph_requests`, `vetting_requests`, `provider`, `segmentations`, `jobs`, `failed_jobs`, `sessions`, `cache*`, `personal_access_tokens` | No se migran (en producción las 4 primeras tienen **0 filas**). Quedan en el respaldo de v1. |
 | `client_data_views` + vistas | `view_service_finexus`, `view_service_solfinanza` | Configuración vista ↔ empresa; las vistas se recrean con el contrato de v1 (P12). |
 
@@ -229,11 +230,12 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 ### P2 — Núcleo de dominio: esquema, enums, modelos, roles
 **Agente:** `database-architect` → `backend-architect`. **Depende de:** P0, P1.
 - Migraciones v2 según §3 (UUID donde v1 usa UUID; conservar tipos de ID).
-- Enums de §2.3 con `label()`/`color()` y **tests que fijan los strings** (deben coincidir con los de v1).
+- Enums de §2.3 con `getLabel()`/`getColor()` (contratos `HasLabel`/`HasColor` de Filament) y **tests que fijan los strings** (deben coincidir con los de v1).
 - Modelos, relaciones, casts, factories, `softDeletes`.
 - `RoleSeeder` + `PermissionSeeder` **idempotentes** desde `RoleName`/`Permission`; matriz rol→permiso replicada de `role_has_permissions` de producción (P1).
 - Policies base y `Gate::before` para Root.
 **Terminado cuando:** `migrate:fresh --seed` limpio; tests de enums, relaciones y policies en verde.
+**Decisiones tomadas en el P2:** las tablas `support_*` se crean en el **P11** (se portan con su migración de v1, sin tocar archivos de otros paquetes); `RolesAndPermissionsSeeder` no borra roles ni permisos desconocidos (los avisa); los tipos de contraparte se siembran desde `database/seeders/data/counterparty_types.json` (copia del catálogo de producción) y el seeder no pisa cambios hechos desde la aplicación; el historial de solicitudes (§5.5) ya registra el ciclo de vida desde el modelo.
 
 ### P3 — Autenticación, usuarios, clientes y catálogos
 **Agente:** `fullstack-developer`. **Depende de:** P2. **Leer de v1:** `Livewire/Admin/Users/*`, `Livewire/Admin/Clients/*`, `Livewire/Oficial/Clients/*`, `Livewire/Admin/CounterpartyTypes/*`, `Services/{UsersService,CompaniesService,CounterpartyTypeService}.php`, `Mail/Admin/NotificationNewUserMail.php`, `Http/Controllers/User/ProfileController.php`.
@@ -259,7 +261,8 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 - **Respuesta IA**: `POST /api/service-requests/{code}/ai-response` con `X-Webhook-Token` (`hash_equals`), mismo contrato JSON de v1; modal de revisión; aprobar/rechazar.
 - **No** hay contabilidad ni pagos a proveedores (D2, D3): ninguna Action escribe campos contables.
 - Registro de lectura de informes (`document_reads`: IP, navegador, dispositivo).
-**Tests:** todas las transiciones válidas e inválidas; correos enviados por transición (`Mail::fake`); `Para revisión` se guarda bien (§1.3); aprobación IA equivale a v1.
+- **Historial de solicitudes** (§5.5): página Filament con permiso `service.history`.
+**Tests:** todas las transiciones válidas e inválidas; correos enviados por transición (`Mail::fake`); `Para revisión` se guarda bien (§1.3); aprobación IA equivale a v1; la línea de tiempo del historial (portar los casos de `tests/Feature/Admin/ServiceRequestHistoryTest.php` de v1).
 
 ### P6 — Reportes y estadísticas
 **Agente:** `fullstack-developer` (+ skill `dataviz`). **Depende de:** P5. **Leer de v1:** `Livewire/Statistics/{DueDiligences,GeneralStatistics}.php`, `Livewire/Reports/{GenerarReports,GeneralReports}.php` (**no** `AccountantReports` ni `AdministrativeReports`: salen con D2/D3), `Exports/Reports/*`, `Services/{ServiceRequests::generalreports,paginatereports,dashboardService}.php`.
@@ -340,6 +343,13 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 `/operaciones/service-request/documents/{base64}`, `/documents/concepts/{base64}`, `/download-concept/{base64}`, `/send-comments/{base64}`, `/metting-documents/signature/process/{token}`: decodifican, **validan que el recurso exista y que el enlace corresponda a un documento de esa solicitud**, registran la lectura y redirigen a la URL firmada nueva. `/documents/formats/{base64}` y `/documents/supplers/{base64}` **no** se reimplementan como descarga libre: piden iniciar sesión.
 
 ---
+
+### 5.5 Historial de solicitudes (función agregada en v1 el 2026-11-27)
+En v1 (PR #13 y #14 y commit `18dc8c7`) se agregó una línea de tiempo por solicitud. El volcado de producción del 2026-11-27 aún no la tiene, así que en producción el log `solicitudes` puede llegar vacío o con pocas filas. En v2:
+- **P2 (hecho):** `ServiceRequest` registra con spatie/activitylog en el log `solicitudes` los campos del ciclo de vida (`code`, `type_service`, `status`, `result`, `user_operador_id`, `ai_response_status`, `intensified_at`, `intensified_reason`, `ddi_docs_uploaded_at`, `date_end_service`); **nunca** datos personales del evaluado ni la respuesta de la IA. Permiso `service.history` (asignado a Root, asignable a cualquier rol). `activitylog:clean` queda **bloqueado**: el historial es evidencia de auditoría.
+- **P5:** las Actions que cargan informes o conceptos (en v1 eran columnas `result_document`, `concept_document`, `custom_concept_document`; en v2 son filas de `service_request_documents`) registran un evento en el log `solicitudes` sobre la solicitud, para que la línea de tiempo muestre "Se emitió el concepto" / "Se cargó el concepto del oficial de cumplimiento".
+- **P5:** servicio `ServiceRequestTimeline` portado de v1 (eventos del log + fechas guardadas en la solicitud para las anteriores al historial; rechazo/cancelación sin registro se aproxima con `updated_at` y el motivo) y página **Historial de solicitudes**: búsqueda por número de documento (mínimo 3 caracteres, máximo 50 resultados), tabla con código, evaluado, documento, cliente, tipo, estado y fecha, y la línea de tiempo en un modal.
+- **P7:** migrar `activity_log` con el log `solicitudes` (ver §3) y verificar en `legacy:verify` que el conteo coincide.
 
 ## 6. Cronograma orientativo
 
