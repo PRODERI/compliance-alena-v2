@@ -3,16 +3,31 @@
 namespace App\Filament\Resources\ServiceRequests\Pages;
 
 use App\Actions\ServiceRequests\SaveServiceRequest;
+use App\Filament\Resources\ServiceRequests\Schemas\ServiceRequestForm;
 use App\Filament\Resources\ServiceRequests\ServiceRequestResource;
+use App\Filament\Support\HasHelpText;
 use App\Models\User;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Resources\Pages\CreateRecord\Concerns\HasWizard;
+use Filament\Schemas\Components\Wizard\Step;
 use Illuminate\Database\Eloquent\Model;
 
 class CreateServiceRequest extends CreateRecord
 {
+    use HasHelpText;
+    use HasWizard;
+
+    protected static string $help = 'create_service_request';
+
     protected static string $resource = ServiceRequestResource::class;
 
     protected static bool $canCreateAnother = false;
+
+    /** @return list<Step> */
+    public function getSteps(): array
+    {
+        return ServiceRequestForm::steps();
+    }
 
     /** @param  array<string, mixed>  $data */
     protected function handleRecordCreation(array $data): Model

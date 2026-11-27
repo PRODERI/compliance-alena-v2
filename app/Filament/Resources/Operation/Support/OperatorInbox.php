@@ -6,6 +6,7 @@ use App\Enums\Catalog;
 use App\Enums\Permission;
 use App\Enums\RequestValidity;
 use App\Filament\NavigationGroup;
+use App\Filament\Support\Semaforo;
 use App\Models\CatalogItem;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -83,7 +84,8 @@ abstract class OperatorInbox extends Resource
                 TextColumn::make('ai_response_status')->label('Respuesta IA')->badge()->placeholder('—')->toggleable(),
                 TextColumn::make('result')->label('Resultado')->badge()->placeholder('—')->toggleable()
                     ->formatStateUsing(fn (?string $state) => CatalogItem::labelFor(Catalog::Results, $state))
-                    ->color(fn (?string $state) => CatalogItem::colorFor(Catalog::Results, $state)),
+                    ->color(fn (?string $state) => CatalogItem::colorFor(Catalog::Results, $state))
+                    ->icon(fn (?string $state) => Semaforo::icon(CatalogItem::colorFor(Catalog::Results, $state))),
                 TextColumn::make('created_at')->label('Solicitada')->dateTime('d/m/Y h:i A')->sortable(),
                 TextColumn::make('validity')->label('Vigencia')->badge()->toggleable(isToggledHiddenByDefault: true)
                     ->state(fn (ServiceRequest $record) => $record->created_at ? RequestValidity::for($record->created_at) : null),

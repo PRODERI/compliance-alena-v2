@@ -1,0 +1,80 @@
+<?php
+
+use App\Enums\ServiceRequestStatus;
+use App\Filament\Pages\Dashboard;
+use App\Filament\Resources\ServiceRequests\ServiceRequestResource;
+use App\Filament\Widgets\QuickActionsWidget;
+use App\Filament\Widgets\SemaforoWidget;
+use App\Models\ServiceRequest;
+use App\Models\User;
+use App\Services\ServiceRequests\ServiceRequestTimeline;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
+use function Pest\Livewire\livewire;
+
+beforeEach(fn () => seedConfiguration());
+
+it('el acceso muestra el semáforo explicado y las ayudas, sin la marca de PRODERI', function () {
+    get('/login')->assertOk()
+        ->assertSee(__('ui.auth.tagline'))
+        ->assertSee(__('ui.auth.legend_red'))
+        ->assertSee(__('ui.auth.login_help'))
+        ->assertDontSee('PRODERI')
+        ->assertDontSee('logo-alena-blanco');
+
+    get('/password-reset/request')->assertOk()->assertSee(__('ui.auth.request_subheading'));
+});
+
+it('el escritorio saluda por el nombre y ofrece solo lo que el usuario puede abrir', function () {
+    $client = userWithRole('Standard');
+    $client->update(['name' => 'ANA MARIA']);
+    actingAs($client);
+
+    livewire(Dashboard::class)->assertSee('Hola, Ana.');
+    livewire(QuickActionsWidget::class)
+        ->assertSee(__('ui.actions.new_request')[0])
+        ->assertSee(ServiceRequestResource::getUrl('create'))
+        ->assertDontSee(__('ui.actions.unattended')[0]);
+
+    // Root puede crear (Gate::before) pero no entra a "Mis solicitudes": no se le ofrece un enlace roto.
+    actingAs(userWithRole('Root'));
+    livewire(QuickActionsWidget::class)->assertDontSee(__('ui.actions.new_request')[0]);
+});
+
+it('el semáforo cuenta las solicitudes del mes por el color de su resultado', function () {
+    $client = userWithRole('Standard');
+    $create = fn (array $values) => ServiceRequest::factory()->for($client)->create($values);
+    $create(['status' => ServiceRequestStatus::Done, 'result' => 'Favorable']);
+    $create(['status' => ServiceRequestStatus::Done, 'result' => 'Desfavorable']);
+    $create(['status' => ServiceRequestStatus::Pending]);
+    $create(['status' => ServiceRequestStatus::Rejected]);
+    $create(['status' => ServiceRequestStatus::Done, 'result' => 'Favorable', 'created_at' => now()->subMonths(2)]);
+    actingAs($client);
+
+    /** @var SemaforoWidget $widget */
+    $widget = livewire(SemaforoWidget::class)->instance();
+
+    expect($widget->counts())->toBe(['green' => 1, 'yellow' => 1, 'red' => 1]);
+});
+
+it('el historial no le menciona la IA a quien no es del equipo de operación', function () {
+    $client = userWithRole('Standard');
+    $request = ServiceRequest::factory()->for($client)->create();
+    $request->forceFill(['ai_response_status' => 'Pendiente'])->save();
+
+    $titles = fn (?User $viewer) => collect(app(ServiceRequestTimeline::class)->for($request, $viewer))->pluck('title')->all();
+
+    expect($titles(userWithRole('Operador')))->toContain('Llegó la respuesta de la IA')
+        ->and($titles($client))->not->toContain('Llegó la respuesta de la IA')
+        ->and(implode(' ', $titles($client)))->not->toContain('IA');
+});
+
+it('los estados llevan ícono además del color', function () {
+    foreach (ServiceRequestStatus::cases() as $status) {
+        expect($status->getIcon())->not->toBeNull();
+    }
+
+    expect(ServiceRequestStatus::Rejected->getColor())->toBe('gray')
+        ->and(ServiceRequestStatus::InProcess->getColor())->toBe('warning');
+});

@@ -3,10 +3,12 @@
 namespace App\Enums;
 
 use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasIcon;
 use Filament\Support\Contracts\HasLabel;
+use Filament\Support\Icons\Heroicon;
 
 /** Estado de la solicitud. Mismos strings que service_requests.status en v1. */
-enum ServiceRequestStatus: string implements HasColor, HasLabel
+enum ServiceRequestStatus: string implements HasColor, HasIcon, HasLabel
 {
     case Pending = 'Pendiente';
     case InProcess = 'En proceso';
@@ -21,14 +23,25 @@ enum ServiceRequestStatus: string implements HasColor, HasLabel
         return $this->value;
     }
 
+    /** Semáforo: en curso = amarillo, realizada = verde; rechazada o cancelada en gris (el rojo es para alertas). */
     public function getColor(): string
     {
         return match ($this) {
-            self::Pending => 'gray',
-            self::InProcess => 'info',
+            self::Pending, self::InProcess, self::Intensified => 'warning',
             self::Done => 'success',
-            self::Intensified => 'warning',
-            self::Cancelled, self::CancelledByClient, self::Rejected => 'danger',
+            self::Cancelled, self::CancelledByClient, self::Rejected => 'gray',
+        };
+    }
+
+    /** El color nunca va solo: cada estado lleva su ícono. */
+    public function getIcon(): Heroicon
+    {
+        return match ($this) {
+            self::Pending => Heroicon::OutlinedClock,
+            self::InProcess => Heroicon::OutlinedArrowPath,
+            self::Intensified => Heroicon::OutlinedMagnifyingGlassPlus,
+            self::Done => Heroicon::OutlinedCheckCircle,
+            self::Cancelled, self::CancelledByClient, self::Rejected => Heroicon::OutlinedXCircle,
         };
     }
 

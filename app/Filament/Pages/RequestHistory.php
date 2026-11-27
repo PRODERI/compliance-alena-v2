@@ -4,8 +4,10 @@ namespace App\Filament\Pages;
 
 use App\Enums\Catalog;
 use App\Filament\NavigationGroup;
+use App\Filament\Support\HasHelpText;
 use App\Models\CatalogItem;
 use App\Models\ServiceRequest;
+use App\Models\User;
 use App\Services\ServiceRequests\ServiceRequestTimeline;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -25,6 +27,10 @@ use UnitEnum;
  */
 class RequestHistory extends Page implements HasTable
 {
+    use HasHelpText;
+
+    protected static string $help = 'history';
+
     use InteractsWithTable;
 
     /** Máximo de resultados de la búsqueda (v1: 50). */
@@ -75,8 +81,14 @@ class RequestHistory extends Page implements HasTable
                     ->modalHeading(fn (ServiceRequest $record) => "Historial de {$record->code} · {$record->name_of_the_evaluated}")
                     ->modalSubmitAction(false)->modalCancelActionLabel('Cerrar')->modalWidth('2xl')
                     ->modalContent(fn (ServiceRequest $record) => view('filament.pages.request-timeline', [
-                        'events' => app(ServiceRequestTimeline::class)->for($record),
+                        'events' => app(ServiceRequestTimeline::class)->for($record, self::actor()),
                     ])),
             ]);
+    }
+
+    private static function actor(): User
+    {
+        /** @var User */
+        return auth()->user();
     }
 }

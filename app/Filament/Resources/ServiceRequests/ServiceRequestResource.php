@@ -14,6 +14,7 @@ use App\Filament\Resources\ServiceRequests\Pages\EditServiceRequest;
 use App\Filament\Resources\ServiceRequests\Pages\ListServiceRequests;
 use App\Filament\Resources\ServiceRequests\Schemas\ServiceRequestForm;
 use App\Filament\Resources\ServiceRequests\Support\RequestActions;
+use App\Filament\Support\Semaforo;
 use App\Models\CatalogItem;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -106,7 +107,8 @@ class ServiceRequestResource extends Resource
                 TextColumn::make('status')->label('Estado')->badge()->sortable(),
                 TextColumn::make('result')->label('Resultado')->badge()->placeholder('—')
                     ->formatStateUsing(fn (?string $state) => CatalogItem::labelFor(Catalog::Results, $state))
-                    ->color(fn (?string $state) => CatalogItem::colorFor(Catalog::Results, $state)),
+                    ->color(fn (?string $state) => CatalogItem::colorFor(Catalog::Results, $state))
+                    ->icon(fn (?string $state) => Semaforo::icon(CatalogItem::colorFor(Catalog::Results, $state))),
                 IconColumn::make('is_pep')->label('PEP')->boolean()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')->label('Solicitada')->dateTime('d/m/Y h:i A')->sortable(),
                 TextColumn::make('validity')->label('Vigencia')->badge()

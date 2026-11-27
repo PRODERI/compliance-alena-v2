@@ -6,6 +6,7 @@ use App\Enums\Catalog;
 use App\Enums\Permission;
 use App\Enums\ServiceRequestStatus;
 use App\Filament\NavigationGroup;
+use App\Filament\Support\HasHelpText;
 use App\Filament\Widgets\Statistics\ClientsTableWidget;
 use App\Filament\Widgets\Statistics\KpisWidget;
 use App\Filament\Widgets\Statistics\MonthlyChart;
@@ -33,6 +34,10 @@ use UnitEnum;
  */
 class Statistics extends BaseDashboard
 {
+    use HasHelpText;
+
+    protected static string $help = 'statistics';
+
     use HasFiltersForm;
 
     protected static string $routePath = 'estadisticas';

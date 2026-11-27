@@ -7,6 +7,7 @@ use App\Enums\Permission;
 use App\Enums\ServiceRequestStatus;
 use App\Exports\ServiceRequestsReport;
 use App\Filament\NavigationGroup;
+use App\Filament\Support\HasHelpText;
 use App\Models\CatalogItem;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -34,6 +35,10 @@ use UnitEnum;
  */
 class GenerateReports extends Page implements HasTable
 {
+    use HasHelpText;
+
+    protected static string $help = 'reports';
+
     use InteractsWithTable;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowDownTray;

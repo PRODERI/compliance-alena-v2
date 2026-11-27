@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Support\Tickets\Pages;
 use App\Enums\Support\TicketStatus;
 use App\Filament\Resources\Support\SupportUi;
 use App\Filament\Resources\Support\Tickets\TicketResource;
+use App\Filament\Support\HasHelpText;
 use App\Filament\Widgets\Support\SupportOverview;
 use App\Policies\Support\TicketPolicy;
 use App\Services\Support\TeamInboxCounts;
@@ -14,6 +15,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ListTickets extends ListRecords
 {
+    use HasHelpText;
+
+    protected static string $help = 'support_inbox';
+
     protected static string $resource = TicketResource::class;
 
     protected static ?string $title = 'Bandeja de soporte';
