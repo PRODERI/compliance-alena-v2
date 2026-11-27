@@ -111,7 +111,7 @@ Se leen en el servidor de producción. **No copiar los valores secretos**; solo 
 
 | # | Hallazgo | Impacto |
 |---|---|---|
-| H1 | **Dos vistas de base de datos no documentadas** (`view_service_finexus`, `view_service_solfinanza`): cada una expone las solicitudes de **una empresa cliente**, con todas las columnas de `service_requests`. Su `DEFINER` es un usuario remoto con acceso **desde cualquier host** (`'%'`). Indica que esos clientes (o un tercero) leen la base de producción directamente. | **D10 resuelta: se usan.** Ver la sección *D10* más abajo: v2 las conserva con el mismo contrato (paquete P12). **Seguridad:** restringir ese usuario a las IP de origen y a permisos de solo lectura sobre esas vistas. |
+| H1 | **Dos vistas de base de datos no documentadas** (`view_service_finexus`, `view_service_solfinanza`): cada una expone las solicitudes de **una empresa cliente**, con todas las columnas de `service_requests`. Su `DEFINER` es un usuario remoto con acceso **desde cualquier host** (`'%'`). Indica que esos clientes (o un tercero) leen la base de producción directamente. | **D10: no se usan** (2026-11-29). v2 no las recrea. **Seguridad:** el usuario remoto con host `'%'` se retira junto con v1. |
 | H2 | **`companies.services` guarda los servicios contratados con su tarifa**: un objeto `{"Debida Diligencia": precio, "Debida Diligencia Intensificada": precio}` en 44 empresas (las otras 99 están en `NULL`). | **Corrige §3 del plan:** `services` **se conserva**; define qué tipos de servicio ve cada empresa al crear una solicitud. En v2: tabla `company_services` (empresa, tipo de servicio, tarifa) o columna JSON validada. `type_of_test` (38 empresas, tarifas de pruebas de poligrafía) sí se elimina. |
 | H3 | **Las fechas se guardan en UTC.** La última actualización del volcado es 14:43 y el volcado se tomó a las 09:44 hora Colombia (14:44 UTC). | v2: `APP_TIMEZONE=UTC` para guardar; mostrar en `America/Bogota` en la interfaz. Confirmar en el `.env` de v1. |
 | H4 | **Nadie tiene 2FA activo** (0 usuarios). **Ningún usuario tiene el correo verificado** (`email_verified_at` vacío en los 246). | No hay secretos 2FA que migrar. **No activar** la verificación de correo en v2, o marcar los correos como verificados en el ETL, para no bloquear a todos en el primer inicio de sesión. |
@@ -140,7 +140,9 @@ Se leen en el servidor de producción. **No copiar los valores secretos**; solo 
 
 La matriz completa rol → permiso (96 filas) está en la sección 4.6 del resultado. El P2 la usa como fuente del `PermissionSeeder`. Ningún usuario tiene permisos directos.
 
-### D10 · Vistas por cliente — resuelto: **se usan** (2026-11-27)
+### D10 · Vistas por cliente — revisado: **no se usan** (2026-11-29)
+
+> **Revisado el 2026-11-29: no se usan.** v2 no las recrea; el paquete P12 se retiró. Desaparecen al apagar v1. Lo que sigue es el análisis original.
 
 Las dos vistas tienen una **lista fija de 45 columnas** de `service_requests`, en este orden:
 

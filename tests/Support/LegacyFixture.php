@@ -226,12 +226,6 @@ class LegacyFixture
             'minutes_to_first_response' => 30, 'minutes_to_resolution' => 120, 'first_response_sla_met' => 1, 'resolution_sla_met' => 1, 'reopened_count' => 0,
             'rating' => null, 'resolved_at' => $at, 'created_at' => $at, 'updated_at' => $at]);
 
-        // Vista por cliente como las de producción (D10) y otra vista que no es por cliente.
-        $db->table('companies')->insert(['id' => '11111111-2222-3333-4444-555555555555', 'type' => 'nit', 'nit' => '900000003', 'name' => 'CLIENTE CON VISTA',
-            'status' => 1, 'created_at' => $at, 'updated_at' => $at]);
-        $db->statement("CREATE VIEW view_service_cliente AS SELECT sr.* FROM service_requests sr JOIN users u ON sr.user_id = u.id WHERE (u.company_id = '11111111-2222-3333-4444-555555555555')");
-        $db->statement('CREATE VIEW resumen_interno AS SELECT id FROM companies');
-
         $db->table('activity_log')->insert(['id' => 40, 'log_name' => 'default', 'description' => 'updated', 'subject_type' => 'App\\Models\\CompaniesModel', 'subject_id' => 'c-cliente',
             'event' => 'updated', 'causer_type' => 'App\\Models\\User', 'causer_id' => 'u-root',
             'properties' => json_encode(['attributes' => ['name' => 'CLIENTE UNO'], 'old' => ['name' => 'CLIENTE 1'], 'ip' => '10.0.0.2']), 'created_at' => $at, 'updated_at' => $at]);

@@ -8,7 +8,7 @@ Plan de ejecución para que agentes de Claude Code construyan desde cero **Compl
 
 ## 0. Decisiones (todas resueltas)
 
-Las diez decisiones están **resueltas** (D1–D9 el 2026-11-26; D10 el 2026-11-27, tras el inventario de producción del P1). Tareas de una persona: instalar PHP 8.4 en el servidor (D5) y averiguar quién consume las vistas por cliente (D10).
+Las diez decisiones están **resueltas** (D1–D9 el 2026-11-26; D10 el 2026-11-27, tras el inventario de producción del P1). Tarea de una persona: instalar PHP 8.4 en el servidor (D5).
 
 > **Inventario de producción (P1):** los resultados están en [`docs/inventario-produccion.md`](inventario-produccion.md) (sección *Resultados*, hallazgos H1–H12). Este plan ya los incorpora; donde haya diferencias, manda el inventario.
 
@@ -23,7 +23,7 @@ Las diez decisiones están **resueltas** (D1–D9 el 2026-11-26; D10 el 2026-11-
 | D7 | ¿Se mantiene el **mismo dominio** y el **mismo `APP_KEY`**? | ✅ **Resuelto: mismo dominio y mismo `APP_KEY`** (ver §5.3). Una persona copia el `APP_KEY` de producción al `.env` de v2; ningún agente lo lee. | P7, P10 |
 | D8 | ¿Se renombran las tablas mal escritas (`metting_*` → `meeting_*`, `provider`, `companies_model_user`)? | ✅ **Resuelto: se corrigen** (`meeting_*`, `meeting_assistants`, `company_user`); el ETL hace el mapeo. Los **IDs y los `code` se conservan** idénticos. | P2, P7 |
 | D9 | Ventana de corte (cutover) y tiempo de pruebas en paralelo. | ✅ **Resuelto: 2 semanas en paralelo** en staging con copia **anonimizada**; corte en fin de semana con v1 en mantenimiento. | P10 |
-| D10 | Producción tiene **dos vistas por cliente** (`view_service_finexus`, `view_service_solfinanza`) que no están en el repo, leídas por un usuario de base remoto. ¿Se usan? | ✅ **Resuelto: se usan.** v2 las recrea con **el mismo contrato** (mismos nombres y las mismas 45 columnas) sobre el esquema nuevo (paquete **P12**). El usuario remoto se endurece: un usuario por cliente, solo `SELECT` sobre su vista, IP restringida y TLS. | P2, P7, P10, P12 |
+| D10 | Producción tiene **dos vistas por cliente** (`view_service_finexus`, `view_service_solfinanza`) que no están en el repo, leídas por un usuario de base remoto. ¿Se usan? | ✅ **Revisado el 2026-11-29: no se usan.** v2 no las recrea; el paquete P12 se retiró. Desaparecen al apagar v1. | — |
 
 ---
 
@@ -169,8 +169,8 @@ Principios: **conservar los UUID y los IDs enteros**, conservar `code`, conserva
 | `counterparty_types` | igual | Sembrar **desde producción** (16 tipos, incluye `Fidelizados` y `Propietario de Vehiculos Vinculados`), no desde el seeder del repo. |
 | `user_counterparties` | igual | Igual. |
 | `service_requests` | `service_requests` | Sin `provider_*`, `date_of_polygraphy*`, `date_of_visit*`, `supplier_*`, `operador_to_supplier_comment`, `num_fact_supplier`, `status_payment_supplier` (D2) ni `status_accounting`, `num_fact`, `date_modify_num_fact`, `num_siigo`, `date_modify_num_siigo` (D3). `type_service` solo DD/DDI (producción no tiene otros tipos). `user_operador_id` nullable: 169 rechazadas y 12 canceladas no tienen operador (H8). `counterparty` se normaliza al nombre del catálogo con una tabla de equivalencias (`Asesores Externos` → `Asesor Externo`, `Otro` → `Otros`, mayúsculas; vacío → `NULL`) (H7). La DDI existe de dos formas: creada como DDI (`type_service`) o escalada (estado `Intensificada` + `intensified_at`) (H6). |
-| `service_request_documents` | JSON `formats`, `result_document` (URL, ruta o JSON de varias), `concept_document`, `custom_concept_document`, `formats.ddi_additional_files` | **Normalizar**: una fila por archivo con `kind` (`rut`, `chamber_commerce`, …, `ddi_additional`, `result_report`, `concept`, `custom_concept`), `disk`, `path` **sin mover el archivo**. Son unas **24.000 rutas, todas relativas, ninguna URL** (H9). `formats` llega en 4 formas por clave (objeto `{clave_de_carga: ruta}`, texto, arreglo, `NULL`) y 11 filas traen `formats` como arreglo; `result_document` llega en 2 (arreglo JSON de rutas o ruta suelta). Guardar el orden y la clave originales: las vistas de P12 reconstruyen el JSON con la misma forma. |
-| `service_request_members` | JSON `members` | Una fila por miembro. Solo **94 solicitudes** tienen miembros reales (objeto del repetidor de Filament); el resto son objetos o arreglos vacíos o `NULL` (H10). Guardar la clave del repetidor para reconstruir la forma original en P12. |
+| `service_request_documents` | JSON `formats`, `result_document` (URL, ruta o JSON de varias), `concept_document`, `custom_concept_document`, `formats.ddi_additional_files` | **Normalizar**: una fila por archivo con `kind` (`rut`, `chamber_commerce`, …, `ddi_additional`, `result_report`, `concept`, `custom_concept`), `disk`, `path` **sin mover el archivo**. Son unas **24.000 rutas, todas relativas, ninguna URL** (H9). `formats` llega en 4 formas por clave (objeto `{clave_de_carga: ruta}`, texto, arreglo, `NULL`) y 11 filas traen `formats` como arreglo; `result_document` llega en 2 (arreglo JSON de rutas o ruta suelta). Guardar el orden y la clave originales: el webhook reconstruye el JSON con la misma forma. |
+| `service_request_members` | JSON `members` | Una fila por miembro. Solo **94 solicitudes** tienen miembros reales (objeto del repetidor de Filament); el resto son objetos o arreglos vacíos o `NULL` (H10). Guardar la clave del repetidor para reconstruir la forma original (webhook). |
 | `document_reads` | `service_read_documents` | Igual. |
 | `meeting_documents` | `metting_documents` | Mismo `id` y `code`. `status_id` → enum `MeetingSignatureStatus` (1,2,3). |
 | `meeting_assistants` | `assistants` | Mismo `id`. |
@@ -179,7 +179,6 @@ Principios: **conservar los UUID y los IDs enteros**, conservar `code`, conserva
 | `support_tickets`, `support_ticket_messages`, `support_ticket_attachments`, `support_ticket_events`, `support_categories`, `support_canned_responses`, `support_settings`, `support_attention_log` | mismas tablas de v1 | **Se conservan los nombres** (ya están bien escritos) y los IDs. Los adjuntos se quedan en su disco y ruta. Ajustar las referencias polimórficas a las clases nuevas. |
 | `activity_log` | `activity_log` | Migrar ajustando `subject_type`/`causer_type` a las clases nuevas (`ServiceRequestModel` → `ServiceRequest`, etc.). v2 usa spatie/activitylog **v5**: los cambios van en la columna `attribute_changes` (`{attributes, old}`), no dentro de `properties` como en v1; el ETL los mueve. Conservar el log `solicitudes` (historial, §5.5). |
 | — | `polygraph_requests`, `vetting_requests`, `provider`, `segmentations`, `jobs`, `failed_jobs`, `sessions`, `cache*`, `personal_access_tokens` | No se migran (en producción las 4 primeras tienen **0 filas**). Quedan en el respaldo de v1. |
-| `client_data_views` + vistas | `view_service_finexus`, `view_service_solfinanza` | Configuración vista ↔ empresa; las vistas se recrean con el contrato de v1 (P12). |
 
 **Volumen de producción** (2026-11-27): 4.846 solicitudes, 962 actas, 3.246 firmas, 246 usuarios, 143 empresas, 1.523 lecturas, 1.772 registros de actividad y 3 tickets.
 
@@ -205,8 +204,7 @@ Orden y paralelismo:
 ```
 P0 ─▶ P1 ─▶ P2 ─┬─▶ P3 ─┬─▶ P4 ──▶ P5 ──▶ P6 ─┐
                 │       ├─▶ P8 (actas) ───────┤
-                │       ├─▶ P11 (soporte) ────┤
-                │       └─▶ P12 (vistas por cliente, tras P7) ─┤
+                │       └─▶ P11 (soporte) ────┤
                 └─▶ P7 (ETL, empieza tras P2 y se completa con cada módulo) ─┴─▶ P9 ─▶ P10
 ```
 P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten archivos. Las piezas compartidas (layout, `DocumentStorage`, enums de roles y permisos) se cierran en P2/P3 antes de abrir ramas paralelas.
@@ -283,7 +281,7 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
   - vigencia de 12/9 meses;
   - minutos de los enlaces;
   - zona horaria de visualización.
-- `formats` y `members` del webhook se reconstruyen con la forma y el orden de v1 (`LegacyShape`, que también usará el P12).
+- `formats` y `members` del webhook se reconstruyen con la forma y el orden de v1 (`LegacyShape`).
 
 ### P5 — Operación, DDI, concepto e IA
 **Agente:** `fullstack-developer` (+ `backend-architect` para el endpoint IA). **Depende de:** P4. **Leer de v1:** `Livewire/Module/Operador/*`, `Livewire/Module/ServiceRequest/AddCommentServiceRequestLivewire.php`, `Services/ConceptPdfService.php`, vistas del concepto PDF, `Http/Controllers/api/ServiceRequestController.php::aiResponse`, `Models/ServiceRequestModel.php` (`approveAiResponse`…), `Mail/Operador/{NotificationStatusProcessMail,NotificationResultMail,NotificationRejected}.php`.
@@ -445,51 +443,8 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 - Categorías iniciales en `database/seeders/data/support_categories.json`; el seeder solo crea las que faltan.
 - ETL: etapa `support`. Las categorías se emparejan por nombre. Ensayo con la copia de producción: 3 tickets, 14 mensajes, 2 adjuntos, 29 eventos y 3 filas de control; `legacy:verify` cuadra. Los 2 adjuntos están en el disco local del servidor de v1: una persona los copia en el corte (`LEGACY_SUPPORT_ATTACHMENTS_DISK`).
 
-### P12 — Vistas de datos por cliente (D10)
-**Agente:** `database-architect` → `backend-architect`; revisión `security-auditor`. **Depende de:** P2 y P7 (tablas normalizadas); debe estar listo **antes del corte (P10)**. **Leer:** `docs/inventario-produccion.md` §D10 y las definiciones de las vistas en el volcado de producción.
-- Antes de empezar, una persona confirma quién consume cada vista, **qué columnas lee** y desde qué IP (D10, punto 5). Si solo lee algunas, el contrato se reduce a esas.
-- Tabla `client_data_views` (nombre de vista, empresa, activa) administrada por Root; **ningún ID de empresa en el código**.
-- Comando `php artisan client-views:sync`, que (re)crea cada vista con **los mismos nombres y las mismas 45 columnas, en el mismo orden y con tipos compatibles** que en v1:
-  - columnas eliminadas en v2 → constantes con el valor que siempre tuvieron (`NULL` o `''`);
-  - `formats`, `members` y `result_document` → JSON reconstruido desde las tablas normalizadas con la forma de v1;
-  - filtro por la empresa del usuario que creó la solicitud, como en v1.
-  Corre tras cada `migrate` y en el despliegue.
-- **Test de contrato:** compara nombres, orden y tipos de columnas contra un fixture tomado de producción, y la forma del JSON reconstruido con datos de ejemplo. Si una migración rompe el contrato, el CI falla.
-- **Runbook de seguridad** (lo ejecuta una persona): un usuario MySQL por cliente, `GRANT SELECT` **solo** sobre su vista, host restringido a sus IP y `REQUIRE SSL`; retirar el usuario remoto actual con host `'%'`.
-
-**Decisiones tomadas en el P12:**
-- **Sin esperar el punto 5 de D10.** Se implementó el contrato completo (45 columnas). Si una persona confirma que el cliente lee menos columnas, el contrato se reduce después.
-- **Las columnas que v2 no tiene siguen reglas medidas en producción,** sin excepciones en las 4.846 solicitudes:
-  - `status_accounting` es "Por facturar" cuando `date_end_service` ≥ 2026-04-29 08:18:04;
-  - proveedor y facturación valen `''` en las solicitudes creadas antes del 2026-04-25 y `NULL` después.
-  - Las dos fechas están en `config/client_views.php`. El inventario decía `status_accounting = ''` y era inexacto: 1.479 solicitudes tienen "Por facturar".
-- **Rendimiento:** subconsultas correlacionadas por solicitud, que usan el índice. La vista de un cliente responde en ~0,5 s; la primera versión, con ventanas sobre toda la tabla, tardaba 54 s.
-- **Ensayo:** 1.729 filas de `view_service_solfinanza` comparadas columna por columna con v1. 43 de 45 columnas son idénticas. Las diferencias conocidas de `formats`/`members` (llaves `null` de v1) y de `counterparty` (normalización del P7) están documentadas en `docs/vistas-por-cliente.md`.
-- **Hallazgo:** `view_service_finexus` hoy no devuelve filas porque filtra por una empresa que ya no existe. El ETL no la registra; una persona decide.
-- **Contrato en CI:** suite `tests/Mysql`, con un job de MySQL 8.0; en SQLite se omite. Usa migraciones por prueba porque `CREATE VIEW` confirma la transacción.
-- Propuesta (no bloquea el corte): API de solo lectura por cliente, con token y URLs firmadas para los documentos, para retirar las vistas en una fecha acordada.
-**Tests:** contrato de columnas; un cliente solo ve sus solicitudes; las columnas eliminadas devuelven el valor esperado; `client-views:sync` es idempotente.
-
-### 5.3 Compatibilidad que no se puede perder
-- **IDs y `code`** de solicitudes y actas idénticos (correos ya enviados, integraciones, Vixor).
-- **Contrato del webhook** saliente y del endpoint IA entrante, idénticos.
-- **Contraseñas** (hash bcrypt de Laravel → compatibles).
-- **2FA**: en producción **ningún usuario** lo tiene activo (H4), así que no hay secretos que migrar.
-- **Fechas** en UTC, igual que en producción (H3).
-- **Vistas por cliente** con el mismo contrato (D10, P12).
-- **Archivos**: mismas rutas en el mismo disco; nada se copia.
-
-### 5.4 Rutas *legacy* (90 días)
-`/operaciones/service-request/documents/{base64}`, `/documents/concepts/{base64}`, `/download-concept/{base64}`, `/send-comments/{base64}`, `/metting-documents/signature/process/{token}`: decodifican, **validan que el recurso exista y que el enlace corresponda a un documento de esa solicitud**, registran la lectura y redirigen a la URL firmada nueva. `/documents/formats/{base64}` y `/documents/supplers/{base64}` **no** se reimplementan como descarga libre: piden iniciar sesión.
-
----
-
-### 5.5 Historial de solicitudes (función agregada en v1 el 2026-11-27)
-En v1 (PR #13 y #14 y commit `18dc8c7`) se agregó una línea de tiempo por solicitud. El volcado de producción del 2026-11-27 aún no la tiene, así que en producción el log `solicitudes` puede llegar vacío o con pocas filas. En v2:
-- **P2 (hecho):** `ServiceRequest` registra con spatie/activitylog en el log `solicitudes` los campos del ciclo de vida (`code`, `type_service`, `status`, `result`, `user_operador_id`, `ai_response_status`, `intensified_at`, `intensified_reason`, `ddi_docs_uploaded_at`, `date_end_service`); **nunca** datos personales del evaluado ni la respuesta de la IA. Permiso `service.history` (asignado a Root, asignable a cualquier rol). `activitylog:clean` queda **bloqueado**: el historial es evidencia de auditoría.
-- **P5:** las Actions que cargan informes o conceptos (en v1 eran columnas `result_document`, `concept_document`, `custom_concept_document`; en v2 son filas de `service_request_documents`) registran un evento en el log `solicitudes` sobre la solicitud, para que la línea de tiempo muestre "Se emitió el concepto" / "Se cargó el concepto del oficial de cumplimiento".
-- **P5:** servicio `ServiceRequestTimeline` portado de v1 (eventos del log + fechas guardadas en la solicitud para las anteriores al historial; rechazo/cancelación sin registro se aproxima con `updated_at` y el motivo) y página **Historial de solicitudes**: búsqueda por número de documento (mínimo 3 caracteres, máximo 50 resultados), tabla con código, evaluado, documento, cliente, tipo, estado y fecha, y la línea de tiempo en un modal.
-- **P7:** migrar `activity_log` con el log `solicitudes` (ver §3) y verificar en `legacy:verify` que el conteo coincide.
+### P12 — Vistas de datos por cliente (retirado)
+Se construyó (PR #11) y se retiró el 2026-11-29: las vistas de v1 no se usan (D10). v2 no crea vistas por cliente.
 
 ## 6. Cronograma orientativo
 
@@ -500,7 +455,7 @@ En v1 (PR #13 y #14 y commit `18dc8c7`) se agregó una línea de tiempo por soli
 | 3 | P3 · P7 (base) |
 | 4–5 | P4 · P8 · P11 en paralelo |
 | 6 | P5 · P11 (cierre) · P7 (solicitudes, actas y soporte) |
-| 7 | P6 · P7 (verify) · P12 |
+| 7 | P6 · P7 (verify) |
 | 8 | P9 |
 | 9–10 | P10 (staging en paralelo y corte) |
 

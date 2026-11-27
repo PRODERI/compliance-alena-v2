@@ -4,12 +4,10 @@ namespace App\Legacy;
 
 use App\Enums\MeetingSignatureStatus;
 use App\Enums\Permission;
-use App\Models\ClientDataView;
 use App\Models\CounterpartyType;
 use App\Models\Role;
 use App\Models\User;
 use Closure;
-use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -22,11 +20,11 @@ use stdClass;
  * v1 (conexión legacy) y nunca escribe en ella. Los archivos no se mueven: se registran sus rutas.
  *
  * Etapas, en orden de dependencias: companies, counterparty_types, users, service_requests,
- * document_reads, meetings, activity, support, client_views.
+ * document_reads, meetings, activity, support.
  */
 class LegacyImporter
 {
-    public const STAGES = ['companies', 'counterparty_types', 'users', 'service_requests', 'document_reads', 'meetings', 'activity', 'support', 'client_views'];
+    public const STAGES = ['companies', 'counterparty_types', 'users', 'service_requests', 'document_reads', 'meetings', 'activity', 'support'];
 
     /** Tablas de soporte que pasan tal cual (mismas columnas en v1 y v2), en orden de dependencias. */
     private const SUPPORT_TABLES = [
@@ -461,41 +459,6 @@ class LegacyImporter
                 })->all(), $table === 'support_settings' ? ['key'] : ['id']);
                 $this->report->written($table, $rows->count());
             });
-        }
-    }
-
-    /**
-     * Vistas por cliente (D10, P12): en v1 existen solo en la base (no en el código). Se lee de cada vista
-     * su nombre y la empresa de su filtro (`company_id` = '…') y se registra en client_data_views. Las vistas
-     * se crean después con `client-views:sync`, que también corre al final de cada `migrate`.
-     */
-    private function importClientViews(): void
-    {
-        /** @var Connection $legacy */
-        $legacy = $this->legacy();
-        $views = $legacy->getDriverName() === 'mysql'
-            ? $legacy->table('information_schema.views')->where('table_schema', $legacy->getDatabaseName())
-                ->get(['table_name as name', 'view_definition as definition'])
-            : $legacy->table('sqlite_master')->where('type', 'view')->get(['name', 'sql as definition']);
-
-        foreach ($views as $view) {
-            $this->report->read('client_views');
-            $name = (string) $view->name;
-            $companyId = preg_match("/company_id`?\\s*=\\s*'([0-9a-fA-F-]{36})'/", (string) $view->definition, $m) === 1 ? $m[1] : null;
-
-            if (preg_match(ClientDataView::NAME_PATTERN, $name) !== 1 || $companyId === null) {
-                $this->report->skipped('client_views', "Vista {$name}: no tiene el formato de las vistas por cliente; revisar a mano.");
-
-                continue;
-            }
-            if (! DB::table('companies')->where('id', $companyId)->exists()) {
-                $this->report->skipped('client_views', "Vista {$name}: su empresa no existe en v2.");
-
-                continue;
-            }
-
-            ClientDataView::query()->updateOrCreate(['view_name' => $name], ['company_id' => $companyId, 'is_active' => true]);
-            $this->report->written('client_views');
         }
     }
 

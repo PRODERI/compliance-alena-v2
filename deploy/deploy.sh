@@ -19,7 +19,7 @@ composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 npm ci
 npm run build
 
-echo "==> Base de datos (al terminar se recrean las vistas por cliente)"
+echo "==> Base de datos"
 php artisan migrate --force
 
 echo "==> Cachés"

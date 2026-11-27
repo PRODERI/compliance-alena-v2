@@ -10,8 +10,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Reconstruye los JSON de v1 (`formats`, `members`, `result_document`) con la misma forma y orden que se
- * guardaban, para los contratos externos que los esperan (webhook de Alena Diligence; vistas por cliente
- * del P12). La forma de cada archivo está en source_shape / source_key (ver la migración).
+ * guardaban, para los contratos externos que los esperan (webhook de Alena Diligence). La forma de cada archivo está en source_shape / source_key (ver la migración).
  */
 class LegacyShape
 {
