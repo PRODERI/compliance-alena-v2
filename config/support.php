@@ -6,6 +6,9 @@
  * en varios componentes (Dashboard, TicketInbox, TicketDetail…).
  */
 return [
+    // Comandos programados de soporte (cierres, recordatorios, escalamientos). Apagar mientras v1 siga corriéndolos.
+    'scheduler_enabled' => (bool) env('SUPPORT_SCHEDULER_ENABLED', true),
+
     // Disco de los adjuntos de tickets.
     'attachments_disk' => env('SUPPORT_ATTACHMENTS_DISK', 'local'),
 

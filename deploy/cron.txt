@@ -1,0 +1,3 @@
+# Scheduler de Laravel (respaldos, comandos de soporte). Agregar al crontab del usuario del servidor web
+# (crontab -e), cambiando la ruta. Una sola línea por servidor.
+* * * * * cd /var/www/compliance-alena-v2 && php artisan schedule:run >> /dev/null 2>&1

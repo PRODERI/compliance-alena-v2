@@ -408,6 +408,20 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 - Tras el corte: rotar secretos de SharePoint (ya no se usan) y la contraseña Root del seeder; eliminar `App\Legacy` en un PR posterior.
 - Scheduler en el servidor: respaldos diarios y los 5 comandos de soporte (cierre de vencidos, recordatorios, escalamiento, resumen de sin asignar, liberación de huérfanos), con `withoutOverlapping()->onOneServer()` como en v1. Durante la ventana en paralelo, **solo una** de las dos apps ejecuta los comandos de soporte, para no mandar correos dobles.
 
+**Decisiones tomadas en el P10 (preparación; la ejecución es de una persona):**
+- **Runbook único** en `docs/despliegue.md`: servidor, `.env` de producción, staging, día del corte con criterio de "listo" por paso, primeras 48 h, reversa y tareas posteriores.
+- **Archivos de despliegue** en `deploy/`: `deploy.sh` (mantenimiento → código → dependencias → migraciones → cachés → workers → `/up`), la línea de cron del scheduler y la configuración de supervisor del worker de colas.
+- **Rutas de v1 en correos (§5.4)** en `LegacyLinkController`, con dos cambios respecto a v1:
+  - **exigen sesión.** En v1 bastaba el base64. Quien no puede ver la solicitud recibe el mismo 404 que si no existiera; si puede, se le redirige al enlace firmado nuevo;
+  - **tienen fecha de vencimiento,** `COMPLIANCE_LEGACY_LINKS_UNTIL` (90 días tras el corte);
+  - `send-comments` era de proveedores de servicios eliminados y responde 410.
+- **Ventana en paralelo:** `SUPPORT_SCHEDULER_ENABLED=false` apaga en v2 los comandos de soporte mientras v1 los siga corriendo.
+- **Respaldos:** se publicó `config/backup.php`. Destino (`BACKUP_DISKS`), correo de alertas (`BACKUP_NOTIFICATION_EMAIL`) y contraseña del archivo (`BACKUP_ARCHIVE_PASSWORD`) salen de `.env`. Solo se avisa lo que falla o no está sano, y se agregó `backup:monitor` diario. Antes se usaban los valores del paquete, que avisaban a `your@example.com`.
+- **Staging anonimizado:** comando `staging:anonymize`.
+  - No corre en producción y exige escribir el nombre de la base.
+  - Ensayo con la copia de producción: 0 datos personales tras ~50 s.
+- **`.env.example`:** `SECURITY_FORCE_HTTPS` queda comentado. Copiado a producción con `false`, habría desactivado HTTPS.
+
 ### P11 — Soporte (tickets)
 **Agente:** `fullstack-developer` (+ `backend-architect` para SLA y colas). **Depende de:** P3 (en paralelo a P4–P6 y P8). **Leer de v1:** `routes/support.php`, `Providers/SupportServiceProvider.php`, `Livewire/Support/**`, `Services/Support/**`, `Models/Support/*`, `Enums/Support/*`, `Policies/Support/TicketPolicy.php`, `Console/Commands/Support/*`, `Mail/Support/TicketMail.php`, `Exports/Support/*`, `database/migrations/2026_11_06_100000_create_support_tables.php`, `database/seeders/Support/SupportSeeder.php`, `docs/soporte-plan.md`, y las tarjetas de soporte del dashboard.
 - Es el módulo **más nuevo y mejor estructurado** de v1 (enums, servicios, policy, notificaciones tras el commit). Se **porta** casi tal cual: los servicios y los enums se copian adaptando namespaces y tipos; la UI Livewire se rehace como Resources/Pages de Filament 5.
