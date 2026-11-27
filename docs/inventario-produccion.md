@@ -111,7 +111,7 @@ Se leen en el servidor de producción. **No copiar los valores secretos**; solo 
 
 | # | Hallazgo | Impacto |
 |---|---|---|
-| H1 | **Dos vistas de base de datos no documentadas** (`view_service_finexus`, `view_service_solfinanza`): cada una expone las solicitudes de **una empresa cliente**, con todas las columnas de `service_requests`. Su `DEFINER` es un usuario remoto con acceso **desde cualquier host** (`'%'`). Indica que esos clientes (o un tercero) leen la base de producción directamente. | **Decisión nueva D10:** ¿siguen consumiéndose? Si sí, v2 debe ofrecer un reemplazo (vistas con las columnas que realmente usan, o un endpoint de API autenticado). Si leen columnas que v2 elimina, la integración se rompe en el corte. **Seguridad:** restringir ese usuario a las IP de origen y a permisos de solo lectura sobre esas vistas. |
+| H1 | **Dos vistas de base de datos no documentadas** (`view_service_finexus`, `view_service_solfinanza`): cada una expone las solicitudes de **una empresa cliente**, con todas las columnas de `service_requests`. Su `DEFINER` es un usuario remoto con acceso **desde cualquier host** (`'%'`). Indica que esos clientes (o un tercero) leen la base de producción directamente. | **D10 resuelta: se usan.** Ver la sección *D10* más abajo: v2 las conserva con el mismo contrato (paquete P12). **Seguridad:** restringir ese usuario a las IP de origen y a permisos de solo lectura sobre esas vistas. |
 | H2 | **`companies.services` guarda los servicios contratados con su tarifa**: un objeto `{"Debida Diligencia": precio, "Debida Diligencia Intensificada": precio}` en 44 empresas (las otras 99 están en `NULL`). | **Corrige §3 del plan:** `services` **se conserva**; define qué tipos de servicio ve cada empresa al crear una solicitud. En v2: tabla `company_services` (empresa, tipo de servicio, tarifa) o columna JSON validada. `type_of_test` (38 empresas, tarifas de pruebas de poligrafía) sí se elimina. |
 | H3 | **Las fechas se guardan en UTC.** La última actualización del volcado es 14:43 y el volcado se tomó a las 09:44 hora Colombia (14:44 UTC). | v2: `APP_TIMEZONE=UTC` para guardar; mostrar en `America/Bogota` en la interfaz. Confirmar en el `.env` de v1. |
 | H4 | **Nadie tiene 2FA activo** (0 usuarios). **Ningún usuario tiene el correo verificado** (`email_verified_at` vacío en los 246). | No hay secretos 2FA que migrar. **No activar** la verificación de correo en v2, o marcar los correos como verificados en el ETL, para no bloquear a todos en el primer inicio de sesión. |
@@ -140,5 +140,24 @@ Se leen en el servidor de producción. **No copiar los valores secretos**; solo 
 
 La matriz completa rol → permiso (96 filas) está en la sección 4.6 del resultado. El P2 la usa como fuente del `PermissionSeeder`. Ningún usuario tiene permisos directos.
 
+### D10 · Vistas por cliente — resuelto: **se usan** (2026-11-27)
+
+Las dos vistas tienen una **lista fija de 45 columnas** de `service_requests`, en este orden:
+
+`id, user_operador_id, user_id, provider_visit_id, provider_polygraphy_id, code, type_service, name_of_the_evaluated, identification_number, type_document, person_type, counterparty, workstation, phone_1, phone_2, address, city, customer_comment, operador_comment, supplier_comment, operador_to_supplier_comment, operador_to_customer_comment, formats, members, result, is_pep, result_document, supplier_result_document, supplier_status, date_of_polygraphy, date_of_polygraphy_finalized, date_of_visit, date_of_visit_finalized, num_fact_supplier, num_fact, date_modify_num_fact, num_siigo, date_modify_num_siigo, status_accounting, status_payment_supplier, status, date_end_service, created_at, updated_at, concept_document`
+
+No incluyen las columnas agregadas después (IA, DDI, contacto, `observacion`, `num_consult`, concepto manual). Sí incluyen **16 columnas que v2 elimina** (proveedor, poligrafía, visita y contabilidad) y tres JSON (`formats`, `members`, `result_document`) que v2 normaliza en tablas.
+
+**Diseño acordado para v2 (paquete nuevo P12 del plan):**
+1. **Contrato idéntico.** v2 crea vistas con **los mismos nombres, las mismas 45 columnas, en el mismo orden y con tipos compatibles**, construidas sobre el esquema nuevo:
+   - columnas que v2 elimina → constantes con el valor que siempre tuvieron en producción (`NULL` o `''`; `status_accounting` = `''`);
+   - `formats`, `members` y `result_document` → JSON reconstruido desde las tablas normalizadas **con la misma forma de v1** (`JSON_OBJECTAGG`/`JSON_ARRAYAGG`);
+   - filtro por empresa como en v1 (`users.company_id`).
+2. **Configurable, sin IDs en el código.** Cada vista se define por nombre de vista ↔ empresa en una tabla de configuración que administra Root. Un comando `client-views:sync` (re)crea las vistas; también corre tras cada migración.
+3. **Test de contrato.** Una prueba compara nombres, orden y tipos de las 45 columnas contra un fixture tomado de producción, y valida con datos de ejemplo que el JSON reconstruido tiene la forma de v1. Si una migración futura rompe el contrato, el CI falla.
+4. **Seguridad (lo hace una persona, idealmente ya en v1):** reemplazar el usuario remoto actual (`'%'`, cualquier host) por **un usuario por cliente**, con `SELECT` **solo sobre su vista**, restringido a las IP de origen del cliente y con TLS obligatorio (`REQUIRE SSL`). En el corte, la contraseña se rota.
+5. **Pendiente de averiguar (antes del P12):** quién consume cada vista (el cliente o un tercero), **qué columnas lee realmente** y desde qué IP. Si solo lee algunas, el contrato puede reducirse. Las rutas de `result_document` y `formats` no sirven sin acceso al almacenamiento: confirmar si las usan.
+6. **A mediano plazo:** ofrecer una API de solo lectura autenticada por cliente (token, URLs firmadas para los documentos) y retirar las vistas con fecha acordada con cada cliente.
+
 ### Datos de la tabla del paso 3 (pendientes de una persona)
-Versión de PHP del servidor, `STORAGE`/`FILESYSTEM_DISK` (las evidencias en S3 indican que S3 está en uso), bucket y región, scheduler y worker activos, API de contrapartes, destinatarios de correos y **D10** (vistas por cliente).
+Versión de PHP del servidor, `STORAGE`/`FILESYSTEM_DISK` (las evidencias en S3 indican que S3 está en uso), bucket y región, scheduler y worker activos, API de contrapartes, destinatarios de correos y los consumidores de las vistas (D10, punto 5).
