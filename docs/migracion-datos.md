@@ -13,6 +13,7 @@ Comandos: `php artisan legacy:import` y `php artisan legacy:verify`. Código en 
 | `document_reads` | `service_read_documents` | `document_reads` |
 | `meetings` | `metting_documents`, `assistants`, `assistant_metting_document`, `metting_document_evidences` | `meeting_*` |
 | `activity` | `activity_log` | `activity_log` (cambios en `attribute_changes`, clases de v2) |
+| `client_views` | vistas `view_*` de la base (definición) | `client_data_views` (nombre de la vista y empresa de su filtro); las vistas se crean con `client-views:sync`. Ver `docs/vistas-por-cliente.md` |
 | `support` | `support_*` (categorías, ajustes, respuestas predefinidas, tickets, mensajes, adjuntos, eventos, tabla de control) | mismas tablas (el esquema es igual); las categorías se emparejan por **nombre** con las sembradas y los tickets y la tabla de control toman el ID de v2 |
 
 - **Idempotente:** `upsert` por ID, y los documentos y miembros se reemplazan por solicitud. Se puede correr las veces que haga falta.
@@ -65,7 +66,8 @@ Con el volcado del 2026-11-27 restaurado en MySQL 8.0:
    - confirmar la empresa marcada como propia (`companies.is_internal`);
    - decidir qué hacer con los usuarios que quedaron inactivos;
    - revisar las contrapartes que quedaron como "Otros".
-9. `php artisan permission:cache-reset` y `php artisan optimize`.
-10. Apuntar el dominio a v2 (P10).
+9. Vistas por cliente: revisar el aviso de `client_views` (en el ensayo, `view_service_finexus` filtra por una empresa que ya no existe) y seguir el runbook de `docs/vistas-por-cliente.md`.
+10. `php artisan permission:cache-reset` y `php artisan optimize`.
+11. Apuntar el dominio a v2 (P10).
 
 **Reversa:** v1 queda intacta con su base congelada; volver es apuntar el dominio de nuevo a v1.

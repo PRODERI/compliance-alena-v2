@@ -1,0 +1,275 @@
+{
+    "source": "Vistas por cliente de v1 en producción (information_schema.columns), copia del 2026-11-28. Solo esquema.",
+    "columns": [
+        {
+            "position": 1,
+            "name": "id",
+            "v1_type": "char(36)",
+            "family": "string"
+        },
+        {
+            "position": 2,
+            "name": "user_operador_id",
+            "v1_type": "char(36)",
+            "family": "string"
+        },
+        {
+            "position": 3,
+            "name": "user_id",
+            "v1_type": "char(36)",
+            "family": "string"
+        },
+        {
+            "position": 4,
+            "name": "provider_visit_id",
+            "v1_type": "char(36)",
+            "family": "string"
+        },
+        {
+            "position": 5,
+            "name": "provider_polygraphy_id",
+            "v1_type": "char(36)",
+            "family": "string"
+        },
+        {
+            "position": 6,
+            "name": "code",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 7,
+            "name": "type_service",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 8,
+            "name": "name_of_the_evaluated",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 9,
+            "name": "identification_number",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 10,
+            "name": "type_document",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 11,
+            "name": "person_type",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 12,
+            "name": "counterparty",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 13,
+            "name": "workstation",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 14,
+            "name": "phone_1",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 15,
+            "name": "phone_2",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 16,
+            "name": "address",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 17,
+            "name": "city",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 18,
+            "name": "customer_comment",
+            "v1_type": "longtext",
+            "family": "string"
+        },
+        {
+            "position": 19,
+            "name": "operador_comment",
+            "v1_type": "longtext",
+            "family": "string"
+        },
+        {
+            "position": 20,
+            "name": "supplier_comment",
+            "v1_type": "longtext",
+            "family": "string"
+        },
+        {
+            "position": 21,
+            "name": "operador_to_supplier_comment",
+            "v1_type": "longtext",
+            "family": "string"
+        },
+        {
+            "position": 22,
+            "name": "operador_to_customer_comment",
+            "v1_type": "longtext",
+            "family": "string"
+        },
+        {
+            "position": 23,
+            "name": "formats",
+            "v1_type": "json",
+            "family": "json"
+        },
+        {
+            "position": 24,
+            "name": "members",
+            "v1_type": "json",
+            "family": "json"
+        },
+        {
+            "position": 25,
+            "name": "result",
+            "v1_type": "enum",
+            "family": "string"
+        },
+        {
+            "position": 26,
+            "name": "is_pep",
+            "v1_type": "enum",
+            "family": "string"
+        },
+        {
+            "position": 27,
+            "name": "result_document",
+            "v1_type": "text",
+            "family": "string"
+        },
+        {
+            "position": 28,
+            "name": "supplier_result_document",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 29,
+            "name": "supplier_status",
+            "v1_type": "enum",
+            "family": "string"
+        },
+        {
+            "position": 30,
+            "name": "date_of_polygraphy",
+            "v1_type": "datetime",
+            "family": "datetime"
+        },
+        {
+            "position": 31,
+            "name": "date_of_polygraphy_finalized",
+            "v1_type": "datetime",
+            "family": "datetime"
+        },
+        {
+            "position": 32,
+            "name": "date_of_visit",
+            "v1_type": "datetime",
+            "family": "datetime"
+        },
+        {
+            "position": 33,
+            "name": "date_of_visit_finalized",
+            "v1_type": "datetime",
+            "family": "datetime"
+        },
+        {
+            "position": 34,
+            "name": "num_fact_supplier",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 35,
+            "name": "num_fact",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 36,
+            "name": "date_modify_num_fact",
+            "v1_type": "datetime",
+            "family": "datetime"
+        },
+        {
+            "position": 37,
+            "name": "num_siigo",
+            "v1_type": "varchar(255)",
+            "family": "string"
+        },
+        {
+            "position": 38,
+            "name": "date_modify_num_siigo",
+            "v1_type": "datetime",
+            "family": "datetime"
+        },
+        {
+            "position": 39,
+            "name": "status_accounting",
+            "v1_type": "enum",
+            "family": "string"
+        },
+        {
+            "position": 40,
+            "name": "status_payment_supplier",
+            "v1_type": "enum",
+            "family": "string"
+        },
+        {
+            "position": 41,
+            "name": "status",
+            "v1_type": "enum",
+            "family": "string"
+        },
+        {
+            "position": 42,
+            "name": "date_end_service",
+            "v1_type": "datetime",
+            "family": "datetime"
+        },
+        {
+            "position": 43,
+            "name": "created_at",
+            "v1_type": "timestamp",
+            "family": "datetime"
+        },
+        {
+            "position": 44,
+            "name": "updated_at",
+            "v1_type": "timestamp",
+            "family": "datetime"
+        },
+        {
+            "position": 45,
+            "name": "concept_document",
+            "v1_type": "longtext",
+            "family": "string"
+        }
+    ]
+}
