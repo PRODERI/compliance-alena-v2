@@ -593,3 +593,73 @@
         display: flex;
     }
 }
+
+/* Ventana de información: mismo lenguaje que la de informes. */
+.alena-report-neutral .alena-report-result-icon {
+    color: #4e5a67;
+}
+
+.alena-info-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.alena-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 0.75rem 1.5rem;
+    margin: 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid #e2e6eb;
+    border-radius: 0.875rem;
+    background-color: #ffffff;
+}
+
+.alena-info-grid dt {
+    font-size: 0.75rem;
+    color: #4e5a67;
+}
+
+.alena-info-grid dd {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--alena-navy, #17222e);
+}
+
+.alena-info-empty {
+    color: #9aa4af !important;
+    font-weight: 400 !important;
+}
+
+.alena-info-members {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 0.625rem;
+}
+
+.alena-info-member {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border: 1px solid #e2e6eb;
+    border-radius: 0.875rem;
+    background-color: #ffffff;
+}
+
+.alena-info-comments {
+    display: grid;
+    gap: 0.875rem;
+    padding: 1rem 1.25rem;
+    border-radius: 0.875rem;
+    background-color: var(--alena-help, #eaf0f7);
+}
+
+.alena-info-text {
+    margin: 0.25rem 0 0;
+    color: #33414f;
+    font-size: 0.875rem;
+    line-height: 1.55;
+}

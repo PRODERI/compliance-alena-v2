@@ -98,3 +98,21 @@ it('la ventana de informes muestra el resultado en su color, si es PEP y los doc
         ->assertMountedActionModalSeeHtml('alena-report-green')
         ->assertMountedActionModalDontSeeHtml('<script>alert(1)</script>');
 });
+
+it('la ventana de información muestra al evaluado, su contacto, los comentarios y los documentos', function () {
+    $operator = userWithRole('Operador');
+    $request = ServiceRequest::factory()->status(ServiceRequestStatus::Done)->create([
+        'user_operador_id' => $operator->id, 'name_of_the_evaluated' => 'ANA PRUEBA', 'city' => 'Medellín',
+        'customer_comment' => 'Urgente por favor', 'operador_to_customer_comment' => '<p>Revisado</p><script>alert(1)</script>',
+    ]);
+
+    actingAs($operator);
+    livewire(ListFinishedRequests::class)
+        ->mountAction(TestAction::make('info')->table($request))
+        ->assertMountedActionModalSee([
+            'ANA PRUEBA', 'Medellín', 'Urgente por favor', 'Revisado',
+            __('ui.info_modal.contact'), __('ui.info_modal.no_documents'),
+        ])
+        ->assertMountedActionModalSeeHtml('alena-report-green')
+        ->assertMountedActionModalDontSeeHtml('<script>alert(1)</script>');
+});
