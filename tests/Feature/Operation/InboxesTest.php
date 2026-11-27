@@ -77,3 +77,24 @@ it('el Oficial solo ve las solicitudes de sus empresas asignadas', function () {
 it('un cliente no entra a las bandejas', function () {
     actingAs(userWithRole('Standard'))->get('/operacion/sin-asignar')->assertForbidden();
 });
+
+it('la ventana de informes muestra el resultado en su color, si es PEP y los documentos para descargar', function () {
+    $operator = userWithRole('Operador');
+    $request = ServiceRequest::factory()->status(ServiceRequestStatus::Done)->create([
+        'user_operador_id' => $operator->id, 'result' => 'Favorable', 'is_pep' => true,
+        'operador_to_customer_comment' => '<p>Sin novedades</p><script>alert(1)</script>',
+    ]);
+
+    actingAs($operator);
+    livewire(ListFinishedRequests::class)
+        ->mountAction(TestAction::make('reports')->table($request))
+        ->assertMountedActionModalSee([
+            __('ui.reports_modal.result'),
+            __('ui.reports_modal.pep_yes'),
+            __('ui.reports_modal.concept_pdf'),
+            __('ui.reports_modal.kinds.concept_pdf'),
+            'Sin novedades',
+        ])
+        ->assertMountedActionModalSeeHtml('alena-report-green')
+        ->assertMountedActionModalDontSeeHtml('<script>alert(1)</script>');
+});

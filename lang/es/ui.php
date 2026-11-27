@@ -160,6 +160,29 @@ return [
         ],
     ],
 
+    // Ventana de informes de una solicitud.
+    'reports_modal' => [
+        'result' => 'Resultado de la consulta',
+        'evaluated' => 'Persona o empresa consultada',
+        'service' => 'Servicio',
+        'pep_yes' => 'Es PEP (persona expuesta políticamente)',
+        'pep_no' => 'No es PEP',
+        'pending' => 'Aún sin resultado',
+        'observations' => 'Observaciones del analista',
+        'documents' => 'Documentos para descargar',
+        'documents_help' => 'Se abren en una pestaña nueva. Los enlaces vencen por seguridad: si uno no abre, vuelve a abrir esta ventana.',
+        'no_documents' => 'Todavía no hay documentos. Te avisaremos por correo cuando estén listos.',
+        'download' => 'Descargar',
+        'concept_pdf' => 'Concepto de debida diligencia (PDF)',
+        'kinds' => [
+            'concept_pdf' => 'Resumen del resultado, listo para imprimir o archivar.',
+            'result_document' => 'Informe completo con lo que se revisó en la consulta.',
+            'concept_document' => 'Concepto emitido sobre la consulta.',
+            'other' => 'Documento de la solicitud.',
+        ],
+        'close' => 'Cerrar',
+    ],
+
     // Una línea debajo del título de cada pantalla.
     'pages' => [
         'service_requests' => 'Aquí ves todas las consultas que pediste. Cuando una diga “Realizada”, ya puedes descargar el informe.',

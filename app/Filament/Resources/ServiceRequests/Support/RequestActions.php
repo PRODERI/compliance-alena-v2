@@ -14,6 +14,7 @@ use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 
 /** Acciones de consulta que comparten Mis solicitudes y las bandejas del operador (v1: modales info e informes). */
@@ -68,17 +69,25 @@ class RequestActions
             ->visible(fn (ServiceRequest $record) => $record->status === ServiceRequestStatus::Done
                 || $record->documents()->whereIn('kind', self::reportKinds())->exists())
             ->modalHeading(fn (ServiceRequest $record) => "Informes de la solicitud {$record->code}")
-            ->modalSubmitAction(false)->modalCancelActionLabel('Cerrar')
-            ->schema([
-                TextEntry::make('result')->label('Resultado')->badge()
-                    ->formatStateUsing(fn (?string $state) => CatalogItem::labelFor(Catalog::Results, $state))
-                    ->color(fn (?string $state) => CatalogItem::colorFor(Catalog::Results, $state)),
-                TextEntry::make('is_pep')->label('¿Es PEP?')->formatStateUsing(fn (?bool $state) => match ($state) {
-                    true => 'Sí', false => 'No', default => '—',
-                }),
-                TextEntry::make('reports')->label('Documentos')->html()
-                    ->state(fn (ServiceRequest $record) => self::documentLinks($record, client: false)),
-            ]);
+            ->modalSubmitAction(false)->modalCancelActionLabel(__('ui.reports_modal.close'))
+            ->modalWidth(Width::TwoExtraLarge)
+            ->modalContent(fn (ServiceRequest $record) => view('filament.service-requests.reports', [
+                'request' => $record,
+                'result' => CatalogItem::labelFor(Catalog::Results, $record->result),
+                'tone' => self::tone(CatalogItem::colorFor(Catalog::Results, $record->result)),
+                'documents' => self::documentItems($record, client: false),
+            ]));
+    }
+
+    /** Color del semáforo para el color del resultado en el catálogo; sin color conocido, neutro. */
+    private static function tone(string $color): string
+    {
+        return match ($color) {
+            'success' => 'green',
+            'warning' => 'yellow',
+            'danger' => 'red',
+            default => 'neutral',
+        };
     }
 
     /** @return list<string> */
@@ -90,29 +99,43 @@ class RequestActions
     /** Lista HTML de enlaces firmados: los documentos del cliente o los informes. */
     public static function documentLinks(ServiceRequest $record, bool $client): string
     {
+        $items = self::documentItems($record, $client);
+
+        if ($items === []) {
+            return '—';
+        }
+
+        return collect($items)
+            ->map(fn (array $item) => '<a class="text-primary-600 underline" target="_blank" href="'.e($item['url']).'">'.e($item['label']).'</a>')
+            ->implode('<br>');
+    }
+
+    /**
+     * Documentos con enlace firmado: los que cargó el cliente o los informes (el concepto en PDF primero).
+     *
+     * @return list<array{label: string, url: string, kind: string}>
+     */
+    public static function documentItems(ServiceRequest $record, bool $client): array
+    {
         $storage = app(DocumentStorage::class);
 
         $documents = $record->documents()
             ->when($client, fn ($q) => $q->whereNotIn('kind', self::reportKinds()), fn ($q) => $q->whereIn('kind', self::reportKinds()))
-            ->get();
+            ->get()
+            ->reject(fn ($document) => $document->kind === ServiceRequestDocumentKind::CustomConcept->value);
 
-        $links = [];
+        $items = [];
 
         if (! $client && $record->status === ServiceRequestStatus::Done && filled($record->result)) {
-            $links[] = '<a class="text-primary-600 underline" target="_blank" href="'.e(ConceptController::signedUrl($record)).'">Concepto de debida diligencia (PDF)</a>';
+            $items[] = ['label' => __('ui.reports_modal.concept_pdf'), 'url' => ConceptController::signedUrl($record), 'kind' => 'concept_pdf'];
         }
 
-        $documents = $documents->reject(fn ($document) => $document->kind === ServiceRequestDocumentKind::CustomConcept->value);
-
-        if ($documents->isEmpty() && $links === []) {
-            return '—';
-        }
-
-        return collect($links)->merge($documents->map(function ($document) use ($storage) {
+        foreach ($documents as $document) {
             $label = $document->systemKind()?->getLabel() ?? CatalogItem::labelFor(Catalog::DocumentKinds, $document->kind);
             $suffix = $document->position > 0 ? ' '.($document->position + 1) : '';
+            $items[] = ['label' => $label.$suffix, 'url' => $storage->signedUrl($document), 'kind' => $document->kind];
+        }
 
-            return '<a class="text-primary-600 underline" target="_blank" href="'.e($storage->signedUrl($document)).'">'.e($label.$suffix).'</a>';
-        }))->implode('<br>');
+        return $items;
     }
 }
