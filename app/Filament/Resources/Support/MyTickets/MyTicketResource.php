@@ -7,11 +7,10 @@ use App\Filament\NavigationGroup;
 use App\Filament\Resources\Support\MyTickets\Pages\ListMyTickets;
 use App\Filament\Resources\Support\MyTickets\Pages\ViewMyTicket;
 use App\Filament\Resources\Support\SupportUi;
+use App\Filament\Support\SpanishLabels;
 use App\Models\Support\Ticket;
 use BackedEnum;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -23,6 +22,8 @@ use UnitEnum;
 /** Tickets que abrió el usuario (v1: Support/Client/*). Cualquier usuario autenticado puede pedir soporte. */
 class MyTicketResource extends Resource
 {
+    use SpanishLabels;
+
     protected static ?string $model = Ticket::class;
 
     protected static ?string $slug = 'soporte/mis-tickets';
@@ -36,8 +37,6 @@ class MyTicketResource extends Resource
     protected static ?string $modelLabel = 'ticket';
 
     protected static ?string $pluralModelLabel = 'mis tickets';
-
-    protected static bool $hasTitleCaseModelLabel = false;
 
     protected static ?string $recordTitleAttribute = 'code';
 
@@ -66,14 +65,7 @@ class MyTicketResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make()->columnSpanFull()->columns(4)->schema([
-                TextEntry::make('subject')->label('Asunto')->columnSpan(2),
-                TextEntry::make('category.name')->label('Categoría'),
-                TextEntry::make('status')->label('Estado')->badge(),
-                TextEntry::make('created_at')->label('Creado')->dateTime('d/m/Y h:i A'),
-                TextEntry::make('related.code')->label('Relacionado con')->placeholder('—'),
-                TextEntry::make('rating')->label('Tu calificación')->placeholder('—')->formatStateUsing(fn (?int $state) => $state ? "{$state} / 5" : null),
-            ]),
+            SupportUi::summary(agentView: false),
             SupportUi::conversation(),
         ]);
     }

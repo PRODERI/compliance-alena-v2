@@ -808,3 +808,122 @@
     font-size: 0.75rem;
     color: #6b7682;
 }
+
+/* Ticket: la conversación como chat. Lo propio a la derecha; las notas internas en amarillo. */
+.alena-chat {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.alena-chat-message {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    max-width: 85%;
+}
+
+.alena-chat-mine {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+.alena-chat-meta {
+    display: flex;
+    gap: 0.25rem;
+    align-items: center;
+    margin: 0;
+    font-size: 0.75rem;
+    color: #6b7682;
+}
+
+.alena-chat-meta strong {
+    color: var(--alena-navy, #17222e);
+}
+
+.alena-chat-bubble {
+    padding: 0.875rem 1rem;
+    border: 1px solid #e2e6eb;
+    border-radius: 1rem 1rem 1rem 0.25rem;
+    background-color: #ffffff;
+}
+
+.alena-chat-mine .alena-chat-bubble {
+    border-color: transparent;
+    border-radius: 1rem 1rem 0.25rem 1rem;
+    background-color: var(--alena-help, #eaf0f7);
+}
+
+.alena-chat-internal .alena-chat-bubble {
+    border-color: var(--alena-yellow, #fbbe12);
+    background-color: #fff8e0;
+}
+
+.alena-chat-body {
+    margin: 0;
+    color: #23303c;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.alena-chat-extra {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0.75rem 0 0;
+    font-size: 0.8125rem;
+}
+
+.alena-chat-extra dt {
+    display: inline;
+    font-weight: 600;
+}
+
+.alena-chat-extra dt::after {
+    content: ": ";
+}
+
+.alena-chat-extra dd {
+    display: inline;
+    margin: 0;
+}
+
+.alena-chat-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.alena-chat-file {
+    display: inline-flex;
+    gap: 0.375rem;
+    align-items: center;
+    padding: 0.25rem 0.625rem;
+    border: 1px solid #d5dbe2;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    color: var(--alena-navy, #17222e);
+    font-size: 0.8125rem;
+    text-decoration: none;
+}
+
+.alena-chat-file:hover {
+    border-color: var(--alena-navy, #17222e);
+}
+
+.alena-chat-notice {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    background-color: #eceef1;
+    color: #33414f;
+    font-size: 0.875rem;
+}
+
+.alena-chat-notice-warn {
+    background-color: #fff4cc;
+    color: #6b4e00;
+}

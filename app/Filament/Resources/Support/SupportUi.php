@@ -119,14 +119,21 @@ final class SupportUi
         return $files;
     }
 
-    /** Conversación a la izquierda e historial a la derecha (vistas compartidas). */
+    /** Tarjeta de encabezado del ticket. El agente ve además solicitante, cliente, agente, prioridad y SLA. */
+    public static function summary(bool $agentView): ViewEntry
+    {
+        return ViewEntry::make('summary')->hiddenLabel()->columnSpanFull()
+            ->view('filament.support.summary')->viewData(['agentView' => $agentView]);
+    }
+
+    /** Conversación como chat a la izquierda e historial a la derecha (vistas compartidas). */
     public static function conversation(): Grid
     {
-        return Grid::make(3)->columnSpanFull()->schema([
-            ViewEntry::make('conversation')->hiddenLabel()->view('filament.support.conversation')->columnSpan(2),
+        return Grid::make(['default' => 1, 'lg' => 3])->columnSpanFull()->schema([
+            ViewEntry::make('conversation')->hiddenLabel()->view('filament.support.conversation')->columnSpan(['lg' => 2]),
             Section::make()->schema([
                 ViewEntry::make('history')->hiddenLabel()->view('filament.support.history'),
-            ])->columnSpan(1),
+            ])->columnSpan(['lg' => 1]),
         ]);
     }
 

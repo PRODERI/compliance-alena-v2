@@ -9,6 +9,7 @@ use App\Filament\NavigationGroup;
 use App\Filament\Resources\Support\SupportUi;
 use App\Filament\Resources\Support\Tickets\Pages\ListTickets;
 use App\Filament\Resources\Support\Tickets\Pages\ViewTicket;
+use App\Filament\Support\SpanishLabels;
 use App\Models\Support\Category;
 use App\Models\Support\Ticket;
 use App\Models\User;
@@ -19,9 +20,7 @@ use App\Services\Support\TicketSlaService;
 use BackedEnum;
 use Carbon\CarbonInterface;
 use Filament\Actions\Action;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -38,6 +37,8 @@ use UnitEnum;
  */
 class TicketResource extends Resource
 {
+    use SpanishLabels;
+
     protected static ?string $model = Ticket::class;
 
     protected static ?string $slug = 'soporte/bandeja';
@@ -51,8 +52,6 @@ class TicketResource extends Resource
     protected static ?string $modelLabel = 'ticket';
 
     protected static ?string $pluralModelLabel = 'tickets de soporte';
-
-    protected static bool $hasTitleCaseModelLabel = false;
 
     protected static ?string $recordTitleAttribute = 'code';
 
@@ -137,25 +136,7 @@ class TicketResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make()->columnSpanFull()->columns(4)->schema([
-                TextEntry::make('subject')->label('Asunto')->columnSpan(2),
-                TextEntry::make('requester')->label('Solicitante')
-                    ->state(fn (Ticket $record) => $record->requester?->fullName()),
-                TextEntry::make('requester.company.name')->label('Cliente')->placeholder('—'),
-                TextEntry::make('category.name')->label('Categoría'),
-                TextEntry::make('status')->label('Estado')->badge(),
-                TextEntry::make('priority')->label('Prioridad')->badge()->placeholder('Sin definir'),
-                TextEntry::make('agent')->label('Agente')->placeholder('Sin asignar')
-                    ->state(fn (Ticket $record) => $record->agent?->fullName()),
-                TextEntry::make('sla')->label('SLA')->badge()
-                    ->state(fn (Ticket $record) => self::slaState($record)['label'])
-                    ->color(fn (Ticket $record) => self::slaState($record)['color'])
-                    ->tooltip(fn (Ticket $record) => self::slaState($record)['tooltip']),
-                TextEntry::make('created_at')->label('Creado')->dateTime('d/m/Y h:i A'),
-                TextEntry::make('related.code')->label('Relacionado con')->placeholder('—'),
-                TextEntry::make('rating')->label('Calificación')->placeholder('—')
-                    ->formatStateUsing(fn (?int $state) => $state ? "{$state} / 5" : null),
-            ]),
+            SupportUi::summary(agentView: true),
             SupportUi::conversation(),
         ]);
     }

@@ -329,3 +329,21 @@ it('los reportes de soporte se ven y se exportan con permiso', function () {
     get(SupportReports::getUrl())->assertOk()->assertSee('Control de atención');
     livewire(SupportReports::class)->callAction('export')->assertFileDownloaded();
 });
+
+it('el detalle del ticket muestra el encabezado, la conversación y el historial; el cliente no ve datos internos', function () {
+    $client = userWithRole('Standard');
+    $ticket = openTicket($client);
+    $agent = supportAgent();
+    app(TicketAssignmentService::class)->selfAssign($ticket, $agent);
+
+    actingAs($agent);
+    livewire(ViewTicket::class, ['record' => $ticket->getRouteKey()])
+        ->assertSee(['No puedo descargar el concepto', __('support.summary.requester'), __('support.summary.priority'), __('support.history')])
+        ->assertSee('Al pulsar el botón de descarga aparece una página en blanco.')
+        ->assertSeeHtml('alena-chat-bubble');
+
+    actingAs($client);
+    livewire(ViewMyTicket::class, ['record' => $ticket->getRouteKey()])
+        ->assertSee(['No puedo descargar el concepto', __('support.you')])
+        ->assertDontSee([__('support.summary.requester'), __('support.summary.priority')]);
+});
