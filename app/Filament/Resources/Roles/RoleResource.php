@@ -7,6 +7,7 @@ use App\Filament\NavigationGroup;
 use App\Filament\Resources\Roles\Pages\CreateRole;
 use App\Filament\Resources\Roles\Pages\EditRole;
 use App\Filament\Resources\Roles\Pages\ListRoles;
+use App\Filament\Support\SpanishLabels;
 use App\Models\Role;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -28,6 +29,8 @@ use UnitEnum;
 /** Roles y su matriz de permisos, editables por quien tiene root. Un rol con usuarios no se borra. */
 class RoleResource extends Resource
 {
+    use SpanishLabels;
+
     protected static ?string $model = Role::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
@@ -52,7 +55,7 @@ class RoleResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Rol')->columnSpanFull()->columns(3)->schema([
+            Section::make('Rol')->icon(Heroicon::OutlinedShieldCheck)->description(__('ui.forms.role'))->aside()->columnSpanFull()->columns(3)->schema([
                 TextInput::make('title')->label('Nombre visible')->required()->maxLength(255),
                 TextInput::make('name')->label('Clave')->required()->maxLength(255)
                     ->unique(Role::class, 'name', ignoreRecord: true)
@@ -62,7 +65,7 @@ class RoleResource extends Resource
                     ->helperText('Se puede asignar a usuarios de empresas cliente.'),
                 TextInput::make('guard_name')->default('web')->hidden()->dehydratedWhenHidden(),
             ]),
-            Section::make('Permisos')->columnSpanFull()->schema([
+            Section::make('Permisos')->icon(Heroicon::OutlinedKey)->columnSpanFull()->schema([
                 CheckboxList::make('permissions')->hiddenLabel()
                     ->relationship('permissions', 'name')
                     ->getOptionLabelFromRecordUsing(fn (PermissionModel $record) => Permission::tryFrom($record->name)?->getLabel() ?? $record->name)

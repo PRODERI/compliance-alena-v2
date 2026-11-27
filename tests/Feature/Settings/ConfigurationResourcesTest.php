@@ -100,7 +100,7 @@ describe('catálogos', function () {
         actingAs(userWithRole('Root'));
 
         livewire(ManageCatalogItems::class)->set('activeTab', 'results')
-            ->callAction('create', ['value' => 'En estudio', 'label' => 'En estudio', 'is_default' => true])
+            ->callAction(TestAction::make('create')->table(), ['value' => 'En estudio', 'label' => 'En estudio', 'is_default' => true])
             ->assertHasNoFormErrors();
 
         expect(CatalogItem::defaultValue(Catalog::Results))->toBe('En estudio')
@@ -111,7 +111,7 @@ describe('catálogos', function () {
         actingAs(userWithRole('Root'));
 
         livewire(ManageCatalogItems::class)->set('activeTab', 'results')
-            ->callAction('create', ['value' => 'Favorable', 'label' => 'Otro'])
+            ->callAction(TestAction::make('create')->table(), ['value' => 'Favorable', 'label' => 'Otro'])
             ->assertHasFormErrors(['value' => 'unique']);
     });
 
@@ -142,7 +142,7 @@ describe('catálogos', function () {
         actingAs(userWithRole('Root'));
 
         livewire(ManageCatalogItems::class)->set('activeTab', 'person_types')
-            ->mountAction('create')
+            ->mountAction(TestAction::make('create')->table())
             ->fillForm(['label' => 'Patrimonio autónomo'])
             ->assertSchemaStateSet(['value' => 'Patrimonio autónomo'])
             ->callMountedAction()

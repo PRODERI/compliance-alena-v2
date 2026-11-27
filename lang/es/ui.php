@@ -126,6 +126,7 @@ return [
             'meeting_assistant_types' => 'Qué papel tiene cada asistente en un acta.',
         ],
         'add' => 'Agregar a :catalog',
+        'add_short' => 'Agregar',
         'empty' => 'Esta lista está vacía',
         'default_badge' => 'Por defecto',
         'unavailable' => 'No disponible',
@@ -174,6 +175,18 @@ return [
         'mfa_help' => 'Además de la contraseña, al entrar te pedirá un código de una app en tu celular. Recomendado.',
     ],
 
+    // Explicación de cada bloque de los formularios.
+    'forms' => [
+        'company' => 'Cómo se identifica la empresa y cómo contactarla.',
+        'company_terms' => 'Lo acordado para facturar y pagar.',
+        'user' => 'Quién es, con qué correo entra y qué puede hacer según su rol.',
+        'user_contact' => 'Para que el equipo sepa cómo ubicarlo.',
+        'counterparty' => 'El nombre que ven los clientes y la clave que se guarda.',
+        'meeting' => 'Cuándo fue, con qué cliente y cómo se hizo.',
+        'meeting_content' => 'Lo que se habló y lo que se acordó.',
+        'role' => 'El nombre del rol y si se asigna a usuarios de clientes.',
+    ],
+
     // Una línea debajo del título de cada pantalla.
     'pages' => [
         'service_requests' => 'Aquí ves todas las consultas que pediste. Cuando una diga “Realizada”, ya puedes descargar el informe.',
@@ -188,6 +201,7 @@ return [
         'statistics' => 'Cuántas consultas se hicieron y qué se encontró. Cambia el periodo con los filtros.',
         'reports' => 'Filtra las solicitudes que necesitas y descárgalas en Excel.',
         'users' => 'Crea cuentas, cambia roles y desactiva a quien ya no trabaja con ustedes. Al crear un usuario le llega un correo para que elija su contraseña.',
+        'users_staff' => 'El equipo interno: crea cuentas, cambia roles y desactiva a quien ya no trabaja aquí. Los usuarios de cada cliente están en Clientes → Ver usuarios.',
         'companies' => 'Empresas que piden consultas, con sus servicios contratados y tarifas.',
         'roles' => 'Qué puede ver y hacer cada tipo de usuario.',
         'counterparty_types' => 'Qué documentos se piden según la relación con la empresa: proveedor, cliente, empleado…',
