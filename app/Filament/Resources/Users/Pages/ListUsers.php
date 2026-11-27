@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Users\Pages;
 
 use App\Filament\Resources\Users\UserResource;
+use App\Filament\Support\CreatesFromTable;
 use App\Models\User;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -16,11 +17,15 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class ListUsers extends ListRecords
 {
+    use CreatesFromTable {
+        table as tableWithCreateActions;
+    }
+
     protected static string $resource = UserResource::class;
 
     public function table(Table $table): Table
     {
-        return parent::table($table)->modifyQueryUsing(fn (Builder $query) => $query->when(
+        return $this->tableWithCreateActions($table)->modifyQueryUsing(fn (Builder $query) => $query->when(
             $this->showsOnlyStaff(),
             fn (Builder $query) => $query->whereDoesntHave('company', fn (Builder $company) => $company->where('is_internal', false)),
         ));
@@ -39,7 +44,7 @@ class ListUsers extends ListRecords
         return $user->managedCompanyIds() === null;
     }
 
-    protected function getHeaderActions(): array
+    protected function tableCreateActions(): array
     {
         return [
             CreateAction::make(),

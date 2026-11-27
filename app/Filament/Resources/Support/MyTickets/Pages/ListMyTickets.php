@@ -6,6 +6,7 @@ use App\Enums\Support\TicketStatus;
 use App\Filament\Resources\Support\Concerns\CollectsCaptures;
 use App\Filament\Resources\Support\MyTickets\MyTicketResource;
 use App\Filament\Resources\Support\SupportUi;
+use App\Filament\Support\CreatesFromTable;
 use App\Filament\Support\HasHelpText;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 class ListMyTickets extends ListRecords
 {
     use CollectsCaptures;
+    use CreatesFromTable;
     use HasHelpText;
 
     protected static string $help = 'my_tickets';
@@ -22,7 +24,7 @@ class ListMyTickets extends ListRecords
 
     protected static ?string $title = 'Mis tickets';
 
-    protected function getHeaderActions(): array
+    protected function tableCreateActions(): array
     {
         return [SupportUi::createTicketAction()];
     }

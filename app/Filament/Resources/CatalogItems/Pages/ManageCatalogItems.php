@@ -4,6 +4,7 @@ namespace App\Filament\Resources\CatalogItems\Pages;
 
 use App\Enums\Catalog;
 use App\Filament\Resources\CatalogItems\CatalogItemResource;
+use App\Filament\Support\CreatesFromTable;
 use App\Models\CatalogItem;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRecords;
@@ -15,7 +16,6 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Builder;
 /** Una pestaña por catálogo, en columna a la izquierda como en v1: se ve y se edita una sola lista a la vez. */
 class ManageCatalogItems extends ManageRecords
 {
+    use CreatesFromTable;
+
     protected static string $resource = CatalogItemResource::class;
 
     public function getTabs(): array
@@ -63,13 +65,12 @@ class ManageCatalogItems extends ManageRecords
         return __("ui.catalogs.help.{$this->activeCatalog()->value}");
     }
 
-    /** "Agregar" va en la barra de la tabla, junto al buscador de la lista que se está viendo. */
-    public function table(Table $table): Table
+    protected function tableCreateActions(): array
     {
         $label = fn () => __('ui.catalogs.add', ['catalog' => mb_strtolower($this->activeCatalog()->getLabel())]);
 
-        return parent::table($table)->toolbarActions([
+        return [
             CreateAction::make()->label(__('ui.catalogs.add_short'))->modalHeading($label)->icon(Heroicon::OutlinedPlus),
-        ]);
+        ];
     }
 }
