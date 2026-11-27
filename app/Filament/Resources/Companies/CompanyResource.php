@@ -10,6 +10,7 @@ use App\Filament\Resources\Companies\Pages\EditCompany;
 use App\Filament\Resources\Companies\Pages\ListCompanies;
 use App\Filament\Resources\Companies\Pages\ViewCompany;
 use App\Filament\Resources\Companies\RelationManagers\UsersRelationManager;
+use App\Filament\Support\SpanishLabels;
 use App\Models\CatalogItem;
 use App\Models\Company;
 use App\Models\User;
@@ -38,6 +39,8 @@ use UnitEnum;
  */
 class CompanyResource extends Resource
 {
+    use SpanishLabels;
+
     protected static ?string $model = Company::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
@@ -65,7 +68,7 @@ class CompanyResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Empresa')->columnSpanFull()->columns(3)->schema([
+            Section::make('Empresa')->icon(Heroicon::OutlinedBuildingOffice2)->description(__('ui.forms.company'))->aside()->columnSpanFull()->columns(3)->schema([
                 Select::make('identification_type')->label('Tipo de identificación')->required()
                     ->options(fn () => CatalogItem::options(Catalog::CompanyIdentificationTypes))
                     ->default(fn () => CatalogItem::defaultValue(Catalog::CompanyIdentificationTypes)),
@@ -82,12 +85,12 @@ class CompanyResource extends Resource
                     ->helperText('No aparece en la lista de clientes.')
                     ->visible(fn () => auth()->user()?->checkPermissionTo(Permission::Root->value) ?? false),
             ]),
-            Section::make('Condiciones comerciales')->columnSpanFull()->columns(2)->schema([
+            Section::make('Condiciones comerciales')->icon(Heroicon::OutlinedDocumentText)->description(__('ui.forms.company_terms'))->aside()->columnSpanFull()->columns(2)->schema([
                 TextInput::make('billing_time')->label('Tiempo de facturación')->maxLength(255),
                 TextInput::make('payment_days')->label('Días de pago')->maxLength(255),
                 Textarea::make('contract')->label('Contrato del servicio')->rows(3)->columnSpanFull(),
             ]),
-            Section::make('Servicios contratados')->columnSpanFull()
+            Section::make('Servicios contratados')->icon(Heroicon::OutlinedClipboardDocumentCheck)->aside()->columnSpanFull()
                 ->description('Tipos de servicio que la empresa puede solicitar y su tarifa.')
                 ->schema([
                     Repeater::make('services')->hiddenLabel()->relationship()->columns(2)

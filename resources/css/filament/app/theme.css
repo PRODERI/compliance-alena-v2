@@ -574,3 +574,22 @@
         justify-content: center;
     }
 }
+
+/*
+ * Catálogos: con las pestañas al lado, la tabla mide menos de lo que Filament pide (56rem) para mostrar
+ * los números de página y el resumen. Se muestran desde 32rem.
+ */
+@container (min-width: 32rem) {
+    .fi-resource-catalog-items .fi-pagination:not(.fi-simple) .fi-pagination-previous-btn,
+    .fi-resource-catalog-items .fi-pagination:not(.fi-simple) .fi-pagination-next-btn {
+        display: none;
+    }
+
+    .fi-resource-catalog-items .fi-pagination .fi-pagination-overview {
+        display: inline;
+    }
+
+    .fi-resource-catalog-items .fi-pagination .fi-pagination-items {
+        display: flex;
+    }
+}

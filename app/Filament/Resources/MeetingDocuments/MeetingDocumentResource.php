@@ -9,6 +9,7 @@ use App\Filament\NavigationGroup;
 use App\Filament\Resources\MeetingDocuments\Pages\CreateMeetingDocument;
 use App\Filament\Resources\MeetingDocuments\Pages\EditMeetingDocument;
 use App\Filament\Resources\MeetingDocuments\Pages\ListMeetingDocuments;
+use App\Filament\Support\SpanishLabels;
 use App\Models\CatalogItem;
 use App\Models\Company;
 use App\Models\MeetingAssistant;
@@ -48,6 +49,8 @@ use UnitEnum;
  */
 class MeetingDocumentResource extends Resource
 {
+    use SpanishLabels;
+
     protected static ?string $model = MeetingDocument::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentCheck;
@@ -75,7 +78,7 @@ class MeetingDocumentResource extends Resource
         $evidences = (array) config('compliance.meetings.evidences');
 
         return $schema->components([
-            Section::make('Reunión')->columnSpanFull()->columns(3)->schema([
+            Section::make('Reunión')->icon(Heroicon::OutlinedCalendarDays)->description(__('ui.forms.meeting'))->aside()->columnSpanFull()->columns(3)->schema([
                 TextInput::make('name')->label('Nombre de la reunión')->required()->maxLength(255)->columnSpan(2),
                 Select::make('company_id')->label('Cliente')->required()->searchable()
                     ->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all()),
@@ -86,13 +89,13 @@ class MeetingDocumentResource extends Resource
                     ->options(fn () => CatalogItem::options(Catalog::MeetingModalities))
                     ->default(fn () => CatalogItem::defaultValue(Catalog::MeetingModalities)),
             ]),
-            Section::make('Contenido')->columnSpanFull()->schema([
+            Section::make('Contenido')->icon(Heroicon::OutlinedPencilSquare)->description(__('ui.forms.meeting_content'))->columnSpanFull()->schema([
                 Textarea::make('objective')->label('Objetivo')->required()->rows(3),
                 Textarea::make('work_schedule')->label('Agenda / cronograma de trabajo')->required()->rows(3),
                 Textarea::make('performed_activities')->label('Actividades realizadas')->required()->rows(4),
                 Textarea::make('conclusions_and_commitments')->label('Conclusiones y compromisos')->required()->rows(4),
             ]),
-            Section::make('Asistentes')->columnSpanFull()
+            Section::make('Asistentes')->icon(Heroicon::OutlinedUserGroup)->columnSpanFull()
                 ->description('Si un correo ya existe, se reutiliza el asistente y se actualizan su nombre y cargo.')
                 ->schema([
                     Repeater::make('assistants')->hiddenLabel()->columns(4)->minItems(1)->required()
@@ -113,7 +116,7 @@ class MeetingDocumentResource extends Resource
                                 ->default(fn () => CatalogItem::defaultValue(Catalog::MeetingAssistantTypes)),
                         ]),
                 ]),
-            Section::make('Fotos de evidencia')->columnSpanFull()->schema([
+            Section::make('Fotos de evidencia')->icon(Heroicon::OutlinedCamera)->columnSpanFull()->schema([
                 FileUpload::make('evidences')->hiddenLabel()->image()->multiple()
                     ->disk($evidences['disk'])
                     ->directory(fn (Get $get, ?MeetingDocument $record) => str_replace('{code}', $record->code ?? 'nuevas', (string) $evidences['directory']))
