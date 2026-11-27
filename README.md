@@ -22,6 +22,6 @@ composer test
 Corre Pest, Larastan y Pint. Las pruebas usan SQLite en memoria y nunca tocan una base real.
 
 ## Documentación
-- [`docs/PLAN.md`](docs/PLAN.md): plan de reconstrucción (paquetes P0–P11, modelo de datos, migración desde v1).
+- [`docs/PLAN.md`](docs/PLAN.md): plan de reconstrucción (paquetes P0–P12, modelo de datos, migración desde v1).
 - [`docs/versiones.md`](docs/versiones.md): versiones verificadas.
 - [`CLAUDE.md`](CLAUDE.md): reglas para agentes de Claude Code.

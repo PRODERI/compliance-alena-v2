@@ -8,7 +8,9 @@ Plan de ejecución para que agentes de Claude Code construyan desde cero **Compl
 
 ## 0. Decisiones (todas resueltas)
 
-Las nueve decisiones quedaron **resueltas** el 2026-11-26. Queda una sola tarea de una persona antes del P0: instalar PHP 8.4 en el servidor (D5).
+Las diez decisiones están **resueltas** (D1–D9 el 2026-11-26; D10 el 2026-11-27, tras el inventario de producción del P1). Tareas de una persona: instalar PHP 8.4 en el servidor (D5) y averiguar quién consume las vistas por cliente (D10).
+
+> **Inventario de producción (P1):** los resultados están en [`docs/inventario-produccion.md`](inventario-produccion.md) (sección *Resultados*, hallazgos H1–H12). Este plan ya los incorpora; donde haya diferencias, manda el inventario.
 
 | # | Decisión | Resolución / recomendación | Paquetes afectados |
 |---|---|---|---|
@@ -21,6 +23,7 @@ Las nueve decisiones quedaron **resueltas** el 2026-11-26. Queda una sola tarea 
 | D7 | ¿Se mantiene el **mismo dominio** y el **mismo `APP_KEY`**? | ✅ **Resuelto: mismo dominio y mismo `APP_KEY`** (ver §5.3). Una persona copia el `APP_KEY` de producción al `.env` de v2; ningún agente lo lee. | P7, P10 |
 | D8 | ¿Se renombran las tablas mal escritas (`metting_*` → `meeting_*`, `provider`, `companies_model_user`)? | ✅ **Resuelto: se corrigen** (`meeting_*`, `meeting_assistants`, `company_user`); el ETL hace el mapeo. Los **IDs y los `code` se conservan** idénticos. | P2, P7 |
 | D9 | Ventana de corte (cutover) y tiempo de pruebas en paralelo. | ✅ **Resuelto: 2 semanas en paralelo** en staging con copia **anonimizada**; corte en fin de semana con v1 en mantenimiento. | P10 |
+| D10 | Producción tiene **dos vistas por cliente** (`view_service_finexus`, `view_service_solfinanza`) que no están en el repo, leídas por un usuario de base remoto. ¿Se usan? | ✅ **Resuelto: se usan.** v2 las recrea con **el mismo contrato** (mismos nombres y las mismas 45 columnas) sobre el esquema nuevo (paquete **P12**). El usuario remoto se endurece: un usuario por cliente, solo `SELECT` sobre su vista, IP restringida y TLS. | P2, P7, P10, P12 |
 
 ---
 
@@ -75,7 +78,8 @@ Laravel **11.46** · PHP local 8.3 · Livewire 3 · Filament 3 (solo `forms`/`ta
 ## 2. Arquitectura objetivo
 
 ### 2.1 Stack (verificar versiones exactas en el P0; no asumir de memoria)
-- **PHP 8.4** · **Laravel 13** · **Filament 5** (Livewire 4, Tailwind 4) · MySQL 8.
+- **PHP 8.4** · **Laravel 13** · **Filament 5** (Livewire 4, Tailwind 4) · **MySQL 8.0** (producción usa 8.0.42: no depender de funciones exclusivas de 8.4).
+- Fechas guardadas en **UTC** (así están en producción, hallazgo H3) y mostradas en `America/Bogota`.
 - spatie/laravel-permission (**claves estándar**, sin UUID personalizados) + Filament Shield (o recurso propio de roles; decidir en P0 según compatibilidad con Filament 5).
 - spatie/laravel-activitylog, spatie/laravel-backup, maatwebsite/excel (o `openspout` si Excel no soporta L13), barryvdh/laravel-dompdf, league/flysystem-aws-s3-v3.
 - **Pest** para tests, Larastan nivel 6+, Pint, Rector (opcional).
@@ -104,7 +108,7 @@ Recursos y páginas (grupo de navegación → elemento):
 
 **Alcance de datos por rol** (se implementa con `getEloquentQuery()` + policies y se fija con tests): Root/Management ven todo; Operador ve todo lo operativo; Oficial de Cumplimiento ve las empresas asignadas (`company_user`); Admin ve su empresa; Standard solo lo propio; Empleados/acoficum solo actas propias salvo `can_view_all_actas`; en Soporte, el solicitante ve sus tickets y el agente según `TicketPolicy` de v1.
 
-**Roles que desaparecen** (D2, D3): `Contador` y `Administrativo`, con sus permisos `contador` y `administrativo`. El ETL **no** migra esos roles: sus usuarios pasan a v2 **inactivos y sin rol**, y la lista sale en el reporte de `legacy:verify` para que una persona decida qué hacer con cada uno. También desaparecen los permisos `operador.provider.*`.
+**Roles que desaparecen:** `Contador` y `Administrativo` (D2, D3), y también `Cliente` y `Management`, que en producción tienen **0 usuarios** (inventario §4.3). Se van con sus permisos `contador`, `administrativo` y `management`. Roles de v2: `Root`, `Admin`, `Standard`, `Oficial de Cumplimiento`, `Operador`, `Empleados`, `acoficum`, `soporte_administrativo`. Ningún usuario de producción tiene solo roles que se eliminan, así que en la práctica nadie queda sin rol; aun así, la regla se mantiene: El ETL **no** migra esos roles: sus usuarios pasan a v2 **inactivos y sin rol**, y la lista sale en el reporte de `legacy:verify` para que una persona decida qué hacer con cada uno. También desaparecen los permisos `operador.provider.*`.
 
 ### 2.3 Dominio (estructura de código)
 ```
@@ -153,24 +157,28 @@ Principios: **conservar los UUID y los IDs enteros**, conservar `code`, conserva
 
 | Tabla v2 | Origen v1 | Notas del ETL |
 |---|---|---|
-| `companies` | `companies` | Quitar `services`, `type_of_test` (servicios viejos) **solo si** D2/consulta en producción lo confirma; `formats` (plantillas) se migra a `company_documents`. |
-| `users` | `users` | Sin `operador` ni `current_team_id`. `status` → `is_active`. Conservar `password` (hash bcrypt compatible). 2FA: ver §5.3. |
+| `companies` | `companies` | Quitar `type_of_test` (tarifas de pruebas de poligrafía). `formats` está vacío en producción: no se migra. |
+| `company_services` | JSON `companies.services` | **Se conserva** (hallazgo H2): `services` guarda los servicios contratados con su tarifa, `{"Debida Diligencia": precio, "Debida Diligencia Intensificada": precio}`, en 44 empresas. Una fila por empresa y tipo de servicio, con `price`. Define qué tipos ve la empresa al crear una solicitud. |
+| `users` | `users` | Sin `operador` ni `current_team_id`. `status` → `is_active`. Conservar `password` (hash bcrypt compatible). En producción **nadie tiene 2FA** y **ningún correo está verificado** (H4): no activar la verificación de correo, o marcar `email_verified_at` en el ETL. |
 | `profiles` | `profiles` | Conservar `signature_path` (firma usada en el concepto). |
 | `company_user` | `companies_model_user` | Empresas asignadas al Oficial. |
-| `roles`, `permissions`, pivotes | spatie con UUID | **Re-sembrar** roles/permisos desde los enums; migrar asignaciones usuario→rol **por nombre de rol**. |
-| `counterparty_types` | igual | Igual (`document_config` JSON). |
+| `roles`, `permissions`, pivotes | spatie con UUID | **Re-sembrar** roles/permisos desde los enums usando la **matriz rol → permiso de producción** (inventario §4.6, 96 filas), sin los roles que se eliminan; migrar asignaciones usuario→rol **por nombre de rol**. Ignorar y reportar las 8 asignaciones huérfanas (H11). |
+| `counterparty_types` | igual | Sembrar **desde producción** (16 tipos, incluye `Fidelizados` y `Propietario de Vehiculos Vinculados`), no desde el seeder del repo. |
 | `user_counterparties` | igual | Igual. |
-| `service_requests` | `service_requests` | Sin `provider_*`, `date_of_polygraphy*`, `date_of_visit*`, `supplier_*`, `operador_to_supplier_comment`, `num_fact_supplier`, `status_payment_supplier` (D2) ni `status_accounting`, `num_fact`, `date_modify_num_fact`, `num_siigo`, `date_modify_num_siigo` (D3). `type_service` solo DD/DDI. **Antes del ETL, contar en producción las filas con otros tipos de servicio** (P1). |
-| `service_request_documents` | JSON `formats`, `result_document` (URL, ruta o JSON de varias), `concept_document`, `custom_concept_document`, `formats.ddi_additional_files` | **Normalizar**: una fila por archivo con `kind` (`rut`, `chamber_commerce`, …, `ddi_additional`, `result_report`, `concept`, `custom_concept`), `disk`, `path` **sin mover el archivo**, o `url` si era externo. |
-| `service_request_members` | JSON `members` | Una fila por miembro (accionistas/representantes). |
+| `service_requests` | `service_requests` | Sin `provider_*`, `date_of_polygraphy*`, `date_of_visit*`, `supplier_*`, `operador_to_supplier_comment`, `num_fact_supplier`, `status_payment_supplier` (D2) ni `status_accounting`, `num_fact`, `date_modify_num_fact`, `num_siigo`, `date_modify_num_siigo` (D3). `type_service` solo DD/DDI (producción no tiene otros tipos). `user_operador_id` nullable: 169 rechazadas y 12 canceladas no tienen operador (H8). `counterparty` se normaliza al nombre del catálogo con una tabla de equivalencias (`Asesores Externos` → `Asesor Externo`, `Otro` → `Otros`, mayúsculas; vacío → `NULL`) (H7). La DDI existe de dos formas: creada como DDI (`type_service`) o escalada (estado `Intensificada` + `intensified_at`) (H6). |
+| `service_request_documents` | JSON `formats`, `result_document` (URL, ruta o JSON de varias), `concept_document`, `custom_concept_document`, `formats.ddi_additional_files` | **Normalizar**: una fila por archivo con `kind` (`rut`, `chamber_commerce`, …, `ddi_additional`, `result_report`, `concept`, `custom_concept`), `disk`, `path` **sin mover el archivo**. Son unas **24.000 rutas, todas relativas, ninguna URL** (H9). `formats` llega en 4 formas por clave (objeto `{clave_de_carga: ruta}`, texto, arreglo, `NULL`) y 11 filas traen `formats` como arreglo; `result_document` llega en 2 (arreglo JSON de rutas o ruta suelta). Guardar el orden y la clave originales: las vistas de P12 reconstruyen el JSON con la misma forma. |
+| `service_request_members` | JSON `members` | Una fila por miembro. Solo **94 solicitudes** tienen miembros reales (objeto del repetidor de Filament); el resto son objetos o arreglos vacíos o `NULL` (H10). Guardar la clave del repetidor para reconstruir la forma original en P12. |
 | `document_reads` | `service_read_documents` | Igual. |
 | `meeting_documents` | `metting_documents` | Mismo `id` y `code`. `status_id` → enum `MeetingSignatureStatus` (1,2,3). |
 | `meeting_assistants` | `assistants` | Mismo `id`. |
-| `meeting_signatures` | `assistant_metting_document` | Mismo `id`; `approved`, `ip_address`, `browser`, `device`, `comment`, `approval_date`. |
+| `meeting_signatures` | `assistant_metting_document` | Mismo `id`; `approved`, `ip_address`, `browser`, `device`, `comment`, `approval_date`. 1.377 firmas pendientes; **29 con enlace vivo** (menos de 30 días) que dependen del `APP_KEY` (H5). |
 | `meeting_evidences` | `metting_document_evidences` | Mismo `id`, `disk`, `path`. |
 | `support_tickets`, `support_ticket_messages`, `support_ticket_attachments`, `support_ticket_events`, `support_categories`, `support_canned_responses`, `support_settings`, `support_attention_log` | mismas tablas de v1 | **Se conservan los nombres** (ya están bien escritos) y los IDs. Los adjuntos se quedan en su disco y ruta. Ajustar las referencias polimórficas a las clases nuevas. |
 | `activity_log` | `activity_log` | Migrar ajustando `subject_type`/`causer_type` a las clases nuevas. |
-| — | `polygraph_requests`, `vetting_requests`, `provider`, `segmentations`, `jobs`, `failed_jobs`, `sessions`, `cache*`, `personal_access_tokens` | No se migran. Quedan en el respaldo de v1. |
+| — | `polygraph_requests`, `vetting_requests`, `provider`, `segmentations`, `jobs`, `failed_jobs`, `sessions`, `cache*`, `personal_access_tokens` | No se migran (en producción las 4 primeras tienen **0 filas**). Quedan en el respaldo de v1. |
+| `client_data_views` + vistas | `view_service_finexus`, `view_service_solfinanza` | Configuración vista ↔ empresa; las vistas se recrean con el contrato de v1 (P12). |
+
+**Volumen de producción** (2026-11-27): 4.846 solicitudes, 962 actas, 3.246 firmas, 246 usuarios, 143 empresas, 1.523 lecturas, 1.772 registros de actividad y 3 tickets.
 
 ---
 
@@ -194,7 +202,8 @@ Orden y paralelismo:
 ```
 P0 ─▶ P1 ─▶ P2 ─┬─▶ P3 ─┬─▶ P4 ──▶ P5 ──▶ P6 ─┐
                 │       ├─▶ P8 (actas) ───────┤
-                │       └─▶ P11 (soporte) ────┤
+                │       ├─▶ P11 (soporte) ────┤
+                │       └─▶ P12 (vistas por cliente, tras P7) ─┤
                 └─▶ P7 (ETL, empieza tras P2 y se completa con cada módulo) ─┴─▶ P9 ─▶ P10
 ```
 P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten archivos. Las piezas compartidas (layout, `DocumentStorage`, enums de roles y permisos) se cierran en P2/P3 antes de abrir ramas paralelas.
@@ -304,11 +313,27 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 - Permisos `support.agent|manage|reports|settings` y rol `soporte_administrativo` (`users.operador = 9` en v1) en el `PermissionSeeder`.
 **Tests:** portar y ampliar los de v1 (bandeja, SLA, reportes); `TicketPolicy` por rol; los comandos programados con el tiempo simulado (`travelTo`); los adjuntos solo los descargan las partes del ticket.
 
+### P12 — Vistas de datos por cliente (D10)
+**Agente:** `database-architect` → `backend-architect`; revisión `security-auditor`. **Depende de:** P2 y P7 (tablas normalizadas); debe estar listo **antes del corte (P10)**. **Leer:** `docs/inventario-produccion.md` §D10 y las definiciones de las vistas en el volcado de producción.
+- Antes de empezar, una persona confirma quién consume cada vista, **qué columnas lee** y desde qué IP (D10, punto 5). Si solo lee algunas, el contrato se reduce a esas.
+- Tabla `client_data_views` (nombre de vista, empresa, activa) administrada por Root; **ningún ID de empresa en el código**.
+- Comando `php artisan client-views:sync`, que (re)crea cada vista con **los mismos nombres y las mismas 45 columnas, en el mismo orden y con tipos compatibles** que en v1:
+  - columnas eliminadas en v2 → constantes con el valor que siempre tuvieron (`NULL` o `''`);
+  - `formats`, `members` y `result_document` → JSON reconstruido desde las tablas normalizadas con la forma de v1;
+  - filtro por la empresa del usuario que creó la solicitud, como en v1.
+  Corre tras cada `migrate` y en el despliegue.
+- **Test de contrato:** compara nombres, orden y tipos de columnas contra un fixture tomado de producción, y la forma del JSON reconstruido con datos de ejemplo. Si una migración rompe el contrato, el CI falla.
+- **Runbook de seguridad** (lo ejecuta una persona): un usuario MySQL por cliente, `GRANT SELECT` **solo** sobre su vista, host restringido a sus IP y `REQUIRE SSL`; retirar el usuario remoto actual con host `'%'`.
+- Propuesta (no bloquea el corte): API de solo lectura por cliente, con token y URLs firmadas para los documentos, para retirar las vistas en una fecha acordada.
+**Tests:** contrato de columnas; un cliente solo ve sus solicitudes; las columnas eliminadas devuelven el valor esperado; `client-views:sync` es idempotente.
+
 ### 5.3 Compatibilidad que no se puede perder
 - **IDs y `code`** de solicitudes y actas idénticos (correos ya enviados, integraciones, Vixor).
 - **Contrato del webhook** saliente y del endpoint IA entrante, idénticos.
 - **Contraseñas** (hash bcrypt de Laravel → compatibles).
-- **2FA**: Fortify guarda `two_factor_secret` cifrado con `APP_KEY`. Con el mismo `APP_KEY`, el ETL descifra el secreto y lo re-cifra en el campo que use la MFA de Filament (verificar el formato en P3); si no es viable, forzar re-enrolamiento y avisar a los usuarios.
+- **2FA**: en producción **ningún usuario** lo tiene activo (H4), así que no hay secretos que migrar.
+- **Fechas** en UTC, igual que en producción (H3).
+- **Vistas por cliente** con el mismo contrato (D10, P12).
 - **Archivos**: mismas rutas en el mismo disco; nada se copia.
 
 ### 5.4 Rutas *legacy* (90 días)
@@ -325,7 +350,7 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 | 3 | P3 · P7 (base) |
 | 4–5 | P4 · P8 · P11 en paralelo |
 | 6 | P5 · P11 (cierre) · P7 (solicitudes, actas y soporte) |
-| 7 | P6 · P7 (verify) |
+| 7 | P6 · P7 (verify) · P12 |
 | 8 | P9 |
 | 9–10 | P10 (staging en paralelo y corte) |
 

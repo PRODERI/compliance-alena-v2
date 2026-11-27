@@ -5,7 +5,7 @@ Guía para agentes. Léela completa antes de tocar código.
 ## 1. Qué es
 Reconstrucción desde cero de Compliance Alena (PRODERI SAS). Producto: **Debida Diligencia (DD)**, **DDI**, **Actas de reunión** y **Soporte (tickets)**. Idioma del producto y del equipo: **español** (UI, commits, PRs, comentarios).
 
-- Plan maestro: [`docs/PLAN.md`](docs/PLAN.md). Define los paquetes P0–P11, el modelo de datos, el ETL y las decisiones D1–D9 (todas resueltas). **Trabaja siempre dentro de un paquete del plan.**
+- Plan maestro: [`docs/PLAN.md`](docs/PLAN.md). Define los paquetes P0–P12, el modelo de datos, el ETL y las decisiones D1–D10 (todas resueltas). **Trabaja siempre dentro de un paquete del plan.**
 - Versiones: [`docs/versiones.md`](docs/versiones.md).
 - Referencia funcional: el repositorio **v1** `compliance-alena` (solo lectura). Cada paquete del plan dice qué archivos de v1 leer.
 
