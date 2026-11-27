@@ -1,0 +1,284 @@
+{
+  "service_types": [
+    {
+      "value": "Debida Diligencia",
+      "label": "Debida Diligencia",
+      "sort_order": 1,
+      "color": "info"
+    },
+    {
+      "value": "Debida Diligencia Intensificada",
+      "label": "Debida Diligencia Intensificada",
+      "sort_order": 2,
+      "color": "warning",
+      "settings": {
+        "enhanced": true
+      }
+    }
+  ],
+  "results": [
+    {
+      "value": "Favorable",
+      "label": "Favorable",
+      "sort_order": 1,
+      "color": "success"
+    },
+    {
+      "value": "Desfavorable",
+      "label": "Desfavorable",
+      "sort_order": 2,
+      "color": "danger"
+    },
+    {
+      "value": "Sin Definir",
+      "label": "Sin Definir",
+      "sort_order": 3,
+      "color": "gray",
+      "is_default": true
+    },
+    {
+      "value": "Favorable con observación",
+      "label": "Favorable con observación",
+      "sort_order": 4,
+      "color": "warning"
+    },
+    {
+      "value": "Para revisión",
+      "label": "Para revisión",
+      "sort_order": 5,
+      "color": "info"
+    }
+  ],
+  "person_types": [
+    {
+      "value": "Natural",
+      "label": "Natural",
+      "sort_order": 1
+    },
+    {
+      "value": "Juridica",
+      "label": "Jurídica",
+      "sort_order": 2,
+      "settings": {
+        "allows_members": true
+      }
+    }
+  ],
+  "document_types": [
+    {
+      "value": "Cedula de Ciudadania",
+      "label": "Cédula de ciudadanía",
+      "sort_order": 1,
+      "settings": {
+        "numeric": true,
+        "min_length": 5,
+        "max_length": 12,
+        "allowed_for_members": true
+      }
+    },
+    {
+      "value": "NIT",
+      "label": "NIT",
+      "sort_order": 2,
+      "settings": {
+        "numeric": true,
+        "min_length": 9,
+        "max_length": 9,
+        "allowed_for_members": true
+      }
+    },
+    {
+      "value": "NIT Extranjero",
+      "label": "NIT extranjero",
+      "sort_order": 3,
+      "settings": {
+        "numeric": true,
+        "max_length": 50,
+        "allowed_for_members": false
+      }
+    },
+    {
+      "value": "Permiso de Permanencia",
+      "label": "Permiso de permanencia",
+      "sort_order": 4,
+      "settings": {
+        "numeric": true,
+        "max_length": 50,
+        "allowed_for_members": true
+      }
+    },
+    {
+      "value": "Personas expuestas políticamente",
+      "label": "Personas expuestas políticamente",
+      "sort_order": 5,
+      "settings": {
+        "numeric": true,
+        "max_length": 50,
+        "allowed_for_members": true
+      }
+    }
+  ],
+  "company_identification_types": [
+    {
+      "value": "cc",
+      "label": "Cédula de ciudadanía",
+      "sort_order": 1
+    },
+    {
+      "value": "ce",
+      "label": "Cédula de extranjería",
+      "sort_order": 2
+    },
+    {
+      "value": "nit",
+      "label": "NIT",
+      "sort_order": 3,
+      "is_default": true
+    },
+    {
+      "value": "pp",
+      "label": "Pasaporte",
+      "sort_order": 4
+    },
+    {
+      "value": "pep",
+      "label": "PEP",
+      "sort_order": 5
+    },
+    {
+      "value": "ppt",
+      "label": "PPT",
+      "sort_order": 6
+    }
+  ],
+  "document_kinds": [
+    {
+      "value": "identification_document_file",
+      "label": "Documento de identidad",
+      "sort_order": 1
+    },
+    {
+      "value": "rut_file",
+      "label": "RUT",
+      "sort_order": 2
+    },
+    {
+      "value": "chamber_commerce_file",
+      "label": "Cámara de comercio",
+      "sort_order": 3
+    },
+    {
+      "value": "financial_state_file",
+      "label": "Estados financieros",
+      "sort_order": 4
+    },
+    {
+      "value": "bank_certification_file",
+      "label": "Certificación bancaria",
+      "sort_order": 5
+    },
+    {
+      "value": "commercial_references_file",
+      "label": "Referencias comerciales",
+      "sort_order": 6
+    },
+    {
+      "value": "shareholding_composition_file",
+      "label": "Composición accionaria",
+      "sort_order": 7
+    },
+    {
+      "value": "statement_income_file",
+      "label": "Declaración de renta",
+      "sort_order": 8
+    },
+    {
+      "value": "knowledge_format_file",
+      "label": "Formato de conocimiento",
+      "sort_order": 9
+    },
+    {
+      "value": "credit_application_file",
+      "label": "Solicitud de crédito",
+      "sort_order": 10
+    },
+    {
+      "value": "payment_slip_file",
+      "label": "Comprobante de pago",
+      "sort_order": 11
+    },
+    {
+      "value": "vixor_file",
+      "label": "Consulta Vixor",
+      "sort_order": 12
+    },
+    {
+      "value": "other_file",
+      "label": "Otros documentos",
+      "sort_order": 13
+    }
+  ],
+  "member_roles": [
+    {
+      "value": "representante legal ",
+      "label": "Representante legal",
+      "sort_order": 1
+    },
+    {
+      "value": "accionista ",
+      "label": "Accionista",
+      "sort_order": 2
+    },
+    {
+      "value": "junta directiva",
+      "label": "Junta directiva",
+      "sort_order": 3
+    },
+    {
+      "value": "maximo organo",
+      "label": "Máximo órgano",
+      "sort_order": 4
+    },
+    {
+      "value": "apoderado",
+      "label": "Apoderado",
+      "sort_order": 5
+    },
+    {
+      "value": "revisor fiscal principal",
+      "label": "Revisor fiscal principal",
+      "sort_order": 6
+    },
+    {
+      "value": "revisor fiscal suplente",
+      "label": "Revisor fiscal suplente",
+      "sort_order": 7
+    }
+  ],
+  "meeting_modalities": [
+    {
+      "value": "virtual",
+      "label": "Virtual",
+      "sort_order": 1,
+      "is_default": true
+    },
+    {
+      "value": "presencial",
+      "label": "Presencial",
+      "sort_order": 2
+    }
+  ],
+  "meeting_assistant_types": [
+    {
+      "value": "Organizador",
+      "label": "Organizador",
+      "sort_order": 1
+    },
+    {
+      "value": "Participante",
+      "label": "Participante",
+      "sort_order": 2,
+      "is_default": true
+    }
+  ]
+}

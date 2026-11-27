@@ -14,7 +14,11 @@ Stack: PHP 8.4 · Laravel 13 · Filament 5 (Livewire 4, Tailwind 4) · MySQL (pr
 ## 2. Arquitectura (resumen; detalle en docs/PLAN.md §2)
 - Un solo panel Filament en `/` (`app/Providers/Filament/AppPanelProvider.php`). Navegación y datos según permiso.
 - **La lógica vive en `app/Actions`**; Filament solo arma formularios y tablas y llama Actions. Cada cambio de estado de una solicitud pasa por **una** Action que valida la transición, registra actividad y despacha correos/webhook.
-- Estados, resultados, roles y permisos = **enums en `app/Enums`**, respaldados por **los mismos strings de v1** (están guardados en la base). Nada de strings sueltos ni números mágicos.
+- **Nada hardcodeado: todo dinámico y configurable** (decisión del responsable, 2026-11-27).
+  - **Catálogos de negocio en base de datos** (`catalog_items`, enum `App\Enums\Catalog` con los nombres de catálogo): tipos de servicio, resultados, tipos de documento y de persona, identificación de empresas, documentos que carga el cliente, roles de miembros, modalidades y tipos de asistente de actas. Selects, validaciones, etiquetas, colores y valores por defecto salen de `CatalogItem` (`options()`, `values()`, `labelFor()`, `colorFor()`, `defaultValue()`, `setting()`), nunca de listas en el código.
+  - **Roles y su matriz de permisos en base de datos**, editables por Root. Los seeders son idempotentes y **solo crean lo que falta**: nunca pisan lo editado en la app.
+  - **Se autoriza por permiso, nunca por nombre de rol** (`checkPermissionTo`, policies). El alcance de datos también es un permiso (`service.scope.all`, `service.scope.company`, `scope.assigned_companies`).
+  - **Enums solo para lo que el código necesita conocer**: estados del flujo con transiciones (`ServiceRequestStatus`, `AiResponseStatus`, `MeetingSignatureStatus`), capacidades (`Permission`), nombres de catálogo y archivos del sistema (`ServiceRequestDocumentKind`). Respaldados por **los mismos strings de v1**.
 - Autorización por **Policy/permiso**, nunca por nombre de rol en vistas o controladores.
 - Archivos solo mediante el servicio de almacenamiento de documentos (`local` o `s3`) y **URLs firmadas temporales**. Nunca exponer rutas de archivo en una URL.
 - `routes/web.php` solo tiene rutas públicas firmadas (firma de actas, documentos enviados por correo) y las rutas *legacy* de compatibilidad.

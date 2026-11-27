@@ -1,0 +1,610 @@
+[
+  {
+    "name": "Proveedor",
+    "label": "Proveedor",
+    "is_active": true,
+    "sort_order": 1,
+    "document_config": {
+      "Natural": {
+        "rut_file": "required",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "required",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "hidden"
+      },
+      "Juridica": {
+        "rut_file": "required",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "required",
+        "knowledge_format_file": "required",
+        "statement_income_file": "optional",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "required"
+      }
+    }
+  },
+  {
+    "name": "Proveedor Financiero",
+    "label": "Proveedor Financiero",
+    "is_active": true,
+    "sort_order": 2,
+    "document_config": {
+      "Natural": {
+        "rut_file": "required",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "required",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "hidden"
+      },
+      "Juridica": {
+        "rut_file": "required",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "required",
+        "knowledge_format_file": "required",
+        "statement_income_file": "optional",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "required"
+      }
+    }
+  },
+  {
+    "name": "Empleado",
+    "label": "Empleado",
+    "is_active": true,
+    "sort_order": 3,
+    "document_config": {
+      "Natural": {
+        "rut_file": "hidden",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "optional",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "hidden"
+      },
+      "Juridica": {
+        "rut_file": "hidden",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "optional",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "hidden"
+      }
+    }
+  },
+  {
+    "name": "Accionista",
+    "label": "Accionista",
+    "is_active": true,
+    "sort_order": 4,
+    "document_config": {
+      "Natural": {
+        "rut_file": "optional",
+        "other_file": "optional",
+        "vixor_file": "optional",
+        "payment_slip_file": "optional",
+        "financial_state_file": "optional",
+        "chamber_commerce_file": "optional",
+        "knowledge_format_file": "optional",
+        "statement_income_file": "optional",
+        "bank_certification_file": "optional",
+        "credit_application_file": "optional",
+        "commercial_references_file": "optional",
+        "identification_document_file": "optional",
+        "shareholding_composition_file": "optional"
+      },
+      "Juridica": {
+        "rut_file": "optional",
+        "other_file": "optional",
+        "vixor_file": "optional",
+        "payment_slip_file": "optional",
+        "financial_state_file": "optional",
+        "chamber_commerce_file": "optional",
+        "knowledge_format_file": "optional",
+        "statement_income_file": "optional",
+        "bank_certification_file": "optional",
+        "credit_application_file": "optional",
+        "commercial_references_file": "optional",
+        "identification_document_file": "optional",
+        "shareholding_composition_file": "optional"
+      }
+    }
+  },
+  {
+    "name": "Contratista",
+    "label": "Contratista",
+    "is_active": true,
+    "sort_order": 5,
+    "document_config": {
+      "Natural": {
+        "rut_file": "required",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "required",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "hidden"
+      },
+      "Juridica": {
+        "rut_file": "required",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "required",
+        "knowledge_format_file": "required",
+        "statement_income_file": "optional",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "required"
+      }
+    }
+  },
+  {
+    "name": "beneficiario",
+    "label": "Beneficiario",
+    "is_active": true,
+    "sort_order": 6,
+    "document_config": {
+      "Natural": {
+        "rut_file": "optional",
+        "other_file": "optional",
+        "vixor_file": "optional",
+        "payment_slip_file": "optional",
+        "financial_state_file": "optional",
+        "chamber_commerce_file": "optional",
+        "knowledge_format_file": "optional",
+        "statement_income_file": "optional",
+        "bank_certification_file": "optional",
+        "credit_application_file": "optional",
+        "commercial_references_file": "optional",
+        "identification_document_file": "optional",
+        "shareholding_composition_file": "optional"
+      },
+      "Juridica": {
+        "rut_file": "optional",
+        "other_file": "optional",
+        "vixor_file": "optional",
+        "payment_slip_file": "optional",
+        "financial_state_file": "optional",
+        "chamber_commerce_file": "optional",
+        "knowledge_format_file": "optional",
+        "statement_income_file": "optional",
+        "bank_certification_file": "optional",
+        "credit_application_file": "optional",
+        "commercial_references_file": "optional",
+        "identification_document_file": "optional",
+        "shareholding_composition_file": "optional"
+      }
+    }
+  },
+  {
+    "name": "Saneamiento",
+    "label": "Saneamiento / Compra de Cartera",
+    "is_active": true,
+    "sort_order": 7,
+    "document_config": {
+      "Natural": {
+        "rut_file": "hidden",
+        "other_file": "required",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "hidden",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "hidden",
+        "shareholding_composition_file": "hidden"
+      },
+      "Juridica": {
+        "rut_file": "hidden",
+        "other_file": "required",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "hidden",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "hidden",
+        "shareholding_composition_file": "hidden"
+      }
+    }
+  },
+  {
+    "name": "prepago de obligacion",
+    "label": "Prepago de Obligación",
+    "is_active": true,
+    "sort_order": 8,
+    "document_config": {
+      "Natural": {
+        "rut_file": "hidden",
+        "other_file": "required",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "hidden",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "hidden",
+        "shareholding_composition_file": "hidden"
+      },
+      "Juridica": {
+        "rut_file": "hidden",
+        "other_file": "required",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "hidden",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "hidden",
+        "shareholding_composition_file": "hidden"
+      }
+    }
+  },
+  {
+    "name": "Proveedor no Recurrente",
+    "label": "Proveedor no Recurrente",
+    "is_active": true,
+    "sort_order": 9,
+    "document_config": {
+      "Natural": {
+        "rut_file": "required",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "hidden",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "hidden"
+      },
+      "Juridica": {
+        "rut_file": "hidden",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "optional",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "hidden"
+      }
+    }
+  },
+  {
+    "name": "Aliado Comercial",
+    "label": "Aliado Comercial",
+    "is_active": true,
+    "sort_order": 10,
+    "document_config": {
+      "Natural": {
+        "rut_file": "required",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "required",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "hidden"
+      },
+      "Juridica": {
+        "rut_file": "required",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "required",
+        "knowledge_format_file": "required",
+        "statement_income_file": "optional",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "required"
+      }
+    }
+  },
+  {
+    "name": "Asesor Externo",
+    "label": "Asesor Externo",
+    "is_active": true,
+    "sort_order": 11,
+    "document_config": {
+      "Natural": {
+        "rut_file": "hidden",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "required",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "hidden"
+      },
+      "Juridica": {
+        "rut_file": "required",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "required",
+        "knowledge_format_file": "required",
+        "statement_income_file": "required",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "required"
+      }
+    }
+  },
+  {
+    "name": "Otros",
+    "label": "Otros",
+    "is_active": true,
+    "sort_order": 12,
+    "document_config": {
+      "Natural": {
+        "rut_file": "optional",
+        "other_file": "optional",
+        "vixor_file": "optional",
+        "payment_slip_file": "optional",
+        "financial_state_file": "optional",
+        "chamber_commerce_file": "optional",
+        "knowledge_format_file": "optional",
+        "statement_income_file": "optional",
+        "bank_certification_file": "optional",
+        "credit_application_file": "optional",
+        "commercial_references_file": "optional",
+        "identification_document_file": "optional",
+        "shareholding_composition_file": "optional"
+      },
+      "Juridica": {
+        "rut_file": "optional",
+        "other_file": "optional",
+        "vixor_file": "optional",
+        "payment_slip_file": "optional",
+        "financial_state_file": "optional",
+        "chamber_commerce_file": "optional",
+        "knowledge_format_file": "optional",
+        "statement_income_file": "optional",
+        "bank_certification_file": "optional",
+        "credit_application_file": "optional",
+        "commercial_references_file": "optional",
+        "identification_document_file": "optional",
+        "shareholding_composition_file": "optional"
+      }
+    }
+  },
+  {
+    "name": "Cliente",
+    "label": "Cliente",
+    "is_active": true,
+    "sort_order": 13,
+    "document_config": {
+      "Natural": {
+        "rut_file": "required",
+        "other_file": "optional",
+        "vixor_file": "optional",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "required",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "hidden"
+      },
+      "Juridica": {
+        "rut_file": "required",
+        "other_file": "optional",
+        "vixor_file": "optional",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "required",
+        "knowledge_format_file": "required",
+        "statement_income_file": "optional",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "required"
+      }
+    }
+  },
+  {
+    "name": "Cliente DDI",
+    "label": "Cliente DDI",
+    "is_active": true,
+    "sort_order": 14,
+    "document_config": {
+      "Natural": {
+        "rut_file": "hidden",
+        "other_file": "optional",
+        "vixor_file": "required",
+        "payment_slip_file": "required",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "required",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "required",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "hidden"
+      },
+      "Juridica": {
+        "rut_file": "hidden",
+        "other_file": "optional",
+        "vixor_file": "optional",
+        "payment_slip_file": "required",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "optional",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "required",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "hidden"
+      }
+    }
+  },
+  {
+    "name": "Fidelizados",
+    "label": "Fidelizados",
+    "is_active": true,
+    "sort_order": 15,
+    "document_config": {
+      "Natural": {
+        "rut_file": "optional",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "required",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "hidden"
+      },
+      "Juridica": {
+        "rut_file": "required",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "required",
+        "knowledge_format_file": "required",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "required"
+      }
+    }
+  },
+  {
+    "name": "Propietario de Vehiculos Vinculados",
+    "label": "Propietario de Vehiculos Vinculados",
+    "is_active": true,
+    "sort_order": 16,
+    "document_config": {
+      "Natural": {
+        "rut_file": "optional",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "required",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "hidden"
+      },
+      "Juridica": {
+        "rut_file": "required",
+        "other_file": "optional",
+        "vixor_file": "hidden",
+        "payment_slip_file": "hidden",
+        "financial_state_file": "hidden",
+        "chamber_commerce_file": "hidden",
+        "knowledge_format_file": "required",
+        "statement_income_file": "hidden",
+        "bank_certification_file": "hidden",
+        "credit_application_file": "hidden",
+        "commercial_references_file": "hidden",
+        "identification_document_file": "required",
+        "shareholding_composition_file": "required"
+      }
+    }
+  }
+]

@@ -17,8 +17,14 @@ it('muestra el inicio de sesión en español con la marca de Alena', function ()
         ->assertSee('Correo electrónico');
 });
 
-it('niega el panel a un usuario autenticado hasta que existan roles y permisos (P2)', function () {
+it('deja entrar al panel a un usuario activo', function () {
     actingAs(User::factory()->create())
+        ->get('/')
+        ->assertOk();
+});
+
+it('niega el panel a un usuario inactivo', function () {
+    actingAs(User::factory()->inactive()->create())
         ->get('/')
         ->assertForbidden();
 });

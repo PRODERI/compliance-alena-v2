@@ -1,0 +1,128 @@
+[
+  {
+    "name": "Root",
+    "title": "Root",
+    "permissions": [
+      "root",
+      "Oficial de Cumplimiento",
+      "operador.service",
+      "service.report",
+      "service.statistics",
+      "service.history",
+      "service.scope.all",
+      "empleados.actas.index",
+      "empleados.actas.create",
+      "empleados.actas.edit",
+      "empleados.actas.delete",
+      "operador.client.index",
+      "operador.client.create",
+      "operador.client.edit",
+      "support.agent",
+      "support.manage",
+      "support.reports",
+      "support.settings",
+      "users.index",
+      "users.create",
+      "users.edit",
+      "users.destroy",
+      "root.user.index",
+      "root.user.create",
+      "root.user.edit",
+      "root.counterparty_types.index",
+      "root.counterparty_types.create",
+      "root.counterparty_types.edit"
+    ]
+  },
+  {
+    "name": "Admin",
+    "title": "Administrador de cliente",
+    "permissions": [
+      "admin",
+      "root.user.index",
+      "service.requests",
+      "service.report",
+      "service.statistics",
+      "service.scope.company",
+      "users.index",
+      "users.create",
+      "users.edit",
+      "users.destroy"
+    ]
+  },
+  {
+    "name": "Standard",
+    "title": "Usuario de cliente",
+    "permissions": [
+      "service.requests",
+      "service.report",
+      "service.statistics"
+    ]
+  },
+  {
+    "name": "Oficial de Cumplimiento",
+    "title": "Oficial de cumplimiento",
+    "permissions": [
+      "Oficial de Cumplimiento",
+      "operador.service",
+      "operador.client.index",
+      "service.report",
+      "service.statistics",
+      "scope.assigned_companies",
+      "empleados.actas.index",
+      "empleados.actas.create",
+      "empleados.actas.edit",
+      "empleados.actas.delete"
+    ]
+  },
+  {
+    "name": "Operador",
+    "title": "Operador",
+    "permissions": [
+      "operador.service",
+      "service.scope.all"
+    ]
+  },
+  {
+    "name": "Empleados",
+    "title": "Empleados",
+    "permissions": [
+      "empleados.actas.index",
+      "empleados.actas.create",
+      "empleados.actas.edit",
+      "empleados.actas.delete"
+    ]
+  },
+  {
+    "name": "acoficum",
+    "title": "Acoficum",
+    "permissions": [
+      "acoficum",
+      "empleados.actas.index",
+      "empleados.actas.create",
+      "empleados.actas.edit",
+      "empleados.actas.delete"
+    ]
+  },
+  {
+    "name": "soporte_administrativo",
+    "title": "Soporte administrativo",
+    "permissions": [
+      "operador.service",
+      "service.requests",
+      "service.report",
+      "service.statistics",
+      "service.scope.all",
+      "empleados.actas.index",
+      "empleados.actas.create",
+      "empleados.actas.edit",
+      "empleados.actas.delete",
+      "operador.client.index",
+      "operador.client.create",
+      "operador.client.edit",
+      "support.agent",
+      "support.manage",
+      "support.reports",
+      "support.settings"
+    ]
+  }
+]
