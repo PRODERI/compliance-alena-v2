@@ -20,6 +20,7 @@ use App\Models\Support\Ticket;
 use App\Models\User;
 use App\Services\Support\TicketAssignmentService;
 use App\Services\Support\TicketService;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -68,7 +69,7 @@ it('cualquier usuario crea un ticket con los campos de la categoría y lo ve en 
     $category = Category::query()->where('name', 'Error en la plataforma')->firstOrFail();
 
     livewire(ListMyTickets::class)
-        ->callAction('create', data: [
+        ->callAction(TestAction::make('create')->table(), data: [
             'category_id' => $category->id,
             'subject' => 'Error al guardar',
             'description' => 'La pantalla de nueva solicitud no guarda los cambios.',
@@ -89,7 +90,7 @@ it('los errores de negocio del servicio se muestran y no crean el ticket', funct
     $category = Category::query()->where('name', 'Error en la plataforma')->firstOrFail();
 
     livewire(ListMyTickets::class)
-        ->callAction('create', data: [
+        ->callAction(TestAction::make('create')->table(), data: [
             'category_id' => $category->id,
             'subject' => 'Error',
             'description' => 'Descripción suficientemente larga del error.',
@@ -117,7 +118,7 @@ it('las capturas de pantalla o de la cámara se adjuntan al ticket y a la respue
     actingAs($client);
 
     livewire(ListMyTickets::class)
-        ->mountAction('create')
+        ->mountAction(TestAction::make('create')->table())
         ->assertMountedActionModalSee([__('ui.capture.screenshot'), __('ui.capture.camera')])
         ->set('captures', [UploadedFile::fake()->image('captura-20261127-100000.png')])
         ->fillForm([
@@ -150,7 +151,7 @@ it('al abrir de nuevo el formulario se descartan capturas que no se enviaron', f
 
     livewire(ListMyTickets::class)
         ->set('captures', [UploadedFile::fake()->image('vieja.png')])
-        ->mountAction('create')
+        ->mountAction(TestAction::make('create')->table())
         ->assertSet('captures', []);
 });
 
@@ -306,7 +307,7 @@ it('las categorías se administran con support.settings y la que tiene tickets n
     actingAs(userWithRole('soporte_administrativo'));
 
     livewire(ManageCategories::class)
-        ->callAction('create', data: [
+        ->callAction(TestAction::make('create')->table(), data: [
             'name' => 'Capacitación',
             'first_response_hours' => 8,
             'form_fields' => [['key' => 'tema', 'label' => 'Tema', 'type' => 'select', 'required' => true, 'options' => ['DD', 'Actas']]],
