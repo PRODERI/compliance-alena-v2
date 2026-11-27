@@ -40,8 +40,28 @@ class ServiceRequestPolicy
             && $this->view($user, $serviceRequest);
     }
 
+    /** Tomar: quien opera solicitudes, sobre una pendiente sin operador de su alcance. */
+    public function take(User $user, ServiceRequest $serviceRequest): bool
+    {
+        return $serviceRequest->status === ServiceRequestStatus::Pending
+            && $serviceRequest->user_operador_id === null
+            && $this->operates($user, $serviceRequest);
+    }
+
+    /** Gestionar (rechazar, cancelar, devolver, intensificar, cerrar, IA): la sin asignar o la propia. */
+    public function operate(User $user, ServiceRequest $serviceRequest): bool
+    {
+        return $this->operates($user, $serviceRequest)
+            && in_array($serviceRequest->user_operador_id, [null, $user->id], true);
+    }
+
     public function viewHistory(User $user): bool
     {
         return $user->checkPermissionTo(Permission::ServiceHistory->value);
+    }
+
+    private function operates(User $user, ServiceRequest $serviceRequest): bool
+    {
+        return $user->checkPermissionTo(Permission::OperatorService->value) && $this->view($user, $serviceRequest);
     }
 }
