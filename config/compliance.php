@@ -71,6 +71,15 @@ return [
             'directory' => 'metting-documents/{code}/evidences',
             'max_files' => (int) env('COMPLIANCE_MEETING_EVIDENCES_MAX', 10),
             'max_size_kb' => (int) env('COMPLIANCE_MEETING_EVIDENCES_MAX_KB', 5120),
+            // Tipos permitidos: fotos (se ven dentro del acta en PDF) y documentos (se listan por nombre).
+            'accepted_types' => [
+                'image/jpeg', 'image/png', 'image/webp',
+                'application/pdf',
+                'application/msword',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'application/vnd.ms-excel',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ],
         ],
     ],
 

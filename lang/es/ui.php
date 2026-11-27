@@ -198,6 +198,29 @@ return [
         'close' => 'Cerrar',
     ],
 
+    // Ventana de información de una solicitud.
+    'info_modal' => [
+        'evaluated' => 'Persona o empresa consultada',
+        'status' => 'Estado',
+        'service' => 'Servicio',
+        'requested' => 'Solicitada',
+        'counterparty' => 'Relación',
+        'contact' => 'Datos de contacto',
+        'workstation' => 'Cargo',
+        'city' => 'Ciudad',
+        'phone' => 'Teléfono',
+        'address' => 'Dirección',
+        'members' => 'Miembros adicionales',
+        'comments' => 'Comentarios',
+        'customer_comment' => 'Del cliente',
+        'operator_comment' => 'Del analista',
+        'ddi_docs' => 'Documentos adicionales pedidos (DDI)',
+        'none' => 'Sin comentarios.',
+        'documents' => 'Documentos que cargó el cliente',
+        'no_documents' => 'El cliente no adjuntó documentos.',
+        'open' => 'Abrir',
+    ],
+
     // Explicación de cada bloque de los formularios.
     'forms' => [
         'company' => 'Cómo se identifica la empresa y cómo contactarla.',
@@ -207,6 +230,8 @@ return [
         'counterparty' => 'El nombre que ven los clientes y la clave que se guarda.',
         'meeting' => 'Cuándo fue, con qué cliente y cómo se hizo.',
         'meeting_content' => 'Lo que se habló y lo que se acordó.',
+        'evidences' => 'Evidencias y documentos',
+        'evidences_help' => 'Fotos, PDF, Word o Excel. Hasta :files archivos de máximo :mb MB cada uno. Las fotos se ven dentro del acta en PDF; los demás documentos se listan por su nombre.',
         'role' => 'El nombre del rol y si se asigna a usuarios de clientes.',
     ],
 

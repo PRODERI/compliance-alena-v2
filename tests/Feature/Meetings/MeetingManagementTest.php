@@ -131,3 +131,34 @@ it('el estado de firmas muestra cada asistente sin cargas perezosas', function (
         ->mountAction(TestAction::make('signatures')->table($meeting))
         ->assertMountedActionModalSee(['Ana Pérez', 'Luis Gómez']);
 });
+
+it('el organizador queda fijo y no se ofrece a los demás asistentes', function () {
+    actingAs(userWithRole('Empleados'));
+
+    $form = livewire(CreateMeetingDocument::class);
+    $rows = $form->get('data.assistants');
+    $organizerRow = array_key_first($rows);
+
+    expect($rows[$organizerRow]['type'])->toBe('Organizador');
+    $form->assertFormFieldDisabled("assistants.{$organizerRow}.type");
+
+    $form->fillForm(['assistants' => [...$rows, ['fullname' => 'Luis', 'position' => 'Gerente', 'email' => 'luis@example.test', 'type' => 'Participante']]]);
+    $other = array_key_last($form->get('data.assistants'));
+
+    $form->assertFormFieldEnabled("assistants.{$other}.type")
+        ->assertFormFieldExists("assistants.{$other}.type", fn ($field) => ! array_key_exists('Organizador', $field->getOptions()));
+});
+
+it('guarda documentos de evidencia con su nombre original y acepta PDF, Word y Excel', function () {
+    $meeting = app(SaveMeeting::class)->handle(userWithRole('Empleados'), meetingData([
+        'evidences' => ['x/evidences/a1.pdf', 'x/evidences/b2.xlsx'],
+        'evidence_names' => ['x/evidences/a1.pdf' => 'Acta firmada.pdf', 'x/evidences/b2.xlsx' => 'Matriz de riesgos.xlsx'],
+    ]));
+
+    expect($meeting->evidences()->pluck('original_name')->sort()->values()->all())->toBe(['Acta firmada.pdf', 'Matriz de riesgos.xlsx'])
+        ->and(config('compliance.meetings.evidences.accepted_types'))->toContain(
+            'application/pdf',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        );
+});

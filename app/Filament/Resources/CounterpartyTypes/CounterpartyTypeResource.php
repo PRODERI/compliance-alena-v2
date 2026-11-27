@@ -54,7 +54,7 @@ class CounterpartyTypeResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Contraparte')->icon(Heroicon::OutlinedIdentification)->description(__('ui.forms.counterparty'))->aside()->columnSpanFull()->columns(4)->schema([
+            Section::make('Contraparte')->icon(Heroicon::OutlinedIdentification)->description(__('ui.forms.counterparty'))->columnSpanFull()->columns(4)->schema([
                 TextInput::make('label')->label('Nombre visible')->required()->maxLength(255),
                 TextInput::make('name')->label('Clave interna')->required()->maxLength(255)
                     ->unique(CounterpartyType::class, 'name', ignoreRecord: true)

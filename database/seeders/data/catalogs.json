@@ -307,7 +307,8 @@
     {
       "value": "Organizador",
       "label": "Organizador",
-      "sort_order": 1
+      "sort_order": 1,
+      "settings": { "organizer": true }
     },
     {
       "value": "Participante",

@@ -32,6 +32,7 @@ class EditMeetingDocument extends EditRecord
                 'fullname' => $a->fullname, 'position' => $a->position, 'email' => $a->email, 'type' => $a->signature?->type,
             ])->all(),
             'evidences' => $this->record->evidences()->pluck('path')->all(),
+            'evidence_names' => $this->record->evidences()->pluck('original_name', 'path')->all(),
         ];
     }
 

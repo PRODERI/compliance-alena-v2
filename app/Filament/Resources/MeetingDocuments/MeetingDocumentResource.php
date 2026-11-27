@@ -78,7 +78,7 @@ class MeetingDocumentResource extends Resource
         $evidences = (array) config('compliance.meetings.evidences');
 
         return $schema->components([
-            Section::make('Reunión')->icon(Heroicon::OutlinedCalendarDays)->description(__('ui.forms.meeting'))->aside()->columnSpanFull()->columns(3)->schema([
+            Section::make('Reunión')->icon(Heroicon::OutlinedCalendarDays)->description(__('ui.forms.meeting'))->columnSpanFull()->columns(3)->schema([
                 TextInput::make('name')->label('Nombre de la reunión')->required()->maxLength(255)->columnSpan(2),
                 Select::make('company_id')->label('Cliente')->required()->searchable()
                     ->options(fn () => Company::query()->orderBy('name')->pluck('name', 'id')->all()),
@@ -104,26 +104,33 @@ class MeetingDocumentResource extends Resource
                             'fullname' => self::actor()->fullName(),
                             'position' => self::actor()->profile?->workstation,
                             'email' => self::actor()->email,
-                            'type' => CatalogItem::active(Catalog::MeetingAssistantTypes)->first()->value ?? null,
+                            'type' => self::organizerType(),
                         ]])
                         ->schema([
                             TextInput::make('fullname')->label('Nombre completo')->required()->maxLength(255)
                                 ->datalist(fn () => MeetingAssistant::query()->orderBy('fullname')->limit(500)->pluck('fullname')->all()),
                             TextInput::make('position')->label('Cargo')->required()->maxLength(255),
                             TextInput::make('email')->label('Correo')->email()->required()->maxLength(255),
+                            // El organizador queda fijo en su fila y no se ofrece a los demás: hay uno por acta.
                             Select::make('type')->label('Tipo')->required()
-                                ->options(fn () => CatalogItem::options(Catalog::MeetingAssistantTypes))
+                                ->options(fn (?string $state) => collect(CatalogItem::options(Catalog::MeetingAssistantTypes))
+                                    ->when($state !== self::organizerType(), fn ($options) => $options->except(self::organizerType()))
+                                    ->all())
+                                ->disabled(fn (?string $state) => $state === self::organizerType())->dehydrated()
                                 ->default(fn () => CatalogItem::defaultValue(Catalog::MeetingAssistantTypes)),
                         ]),
                 ]),
-            Section::make('Fotos de evidencia')->icon(Heroicon::OutlinedCamera)->columnSpanFull()->schema([
-                FileUpload::make('evidences')->hiddenLabel()->image()->multiple()
-                    ->disk($evidences['disk'])
-                    ->directory(fn (Get $get, ?MeetingDocument $record) => str_replace('{code}', $record->code ?? 'nuevas', (string) $evidences['directory']))
-                    ->maxFiles((int) $evidences['max_files'])
-                    ->maxSize((int) $evidences['max_size_kb'])
-                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp']),
-            ]),
+            Section::make(__('ui.forms.evidences'))->icon(Heroicon::OutlinedPaperClip)->columnSpanFull()
+                ->description(__('ui.forms.evidences_help', ['files' => $evidences['max_files'], 'mb' => round($evidences['max_size_kb'] / 1024)]))
+                ->schema([
+                    FileUpload::make('evidences')->hiddenLabel()->multiple()->openable()->downloadable()
+                        ->storeFileNamesIn('evidence_names')
+                        ->disk($evidences['disk'])
+                        ->directory(fn (Get $get, ?MeetingDocument $record) => str_replace('{code}', $record->code ?? 'nuevas', (string) $evidences['directory']))
+                        ->maxFiles((int) $evidences['max_files'])
+                        ->maxSize((int) $evidences['max_size_kb'])
+                        ->acceptedFileTypes($evidences['accepted_types']),
+                ]),
         ]);
     }
 
@@ -215,5 +222,13 @@ class MeetingDocumentResource extends Resource
     {
         /** @var User */
         return auth()->user();
+    }
+
+    /** Tipo de asistente del organizador: el ítem del catálogo marcado como organizer o, si ninguno, el primero. */
+    public static function organizerType(): ?string
+    {
+        $types = CatalogItem::active(Catalog::MeetingAssistantTypes);
+
+        return ($types->first(fn (CatalogItem $item) => (bool) $item->setting('organizer')) ?? $types->first())?->value;
     }
 }
