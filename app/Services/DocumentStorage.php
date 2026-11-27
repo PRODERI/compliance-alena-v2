@@ -3,16 +3,20 @@
 namespace App\Services;
 
 use App\Models\ServiceRequestDocument;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Archivos de las solicitudes (v1: StorageService, sin SharePoint). Se guardan en el disco configurado con
  * la misma estructura de carpetas de v1, y se descargan por un enlace firmado y con autorización.
+ * Un informe entregado como enlace (v1: "Link del informe") se guarda con disk = 'url'.
  */
 class DocumentStorage
 {
+    public const URL_DISK = 'url';
+
     public function disk(): string
     {
         return (string) config('compliance.documents.disk');
@@ -41,16 +45,34 @@ class DocumentStorage
     }
 
     /** Descarga desde su disco o, si no está ahí, desde los discos de respaldo (como v1). */
-    public function download(ServiceRequestDocument $document): StreamedResponse
+    public function download(ServiceRequestDocument $document): Response
+    {
+        if ($document->disk === self::URL_DISK) {
+            return new RedirectResponse($document->path);
+        }
+
+        $disk = $this->locate($document) ?? abort(404, 'No se encontró el archivo solicitado.');
+
+        return Storage::disk($disk)->download($document->path, $document->original_name ?: basename($document->path));
+    }
+
+    public function contents(ServiceRequestDocument $document): ?string
+    {
+        $disk = $document->disk === self::URL_DISK ? null : $this->locate($document);
+
+        return $disk ? Storage::disk($disk)->get($document->path) : null;
+    }
+
+    private function locate(ServiceRequestDocument $document): ?string
     {
         $disks = array_unique([$document->disk, ...(array) config('compliance.documents.fallback_disks')]);
 
         foreach ($disks as $disk) {
             if (array_key_exists($disk, (array) config('filesystems.disks')) && Storage::disk($disk)->exists($document->path)) {
-                return Storage::disk($disk)->download($document->path, $document->original_name ?: basename($document->path));
+                return $disk;
             }
         }
 
-        abort(404, 'No se encontró el archivo solicitado.');
+        return null;
     }
 }

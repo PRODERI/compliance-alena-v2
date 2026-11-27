@@ -50,6 +50,15 @@ return [
     ],
 
     /*
+     * Concepto de debida diligencia en PDF. El texto por resultado y su color están en el catálogo de
+     * resultados (settings.concept_text / concept_color); los textos fijos, en lang/es/concept.php.
+     */
+    'concept' => [
+        'city' => env('COMPLIANCE_CONCEPT_CITY', 'Barranquilla'),
+        'consult_prefix' => env('COMPLIANCE_CONCEPT_CONSULT_PREFIX', '#C'),
+    ],
+
+    /*
      * Disco y carpeta donde se guarda la imagen de firma del perfil (usada en el concepto PDF).
      */
     'signatures' => [

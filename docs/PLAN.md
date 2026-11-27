@@ -290,11 +290,26 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 - Bandejas del operador: **Sin asignar** (tomar / rechazar), **En proceso** (incl. Intensificadas), **Finalizadas** (reenviar resultado, corregir).
 - Gestión: cerrar con resultado (Favorable / Desfavorable / Sin Definir / Para revisión / Favorable con observación), PEP, persona de contacto, observación, `num_consult`, informe como **archivo o URL**, concepto **generado** (dompdf con firma del operador) o **cargado** por el Oficial.
 - **Intensificar**: motivo + documentos solicitados → correo al cliente → el cliente sube → aviso al operador → cierre.
-- **Respuesta IA**: `POST /api/service-requests/{code}/ai-response` con `X-Webhook-Token` (`hash_equals`), mismo contrato JSON de v1; modal de revisión; aprobar/rechazar.
+- **Respuesta IA**: `POST /api/operaciones/service-request/ai-response/{code}` (**la misma ruta de v1**, porque Alena Diligence la tiene configurada) con `X-Webhook-Token` (`hash_equals`), mismo contrato JSON de v1; modal de revisión; aprobar/rechazar.
 - **No** hay contabilidad ni pagos a proveedores (D2, D3): ninguna Action escribe campos contables.
 - Registro de lectura de informes (`document_reads`: IP, navegador, dispositivo).
 - **Historial de solicitudes** (§5.5): página Filament con permiso `service.history`.
 **Tests:** todas las transiciones válidas e inválidas; correos enviados por transición (`Mail::fake`); `Para revisión` se guarda bien (§1.3); aprobación IA equivale a v1; la línea de tiempo del historial (portar los casos de `tests/Feature/Admin/ServiceRequestHistoryTest.php` de v1).
+**Decisiones tomadas en el P5:**
+- **Bandejas** como tres recursos de Filament: Sin asignar, En proceso y Finalizadas, con el alcance de cada operador. El Oficial solo ve sus empresas asignadas. Cada acción del operador es una Action que valida la transición con `canTransitionTo()`:
+  - tomar, rechazar, cancelar y devolver al inicio;
+  - intensificar;
+  - cerrar con resultado;
+  - corregir informes;
+  - aprobar o rechazar la respuesta de la IA.
+- **Configurable en el catálogo de resultados (`settings`):**
+  - qué resultados elige el operador al cerrar (`operator_selectable`: Favorable, Desfavorable y Favorable con observación, como v1);
+  - el código que envía la IA (`ai_code`: FAVORABLE, DESFAVORABLE, REVISION);
+  - el texto y el color del concepto por resultado (`concept_text`, `concept_color`).
+  - Los textos fijos del concepto están en `lang/es/concept.php`; la ciudad y el prefijo del número de consulta, en `config/compliance.php`.
+- **Corrige v1:** el concepto usaba la fecha de la descarga (cambiaba cada vez); ahora usa la fecha de cierre (`date_end_service`). La IA puede devolver "Para revisión" (en v1 no se podía guardar, §1.3).
+- El informe del cierre puede ser archivos o un **enlace**: se guarda como documento con `disk = 'url'`, como permitía v1. El concepto del Oficial (PDF cargado) reemplaza al generado en la descarga y en el correo.
+- La carga de informes y conceptos queda en el historial como evento `documents` del log `solicitudes`.
 
 ### P6 — Reportes y estadísticas
 **Agente:** `fullstack-developer` (+ skill `dataviz`). **Depende de:** P5. **Leer de v1:** `Livewire/Statistics/{DueDiligences,GeneralStatistics}.php`, `Livewire/Reports/{GenerarReports,GeneralReports}.php` (**no** `AccountantReports` ni `AdministrativeReports`: salen con D2/D3), `Exports/Reports/*`, `Services/{ServiceRequests::generalreports,paginatereports,dashboardService}.php`.

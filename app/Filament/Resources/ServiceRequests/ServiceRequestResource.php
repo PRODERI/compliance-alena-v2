@@ -7,13 +7,13 @@ use App\Actions\ServiceRequests\UploadDdiDocuments;
 use App\Enums\Catalog;
 use App\Enums\Permission;
 use App\Enums\RequestValidity;
-use App\Enums\ServiceRequestDocumentKind;
 use App\Enums\ServiceRequestStatus;
 use App\Filament\NavigationGroup;
 use App\Filament\Resources\ServiceRequests\Pages\CreateServiceRequest;
 use App\Filament\Resources\ServiceRequests\Pages\EditServiceRequest;
 use App\Filament\Resources\ServiceRequests\Pages\ListServiceRequests;
 use App\Filament\Resources\ServiceRequests\Schemas\ServiceRequestForm;
+use App\Filament\Resources\ServiceRequests\Support\RequestActions;
 use App\Models\CatalogItem;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -22,14 +22,10 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -134,8 +130,8 @@ class ServiceRequestResource extends Resource
             ])
             ->recordActions([
                 ActionGroup::make([
-                    self::infoAction(),
-                    self::reportsAction(),
+                    RequestActions::info(),
+                    RequestActions::reports(),
                     EditAction::make()->label('Corregir'),
                     self::ddiDocumentsAction(),
                     Action::make('cancel')->label('Cancelar')->icon(Heroicon::OutlinedXCircle)->color('danger')
@@ -159,67 +155,6 @@ class ServiceRequestResource extends Resource
         ];
     }
 
-    private static function infoAction(): ViewAction
-    {
-        return ViewAction::make('info')->label('Información')->icon(Heroicon::OutlinedInformationCircle)
-            ->modalHeading(fn (ServiceRequest $record) => "Solicitud {$record->code}")
-            ->schema([
-                Section::make('Evaluado')->columns(3)->schema([
-                    TextEntry::make('name_of_the_evaluated')->label('Nombre o razón social'),
-                    TextEntry::make('type_document')->label('Tipo de documento')
-                        ->formatStateUsing(fn (?string $state) => CatalogItem::labelFor(Catalog::DocumentTypes, $state)),
-                    TextEntry::make('identification_number')->label('Identificación'),
-                    TextEntry::make('person_type')->label('Tipo de persona')
-                        ->formatStateUsing(fn (?string $state) => CatalogItem::labelFor(Catalog::PersonTypes, $state)),
-                    TextEntry::make('counterparty')->label('Contraparte')
-                        ->formatStateUsing(fn (ServiceRequest $record) => trim($record->counterparty.' '.($record->counterparty_detail ? "({$record->counterparty_detail})" : ''))),
-                    TextEntry::make('workstation')->label('Cargo')->placeholder('—'),
-                    TextEntry::make('city')->label('Ciudad')->placeholder('—'),
-                    TextEntry::make('phone_1')->label('Teléfono')->placeholder('—'),
-                    TextEntry::make('address')->label('Dirección')->placeholder('—'),
-                ]),
-                Section::make('Solicitud')->columns(3)->schema([
-                    TextEntry::make('type_service')->label('Servicio'),
-                    TextEntry::make('status')->label('Estado')->badge(),
-                    TextEntry::make('created_at')->label('Solicitada')->dateTime('d/m/Y h:i A'),
-                    TextEntry::make('customer_comment')->label('Comentario del cliente')->placeholder('—')->columnSpanFull(),
-                    TextEntry::make('operador_to_customer_comment')->label('Observaciones del operador')->placeholder('—')->columnSpanFull()->html(),
-                    TextEntry::make('ddi_requested_docs')->label('Documentos adicionales pedidos (DDI)')->placeholder('—')->columnSpanFull()
-                        ->visible(fn (ServiceRequest $record) => filled($record->ddi_requested_docs)),
-                ]),
-                Section::make('Miembros adicionales')->visible(fn (ServiceRequest $record) => $record->members()->exists())->schema([
-                    RepeatableEntry::make('members')->hiddenLabel()->columns(4)->schema([
-                        TextEntry::make('name')->label('Nombre'),
-                        TextEntry::make('type_document')->label('Documento'),
-                        TextEntry::make('identification_number')->label('Identificación'),
-                        TextEntry::make('role')->label('Rol')->formatStateUsing(fn (?string $state) => CatalogItem::labelFor(Catalog::MemberRoles, $state)),
-                    ]),
-                ]),
-                Section::make('Documentos cargados')->schema([
-                    TextEntry::make('uploaded_documents')->hiddenLabel()->html()
-                        ->state(fn (ServiceRequest $record) => self::documentLinks($record, client: true)),
-                ]),
-            ]);
-    }
-
-    private static function reportsAction(): Action
-    {
-        return Action::make('reports')->label('Informes')->icon(Heroicon::OutlinedDocumentCheck)->color('success')
-            ->visible(fn (ServiceRequest $record) => $record->documents()->whereIn('kind', self::reportKinds())->exists())
-            ->modalHeading(fn (ServiceRequest $record) => "Informes de la solicitud {$record->code}")
-            ->modalSubmitAction(false)->modalCancelActionLabel('Cerrar')
-            ->schema([
-                TextEntry::make('result')->label('Resultado')->badge()
-                    ->formatStateUsing(fn (?string $state) => CatalogItem::labelFor(Catalog::Results, $state))
-                    ->color(fn (?string $state) => CatalogItem::colorFor(Catalog::Results, $state)),
-                TextEntry::make('is_pep')->label('¿Es PEP?')->formatStateUsing(fn (?bool $state) => match ($state) {
-                    true => 'Sí', false => 'No', default => '—',
-                }),
-                TextEntry::make('reports')->label('Documentos')->html()
-                    ->state(fn (ServiceRequest $record) => self::documentLinks($record, client: false)),
-            ]);
-    }
-
     private static function ddiDocumentsAction(): Action
     {
         $storage = app(DocumentStorage::class);
@@ -239,33 +174,6 @@ class ServiceRequestResource extends Resource
                 app(UploadDdiDocuments::class)->handle(self::actor(), $record, array_values($data['files']));
                 Notification::make()->success()->title('Documentos adjuntados')->send();
             });
-    }
-
-    /** @return list<string> */
-    private static function reportKinds(): array
-    {
-        return [ServiceRequestDocumentKind::ResultReport->value, ServiceRequestDocumentKind::Concept->value, ServiceRequestDocumentKind::CustomConcept->value];
-    }
-
-    /** Lista HTML de enlaces firmados: los documentos del cliente o los informes. */
-    private static function documentLinks(ServiceRequest $record, bool $client): string
-    {
-        $storage = app(DocumentStorage::class);
-
-        $documents = $record->documents()
-            ->when($client, fn ($q) => $q->whereNotIn('kind', self::reportKinds()), fn ($q) => $q->whereIn('kind', self::reportKinds()))
-            ->get();
-
-        if ($documents->isEmpty()) {
-            return '—';
-        }
-
-        return $documents->map(function ($document) use ($storage) {
-            $label = $document->systemKind()?->getLabel() ?? CatalogItem::labelFor(Catalog::DocumentKinds, $document->kind);
-            $suffix = $document->position > 0 ? ' '.($document->position + 1) : '';
-
-            return '<a class="text-primary-600 underline" target="_blank" href="'.e($storage->signedUrl($document)).'">'.e($label.$suffix).'</a>';
-        })->implode('<br>');
     }
 
     private static function actor(): User

@@ -1,0 +1,79 @@
+<?php
+
+use App\Enums\ServiceRequestStatus;
+use App\Filament\Resources\Operation\FinishedRequests\Pages\ListFinishedRequests;
+use App\Filament\Resources\Operation\InProcessRequests\Pages\ListInProcessRequests;
+use App\Filament\Resources\Operation\UnattendedRequests\Pages\ListUnattendedRequests;
+use App\Models\Company;
+use App\Models\ServiceRequest;
+use App\Models\User;
+use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Facades\Mail;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Livewire\livewire;
+
+beforeEach(function () {
+    seedConfiguration();
+    Mail::fake();
+});
+
+it('Sin asignar muestra pendientes y rechazadas sin operador, y deja tomarlas', function () {
+    $operator = userWithRole('Operador');
+    $pending = ServiceRequest::factory()->create();
+    $rejected = ServiceRequest::factory()->status(ServiceRequestStatus::Rejected)->create();
+    $taken = ServiceRequest::factory()->status(ServiceRequestStatus::InProcess)->create(['user_operador_id' => User::factory()]);
+
+    actingAs($operator);
+    livewire(ListUnattendedRequests::class)
+        ->assertCanSeeTableRecords([$pending, $rejected])
+        ->assertCanNotSeeTableRecords([$taken])
+        ->assertActionHidden(TestAction::make('take')->table($rejected))
+        ->callAction(TestAction::make('take')->table($pending));
+
+    expect($pending->fresh()?->user_operador_id)->toBe($operator->id);
+});
+
+it('En proceso y Finalizadas muestran solo las del operador', function () {
+    $operator = userWithRole('Operador');
+    $mine = ServiceRequest::factory()->status(ServiceRequestStatus::InProcess)->create(['user_operador_id' => $operator->id]);
+    $other = ServiceRequest::factory()->status(ServiceRequestStatus::InProcess)->create(['user_operador_id' => userWithRole('Operador')->id]);
+    $done = ServiceRequest::factory()->status(ServiceRequestStatus::Done)->create(['user_operador_id' => $operator->id, 'result' => 'Favorable']);
+
+    actingAs($operator);
+    livewire(ListInProcessRequests::class)->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$other, $done]);
+    livewire(ListFinishedRequests::class)->assertCanSeeTableRecords([$done])->assertCanNotSeeTableRecords([$mine]);
+});
+
+it('gestionar cierra la solicitud desde la bandeja', function () {
+    $operator = userWithRole('Operador');
+    $request = ServiceRequest::factory()->status(ServiceRequestStatus::InProcess)->create(['user_operador_id' => $operator->id]);
+
+    actingAs($operator);
+    livewire(ListInProcessRequests::class)
+        ->callAction(TestAction::make('manage')->table($request), [
+            'next' => 'Realizado', 'result' => 'Favorable con observación', 'is_pep' => true,
+            'delivery' => 'url', 'report_url' => 'https://vixor.test/informe',
+        ])
+        ->assertHasNoFormErrors();
+
+    $fresh = $request->fresh();
+
+    expect($fresh?->status)->toBe(ServiceRequestStatus::Done)
+        ->and($fresh?->result)->toBe('Favorable con observación');
+});
+
+it('el Oficial solo ve las solicitudes de sus empresas asignadas', function () {
+    $officer = userWithRole('Oficial de Cumplimiento');
+    $company = Company::factory()->create();
+    $officer->assignedCompanies()->attach($company);
+    $assigned = ServiceRequest::factory()->for(User::factory()->for($company))->create();
+    $other = ServiceRequest::factory()->create();
+
+    actingAs($officer);
+    livewire(ListUnattendedRequests::class)->assertCanSeeTableRecords([$assigned])->assertCanNotSeeTableRecords([$other]);
+});
+
+it('un cliente no entra a las bandejas', function () {
+    actingAs(userWithRole('Standard'))->get('/operacion/sin-asignar')->assertForbidden();
+});

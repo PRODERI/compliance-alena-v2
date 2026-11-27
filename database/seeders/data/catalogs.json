@@ -21,32 +21,60 @@
       "value": "Favorable",
       "label": "Favorable",
       "sort_order": 1,
-      "color": "success"
+      "color": "success",
+      "settings": {
+        "ai_code": "FAVORABLE",
+        "operator_selectable": true,
+        "concept_text": "no presenta a la fecha investigaciones ni condenas relacionadas con delitos fuentes del Lavado de Activos, Financiamiento del Terrorismo, Financiamiento de la Proliferación de Armas de Destrucción Masiva, ni Corrupción y Soborno Transnacional.",
+        "concept_color": "#008000"
+      }
     },
     {
       "value": "Desfavorable",
       "label": "Desfavorable",
       "sort_order": 2,
-      "color": "danger"
+      "color": "danger",
+      "settings": {
+        "ai_code": "DESFAVORABLE",
+        "operator_selectable": true,
+        "concept_text": "PRESENTA A LA FECHA registros, investigaciones, alertas o coincidencias vinculadas a delitos fuentes del Lavado de Activos, Financiamiento del Terrorismo, Financiamiento de la Proliferación de Armas de Destrucción Masiva, o Corrupción y Soborno Transnacional.",
+        "concept_color": "#FF0000"
+      }
     },
     {
       "value": "Sin Definir",
       "label": "Sin Definir",
       "sort_order": 3,
       "color": "gray",
-      "is_default": true
+      "is_default": true,
+      "settings": {
+        "operator_selectable": false,
+        "concept_text": "PRESENTA A LA FECHA registros, investigaciones, alertas o coincidencias vinculadas a delitos fuentes del Lavado de Activos, Financiamiento del Terrorismo, Financiamiento de la Proliferación de Armas de Destrucción Masiva, o Corrupción y Soborno Transnacional.",
+        "concept_color": "#FFA500"
+      }
     },
     {
       "value": "Favorable con observación",
       "label": "Favorable con observación",
       "sort_order": 4,
-      "color": "warning"
+      "color": "warning",
+      "settings": {
+        "operator_selectable": true,
+        "concept_text": "no presenta a la fecha investigaciones ni condenas relacionadas con delitos fuentes del Lavado de Activos, Financiamiento del Terrorismo, Financiamiento de la Proliferación de Armas de Destrucción Masiva, ni Corrupción y Soborno Transnacional.",
+        "concept_color": "#FFA500"
+      }
     },
     {
       "value": "Para revisión",
       "label": "Para revisión",
       "sort_order": 5,
-      "color": "info"
+      "color": "info",
+      "settings": {
+        "ai_code": "REVISION",
+        "operator_selectable": false,
+        "concept_text": "PRESENTA A LA FECHA registros, investigaciones, alertas o coincidencias vinculadas a delitos fuentes del Lavado de Activos, Financiamiento del Terrorismo, Financiamiento de la Proliferación de Armas de Destrucción Masiva, o Corrupción y Soborno Transnacional.",
+        "concept_color": "#FFA500"
+      }
     }
   ],
   "person_types": [
