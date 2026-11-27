@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Mail\Meetings;
+
+use App\Models\MeetingAssistant;
+use App\Models\MeetingDocument;
+use App\Services\Meetings\MeetingPdf;
+use App\Services\Meetings\SignatureToken;
+use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
+use Illuminate\Mail\Mailables\Attachment;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+
+/** Solicitud de firma con enlaces aprobar/rechazar y el borrador del acta (v1: MettingDocumentSignatureRequest). */
+class SignatureRequest extends Mailable
+{
+    public function __construct(public MeetingDocument $meeting, public MeetingAssistant $assistant) {}
+
+    public function envelope(): Envelope
+    {
+        $brand = MeetingPdf::brand($this->meeting);
+
+        return new Envelope(
+            from: new Address($brand['from_address'], $brand['from_name']),
+            subject: __('meeting.mail.request_subject', ['name' => $this->meeting->name]),
+        );
+    }
+
+    public function content(): Content
+    {
+        $tokens = app(SignatureToken::class);
+
+        return new Content(markdown: 'mail.meetings.signature-request', with: [
+            'meeting' => $this->meeting,
+            'assistant' => $this->assistant,
+            'approveUrl' => route('meetings.signature', ['token' => $tokens->make($this->meeting, $this->assistant, SignatureToken::APPROVE)]),
+            'rejectUrl' => route('meetings.signature', ['token' => $tokens->make($this->meeting, $this->assistant, SignatureToken::REJECT)]),
+            'days' => (int) config('compliance.meetings.signature_link_days'),
+        ]);
+    }
+
+    /** @return list<Attachment> */
+    public function attachments(): array
+    {
+        $pdf = app(MeetingPdf::class);
+
+        return [Attachment::fromData(fn () => $pdf->render($this->meeting, withSignatures: false), $pdf->fileName($this->meeting))->withMime('application/pdf')];
+    }
+}

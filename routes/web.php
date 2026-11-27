@@ -5,6 +5,7 @@
 
 use App\Http\Controllers\ConceptController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\MeetingSignatureController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/documentos/{document}', DocumentController::class)
@@ -14,3 +15,11 @@ Route::get('/documentos/{document}', DocumentController::class)
 Route::get('/concepto/{serviceRequest}', ConceptController::class)
     ->middleware(['auth', 'signed'])
     ->name('concepts.show');
+
+// Firma pública de actas desde el correo. Misma ruta que v1: los enlaces ya enviados siguen sirviendo.
+Route::get('/metting-documents/signature/process/{token}', [MeetingSignatureController::class, 'show'])
+    ->middleware('throttle:30,1')
+    ->name('meetings.signature');
+Route::post('/metting-documents/signature/process/{token}', [MeetingSignatureController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('meetings.signature.store');
