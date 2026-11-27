@@ -21,6 +21,7 @@ enum Permission: string implements HasLabel
     case ServiceStatistics = 'service.statistics';
     case ServiceHistory = 'service.history';
     case OperatorService = 'operador.service';
+    case NotifyNewRequests = 'service.notify.new';
 
     case ScopeAllRequests = 'service.scope.all';
     case ScopeCompanyRequests = 'service.scope.company';
@@ -65,6 +66,7 @@ enum Permission: string implements HasLabel
             self::ServiceStatistics => 'Ver estadísticas',
             self::ServiceHistory => 'Historial de solicitudes',
             self::OperatorService => 'Operar solicitudes',
+            self::NotifyNewRequests => 'Recibir el aviso de nuevas solicitudes',
             self::ScopeAllRequests => 'Ver solicitudes de todas las empresas',
             self::ScopeCompanyRequests => 'Ver solicitudes de su empresa',
             self::ScopeAssignedCompanies => 'Limitar a las empresas asignadas',

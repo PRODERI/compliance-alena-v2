@@ -22,10 +22,10 @@ it('replica la matriz rol → permiso de producción', function (string $role, a
     expect($actual)->toBe(collect($expected)->sort()->values()->all());
 })->with([
     'Standard' => ['Standard', ['service.report', 'service.requests', 'service.statistics']],
-    'Operador' => ['Operador', ['operador.service', 'service.scope.all']],
+    'Operador' => ['Operador', ['operador.service', 'service.notify.new', 'service.scope.all']],
     'Empleados' => ['Empleados', ['empleados.actas.create', 'empleados.actas.delete', 'empleados.actas.edit', 'empleados.actas.index']],
     'Admin' => ['Admin', ['admin', 'service.report', 'service.requests', 'service.scope.company', 'service.statistics', 'users.create', 'users.destroy', 'users.edit', 'users.index']],
-    'Oficial' => ['Oficial de Cumplimiento', ['Oficial de Cumplimiento', 'empleados.actas.create', 'empleados.actas.delete', 'empleados.actas.edit', 'empleados.actas.index', 'operador.client.index', 'operador.service', 'scope.assigned_companies', 'service.report', 'service.statistics', 'users.create', 'users.edit', 'users.index']],
+    'Oficial' => ['Oficial de Cumplimiento', ['Oficial de Cumplimiento', 'empleados.actas.create', 'empleados.actas.delete', 'empleados.actas.edit', 'empleados.actas.index', 'operador.client.index', 'operador.service', 'scope.assigned_companies', 'service.report', 'service.requests', 'service.statistics', 'users.create', 'users.edit', 'users.index']],
 ]);
 
 it('no pisa los permisos editados desde la aplicación', function () {
@@ -36,7 +36,7 @@ it('no pisa los permisos editados desde la aplicación', function () {
     seed(RolesAndPermissionsSeeder::class);
 
     expect(Role::findByName('Operador')->permissions->pluck('name')->sort()->values()->all())
-        ->toBe(['operador.service', 'service.history']);
+        ->toBe(['operador.service', 'service.history', 'service.notify.new']);
 });
 
 it('no recrea ni toca roles creados o renombrados en la aplicación', function () {

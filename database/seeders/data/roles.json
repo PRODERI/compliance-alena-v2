@@ -76,7 +76,8 @@
       "empleados.actas.delete",
       "users.index",
       "users.create",
-      "users.edit"
+      "users.edit",
+      "service.requests"
     ],
     "is_client_role": false
   },
@@ -85,7 +86,8 @@
     "title": "Operador",
     "permissions": [
       "operador.service",
-      "service.scope.all"
+      "service.scope.all",
+      "service.notify.new"
     ],
     "is_client_role": false
   },
