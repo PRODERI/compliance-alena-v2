@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Support\Tickets\Pages;
 use App\Enums\Support\CloseReason;
 use App\Enums\Support\TicketPriority;
 use App\Enums\Support\TicketStatus;
+use App\Filament\Resources\Support\Concerns\CollectsCaptures;
 use App\Filament\Resources\Support\SupportUi;
 use App\Filament\Resources\Support\Tickets\TicketResource;
 use App\Models\Support\CannedResponse;
@@ -28,6 +29,8 @@ use Illuminate\Support\Facades\Gate;
 /** Detalle del ticket para el equipo (v1: Support/Admin/TicketDetail). Cada acción la autoriza TicketPolicy. */
 class ViewTicket extends ViewRecord
 {
+    use CollectsCaptures;
+
     protected static string $resource = TicketResource::class;
 
     public function getTitle(): string
@@ -57,9 +60,11 @@ class ViewTicket extends ViewRecord
                         ->dehydrated(false),
                     Textarea::make('body')->label('Mensaje al solicitante')->required()->maxLength(10000)->rows(6),
                     SupportUi::attachments(),
+                    SupportUi::captureTools(),
                 ])
+                ->mountUsing(SupportUi::resetCaptures())
                 ->action(fn (array $data, Action $action) => $this->perform(
-                    fn () => app(TicketService::class)->reply($this->ticket(), SupportUi::actor(), (string) $data['body'], SupportUi::files($data)),
+                    fn () => app(TicketService::class)->reply($this->ticket(), SupportUi::actor(), (string) $data['body'], SupportUi::files($data, $this)),
                     'Respuesta enviada',
                     $action,
                 )),
@@ -70,9 +75,11 @@ class ViewTicket extends ViewRecord
                 ->schema([
                     Textarea::make('body')->label('Nota')->required()->maxLength(10000)->rows(5),
                     SupportUi::attachments(),
+                    SupportUi::captureTools(),
                 ])
+                ->mountUsing(SupportUi::resetCaptures())
                 ->action(fn (array $data, Action $action) => $this->perform(
-                    fn () => app(TicketService::class)->reply($this->ticket(), SupportUi::actor(), (string) $data['body'], SupportUi::files($data), true),
+                    fn () => app(TicketService::class)->reply($this->ticket(), SupportUi::actor(), (string) $data['body'], SupportUi::files($data, $this), true),
                     'Nota interna guardada',
                     $action,
                 )),

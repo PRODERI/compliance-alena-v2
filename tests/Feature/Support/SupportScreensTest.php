@@ -112,6 +112,48 @@ it('Mis tickets solo muestra los propios y no abre los ajenos', function () {
     get(MyTicketResource::getUrl('view', ['record' => $mine]))->assertOk()->assertSee('No puedo descargar el concepto');
 });
 
+it('las capturas de pantalla o de la cámara se adjuntan al ticket y a la respuesta', function () {
+    $client = userWithRole('Standard');
+    actingAs($client);
+
+    livewire(ListMyTickets::class)
+        ->mountAction('create')
+        ->assertMountedActionModalSee([__('ui.capture.screenshot'), __('ui.capture.camera')])
+        ->set('captures', [UploadedFile::fake()->image('captura-20261127-100000.png')])
+        ->fillForm([
+            'category_id' => Category::query()->where('name', 'Otro')->value('id'),
+            'subject' => 'La pantalla queda en blanco',
+            'description' => 'Adjunto la captura de lo que veo al abrir el informe.',
+        ])
+        ->callMountedAction()
+        ->assertHasNoActionErrors()
+        ->assertSet('captures', []);
+
+    $ticket = Ticket::query()->sole();
+    expect($ticket->attachments()->pluck('original_name')->all())->toBe(['captura-20261127-100000.png']);
+
+    // Los adjuntos de la solicitud inicial se ven en la conversación.
+    get(MyTicketResource::getUrl('view', ['record' => $ticket]))->assertOk()->assertSee('captura-20261127-100000.png');
+
+    livewire(ViewMyTicket::class, ['record' => $ticket->getRouteKey()])
+        ->mountAction('reply')
+        ->set('captures', [UploadedFile::fake()->image('foto-celular.jpg')])
+        ->fillForm(['body' => 'Otra foto desde el celular.'])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect($ticket->attachments()->count())->toBe(2);
+});
+
+it('al abrir de nuevo el formulario se descartan capturas que no se enviaron', function () {
+    actingAs(userWithRole('Standard'));
+
+    livewire(ListMyTickets::class)
+        ->set('captures', [UploadedFile::fake()->image('vieja.png')])
+        ->mountAction('create')
+        ->assertSet('captures', []);
+});
+
 it('el solicitante responde y califica cuando el ticket está resuelto', function () {
     $ticket = openTicket($client = userWithRole('Standard'));
     $agent = supportAgent();
