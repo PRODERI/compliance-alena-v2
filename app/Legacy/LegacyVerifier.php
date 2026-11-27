@@ -35,8 +35,18 @@ class LegacyVerifier
             'assistant_metting_document' => 'meeting_signatures',
             'metting_document_evidences' => 'meeting_evidences',
             'activity_log' => 'activity_log',
+            'support_tickets' => 'support_tickets',
+            'support_ticket_messages' => 'support_ticket_messages',
+            'support_ticket_attachments' => 'support_ticket_attachments',
+            'support_ticket_events' => 'support_ticket_events',
+            'support_attention_log' => 'support_attention_log',
+            'support_canned_responses' => 'support_canned_responses',
         ] as $v1 => $v2) {
             $this->compare("Filas de {$v2}", $legacy->table($v1)->count(), DB::table($v2)->count());
+        }
+
+        foreach ($legacy->table('support_tickets')->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status') as $status => $total) {
+            $this->compare("Tickets de soporte en estado {$status}", (int) $total, DB::table('support_tickets')->where('status', $status)->count());
         }
 
         foreach ($legacy->table('service_requests')->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status') as $status => $total) {
@@ -119,6 +129,14 @@ class LegacyVerifier
         }
 
         $this->compare("Archivos de una muestra de {$sample->count()} que no están en el disco", 0, $missing, 'faltantes');
+
+        $missing = 0;
+        $attachments = DB::table('support_ticket_attachments')->get(['disk', 'path']);
+        foreach ($attachments as $attachment) {
+            $missing += Storage::disk($attachment->disk)->exists($attachment->path) ? 0 : 1;
+        }
+
+        $this->compare("Adjuntos de soporte ({$attachments->count()}) que no están en el disco", 0, $missing, 'faltantes');
     }
 
     private function compare(string $check, int $v1, int $v2, string $unit = ''): void

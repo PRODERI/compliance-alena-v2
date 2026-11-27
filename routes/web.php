@@ -6,6 +6,7 @@
 use App\Http\Controllers\ConceptController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\MeetingSignatureController;
+use App\Http\Controllers\SupportController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/documentos/{document}', DocumentController::class)
@@ -23,3 +24,10 @@ Route::get('/metting-documents/signature/process/{token}', [MeetingSignatureCont
 Route::post('/metting-documents/signature/process/{token}', [MeetingSignatureController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('meetings.signature.store');
+
+// Soporte: adjuntos y enlaces de correos ya enviados (v1: /soporte/{id} y /soporte/admin/ticket/{id}).
+Route::middleware('auth')->prefix('soporte')->group(function () {
+    Route::get('/adjuntos/{attachment}', [SupportController::class, 'attachment'])->whereNumber('attachment')->name('support.attachments.download');
+    Route::get('/admin/ticket/{ticket}', [SupportController::class, 'team'])->whereNumber('ticket')->name('support.admin.show');
+    Route::get('/{ticket}', [SupportController::class, 'client'])->whereNumber('ticket')->name('support.client.show');
+});

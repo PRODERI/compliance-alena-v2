@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             RolesAndPermissionsSeeder::class,
             CatalogSeeder::class,
             CounterpartyTypeSeeder::class,
+            SupportCategorySeeder::class,
         ]);
     }
 }

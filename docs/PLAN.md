@@ -346,7 +346,7 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
   - Los documentos nuevos imitan la forma de v1.
 - Las equivalencias de contrapartes están en `config/legacy.php`. Lo que no coincide pasa a "Otros" con el texto original en `counterparty_detail`.
 - El ensayo se hizo con la copia **real** (no anonimizada) en Docker local, mostrando solo conteos e IDs internos. Para staging (P10) sigue haciendo falta la copia anonimizada.
-- Soporte se agrega a `legacy:import` con el P11.
+- Soporte quedó en `legacy:import` con el P11 (etapa `support`).
 
 ### P8 — Actas de reunión
 **Agente:** `fullstack-developer`. **Depende de:** P3 (puede ir en paralelo a P4–P6). **Leer de v1:** `Http/Controllers/MettingDocument/MettingDocumentController.php`, `Livewire/MettingDocument/*`, `Models/MettingDocument/*`, `Jobs/{SendMettingDocumentSignatureEmail,SendSignedMettingDocumentPDF,DeletePreviewPDF,DeleteSignedMettingDocumentPDF}.php`, `Mail/MettingDocument/*`, vistas `metting-document/*` y del PDF.
@@ -396,6 +396,19 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 - Los 5 comandos programados, idénticos en lógica y horario.
 - Permisos `support.agent|manage|reports|settings` y rol `soporte_administrativo` (`users.operador = 9` en v1) en el `PermissionSeeder`.
 **Tests:** portar y ampliar los de v1 (bandeja, SLA, reportes); `TicketPolicy` por rol; los comandos programados con el tiempo simulado (`travelTo`); los adjuntos solo los descargan las partes del ticket.
+
+**Decisiones tomadas en el P11:**
+- Servicios, enums, política, comandos, correo y exportación se portaron de v1 casi tal cual (tipos completados para Larastan nivel 6). Las 437 pruebas de v1 pasan en SQLite en memoria; usan migraciones por prueba porque los avisos salen después del commit.
+- Pantallas de Filament:
+  - **Mis tickets** para cualquier usuario: crear (con los campos que define la categoría), responder, calificar y crear un ticket relacionado si está cerrado;
+  - **Bandeja de soporte** para el equipo, con pestañas sin asignar / míos / todos, tarjetas de SLA (vencido, por vencer, en espera, por cerrarse) que llevan al filtro, y acciones de tomar, reasignar, responder con respuesta predefinida, nota interna, estado, prioridad, resolver, cerrar y reabrir. Cada acción la autoriza `TicketPolicy`; los errores de negocio de los servicios se muestran tal cual;
+  - **Reportes de soporte** con Excel, **Categorías**, **Respuestas predefinidas** y **Ajustes** (lo que v1 guardaba en `support_settings`).
+- Un agente ve los tickets sin asignar y los suyos; un supervisor (`support.manage`) ve todos. Nadie ve en la bandeja los tickets que él mismo creó.
+- Parámetros que no se editan desde la pantalla (horas de "por vencer" y "por cerrar", disco y tope de adjuntos, límites por hora) en `config/support.php` con override por `.env`. Los textos de la conversación y la bitácora están en `lang/es/support.php`.
+- Los enlaces de los correos ya enviados (`/soporte/{id}` y `/soporte/admin/ticket/{id}`) redirigen a las pantallas nuevas. Los adjuntos se descargan en `/soporte/adjuntos/{id}` con las mismas reglas de v1: 404 si no es parte del ticket, o si es de una nota interna y no es del equipo.
+- Cerrar como duplicado ahora se elige de una lista de tickets del mismo solicitante; en v1 se escribía el número a mano.
+- Categorías iniciales en `database/seeders/data/support_categories.json`; el seeder solo crea las que faltan.
+- ETL: etapa `support`. Las categorías se emparejan por nombre. Ensayo con la copia de producción: 3 tickets, 14 mensajes, 2 adjuntos, 29 eventos y 3 filas de control; `legacy:verify` cuadra. Los 2 adjuntos están en el disco local del servidor de v1: una persona los copia en el corte (`LEGACY_SUPPORT_ATTACHMENTS_DISK`).
 
 ### P12 — Vistas de datos por cliente (D10)
 **Agente:** `database-architect` → `backend-architect`; revisión `security-auditor`. **Depende de:** P2 y P7 (tablas normalizadas); debe estar listo **antes del corte (P10)**. **Leer:** `docs/inventario-produccion.md` §D10 y las definiciones de las vistas en el volcado de producción.

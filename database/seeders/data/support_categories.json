@@ -1,0 +1,43 @@
+[
+    {
+        "name": "Error en la plataforma",
+        "first_response_hours": 4,
+        "form_fields": [
+            {"key": "screen", "label": "Pantalla o sección donde ocurrió", "type": "text", "required": true},
+            {"key": "browser", "label": "Navegador", "type": "select", "required": false, "options": ["Chrome", "Edge", "Firefox", "Safari", "Otro"]}
+        ]
+    },
+    {
+        "name": "Duda sobre una DD",
+        "first_response_hours": 4,
+        "form_fields": [
+            {"key": "counterparty", "label": "Código o nombre de la contraparte", "type": "text", "required": false}
+        ]
+    },
+    {
+        "name": "Acceso y usuarios",
+        "first_response_hours": 4,
+        "form_fields": [
+            {"key": "affected_email", "label": "Correo del usuario afectado", "type": "text", "required": true}
+        ]
+    },
+    {
+        "name": "Facturación",
+        "first_response_hours": 4,
+        "form_fields": [
+            {"key": "invoice", "label": "Número de factura o período", "type": "text", "required": false}
+        ]
+    },
+    {
+        "name": "Solicitud de mejora",
+        "first_response_hours": 4,
+        "form_fields": [
+            {"key": "process", "label": "¿Qué proceso mejoraría?", "type": "text", "required": false}
+        ]
+    },
+    {
+        "name": "Otro",
+        "first_response_hours": 4,
+        "form_fields": null
+    }
+]
