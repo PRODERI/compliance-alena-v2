@@ -22,6 +22,14 @@
                     @endforeach
                 </dl>
             @endif
+            @php($initialFiles = $conversation->initialAttachments())
+            @if ($initialFiles !== [])
+                <ul style="margin-top: .75rem; font-size: .875rem;">
+                    @foreach ($initialFiles as $file)
+                        <li><a href="{{ $file['url'] }}" style="color: var(--primary-600); text-decoration: underline;">{{ $file['name'] }}</a></li>
+                    @endforeach
+                </ul>
+            @endif
         </div>
 
         @foreach ($conversation->messages() as $message)

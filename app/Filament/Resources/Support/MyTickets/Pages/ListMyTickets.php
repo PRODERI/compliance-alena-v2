@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Support\MyTickets\Pages;
 
 use App\Enums\Support\TicketStatus;
+use App\Filament\Resources\Support\Concerns\CollectsCaptures;
 use App\Filament\Resources\Support\MyTickets\MyTicketResource;
 use App\Filament\Resources\Support\SupportUi;
 use App\Filament\Support\HasHelpText;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ListMyTickets extends ListRecords
 {
+    use CollectsCaptures;
     use HasHelpText;
 
     protected static string $help = 'my_tickets';

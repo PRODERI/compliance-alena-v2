@@ -5,6 +5,7 @@ namespace App\Services\Support;
 use App\Enums\Support\CloseReason;
 use App\Enums\Support\TicketPriority;
 use App\Enums\Support\TicketStatus;
+use App\Models\Support\Attachment;
 use App\Models\Support\Event;
 use App\Models\Support\Message;
 use App\Models\Support\Ticket;
@@ -24,6 +25,18 @@ class TicketConversation
     public function internal(): bool
     {
         return Gate::forUser($this->viewer)->allows('viewInternal', $this->ticket);
+    }
+
+    /**
+     * Adjuntos de la solicitud inicial (los que se subieron al crear el ticket, sin mensaje).
+     *
+     * @return list<array{name: string, url: string}>
+     */
+    public function initialAttachments(): array
+    {
+        return $this->ticket->attachments()->whereNull('message_id')->orderBy('id')->get()
+            ->map(fn (Attachment $file) => ['name' => $file->original_name, 'url' => route('support.attachments.download', $file)])
+            ->values()->all();
     }
 
     /** @return Collection<int, array{author: string, mine: bool, internal: bool, at: ?Carbon, body: string, attachments: array<int, array{name: string, url: string}>}> */

@@ -185,6 +185,17 @@ class TicketAttachmentServiceTest extends SupportTestCase
         $this->assertSame(['video/webm', 'video/mp4'], $result->pluck('mime')->all());
     }
 
+    public function test_acepta_video_mov_del_iphone(): void
+    {
+        $file = $this->realFile('IMG_0001.mov', hex2bin('0000001466747970717420200000000071742020').str_repeat("\0", 64));
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file->getRealPath());
+        if ($mime !== 'video/quicktime') {
+            $this->markTestSkipped("finfo local no detecta el video ({$mime}).");
+        }
+
+        $this->assertNull($this->service->check($file));
+    }
+
     public function test_rechaza_webm_con_contenido_falso(): void
     {
         $file = $this->realFile('grabacion.webm', "<?php echo 'x';".str_repeat('a', 64));

@@ -49,6 +49,19 @@ return [
         'reports' => ['Generar informes', 'Descarga en Excel las solicitudes que necesitas.'],
     ],
 
+    // Capturas para soporte.
+    'capture' => [
+        'help' => 'Muéstranos el problema: captura la pantalla, graba un video corto o usa la cámara del celular.',
+        'screenshot' => 'Capturar pantalla',
+        'record' => 'Grabar video (máx. 1 min)',
+        'camera' => 'Usar la cámara',
+        'recording' => 'Grabando',
+        'stop' => 'Detener',
+        'processing' => 'Adjuntando…',
+        'attached' => 'Capturas adjuntas',
+        'remove' => 'Quitar',
+    ],
+
     // Pasos de "Nueva solicitud".
     'steps' => [
         'who' => [

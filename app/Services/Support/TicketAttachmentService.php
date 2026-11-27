@@ -41,6 +41,8 @@ class TicketAttachmentService
         // Grabaciones de pantalla (MediaRecorder). Solo video: audio/webm no se acepta.
         'webm' => ['video/webm'],
         'mp4' => ['video/mp4'],
+        // Videos de la cámara del iPhone.
+        'mov' => ['video/quicktime'],
     ];
 
     /** Extensiones ejecutables o interpretables que se rechazan en cualquier segmento del nombre. */
