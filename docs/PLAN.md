@@ -317,6 +317,18 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 - Estadísticas DD y General como widgets Filament (gráficos nativos de Filament, **sin** livewire-charts).
 - Generar informes Excel con **las columnas DD de v1** (sin poligrafía/visita, proveedor ni columnas contables) y el **alcance por rol**; test de regresión que compara encabezados y filas con un fixture.
 
+**Decisiones tomadas en el P6:**
+- **Una sola página de Estadísticas** con filtros (servicio, estado, resultado, cliente, fechas). Reemplaza las dos de v1, que eran casi iguales: la de DD tenía el tipo escrito a mano. Incluye indicadores, gráficos nativos de Filament (mensual, concepto, estado, operador, tipo de persona y tipo de servicio) y el resumen por cliente.
+  - El resumen por cliente tiene **una columna por cada resultado del catálogo**.
+  - El "% favorable" cuenta los resultados con `settings.favorable` (inicialmente solo Favorable, como v1).
+- **Alcance:** las estadísticas y los informes usan el mismo alcance por permisos que el resto (`visibleTo`). En v1, un Operador solo veía sus propias solicitudes en Generar informes; en v2 ve lo que permite su alcance (`service.scope.all`), igual que en las bandejas.
+- **Excel** con maatwebsite/excel 4.0:
+  - 24 columnas para el cliente; para quien opera solicitudes, además la columna "Operador". En v1 la columna dependía de si el usuario era Admin de cliente.
+  - "Formatos" lista los documentos cargados. En v1 esa columna salía vacía por un error de lógica.
+  - "Informe" lleva a la solicitud en la plataforma, que pide sesión. En v1 eran enlaces base64 públicos (§1.3).
+  - Fechas en la zona horaria de visualización.
+- **Escritorio:** tarjetas por estado con el alcance del usuario. Los widgets ya no se descubren solos: cada página declara los suyos.
+
 ### P7 — Migración de datos (ETL) v1 → v2
 **Agente:** `database-architect` → `backend-architect`. **Depende de:** P2 (y se amplía al cerrar P3–P6 y P8). **Leer:** §3 y el inventario de P1.
 - Conexión `legacy` (solo lectura) a una **copia** de la base v1.
