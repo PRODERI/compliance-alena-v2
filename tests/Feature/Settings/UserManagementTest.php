@@ -4,6 +4,7 @@ use App\Actions\Users\SaveUser;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Resources\Users\UserResource;
 use App\Mail\Users\Welcome;
 use App\Models\Company;
 use App\Models\Role;
@@ -39,12 +40,19 @@ function userData(Role $role, array $overrides = []): array
 }
 
 describe('listado', function () {
-    it('Root ve usuarios de todas las empresas', function () {
+    it('Root ve solo al equipo interno: los usuarios de cada cliente están en Clientes', function () {
         $root = userWithRole('Root');
-        $others = User::factory()->count(2)->create();
+        $staff = User::factory()->for(Company::factory()->create(['is_internal' => true]))->create();
+        $client = User::factory()->for(Company::factory()->create(['is_internal' => false]))->create();
 
         actingAs($root);
-        livewire(ListUsers::class)->assertCanSeeTableRecords($others);
+        livewire(ListUsers::class)
+            ->assertCanSeeTableRecords([$staff])
+            ->assertCanNotSeeTableRecords([$client])
+            ->assertSee(__('ui.pages.users_staff'));
+
+        // Desde Clientes → Ver usuarios se sigue editando al usuario del cliente.
+        actingAs($root)->get(UserResource::getUrl('edit', ['record' => $client]))->assertOk();
     });
 
     it('el Admin de un cliente solo ve los usuarios de su empresa', function () {

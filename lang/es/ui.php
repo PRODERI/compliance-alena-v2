@@ -186,6 +186,7 @@ return [
         'statistics' => 'Cuántas consultas se hicieron y qué se encontró. Cambia el periodo con los filtros.',
         'reports' => 'Filtra las solicitudes que necesitas y descárgalas en Excel.',
         'users' => 'Crea cuentas, cambia roles y desactiva a quien ya no trabaja con ustedes. Al crear un usuario le llega un correo para que elija su contraseña.',
+        'users_staff' => 'El equipo interno: crea cuentas, cambia roles y desactiva a quien ya no trabaja aquí. Los usuarios de cada cliente están en Clientes → Ver usuarios.',
         'companies' => 'Empresas que piden consultas, con sus servicios contratados y tarifas.',
         'roles' => 'Qué puede ver y hacer cada tipo de usuario.',
         'counterparty_types' => 'Qué documentos se piden según la relación con la empresa: proveedor, cliente, empleado…',
