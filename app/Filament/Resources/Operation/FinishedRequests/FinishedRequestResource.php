@@ -41,6 +41,7 @@ class FinishedRequestResource extends OperatorInbox
             ->recordActions([
                 ActionGroup::make([
                     RequestActions::info(),
+                    RequestActions::tracking(),
                     RequestActions::reports(),
                     OperatorActions::updateReports(),
                     OperatorActions::reset(),

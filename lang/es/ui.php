@@ -221,6 +221,29 @@ return [
         'open' => 'Abrir',
     ],
 
+    // Seguimiento de una solicitud.
+    'tracking' => [
+        'action' => 'Seguimiento',
+        'heading' => 'Seguimiento de :code · :name',
+        'steps' => [
+            'received' => 'Recibida',
+            'analysis' => 'En análisis',
+            'intensified' => 'En análisis intensificado',
+            'done' => 'Lista',
+        ],
+        'now' => 'Aquí va',
+        'status_help' => [
+            '1' => 'Recibimos tu solicitud. En breve un analista la tomará.',
+            '2' => 'Un analista está revisando la información. Te avisaremos por correo cuando esté lista.',
+            '3' => 'La consulta terminó. Puedes ver el resultado y descargar los documentos en "Informes".',
+            'stopped' => 'Esta solicitud no siguió adelante. Abajo puedes ver el motivo, si se registró.',
+        ],
+        'history' => 'Lo que ha pasado',
+        'empty' => 'Todavía no hay movimientos registrados.',
+        'approx' => 'Aprox.',
+        'team' => 'Equipo de análisis',
+    ],
+
     // Explicación de cada bloque de los formularios.
     'forms' => [
         'company' => 'Cómo se identifica la empresa y cómo contactarla.',

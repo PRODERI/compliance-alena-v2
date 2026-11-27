@@ -38,6 +38,7 @@ class InProcessRequestResource extends OperatorInbox
                 OperatorActions::manage(),
                 ActionGroup::make([
                     RequestActions::info(),
+                    RequestActions::tracking(),
                     OperatorActions::cancel(),
                     OperatorActions::reset(),
                 ]),
