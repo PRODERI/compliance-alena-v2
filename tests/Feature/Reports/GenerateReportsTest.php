@@ -1,0 +1,97 @@
+<?php
+
+use App\Enums\ServiceRequestStatus;
+use App\Exports\ServiceRequestsReport;
+use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\GenerateReports;
+use App\Filament\Widgets\RequestCountsWidget;
+use App\Models\ServiceRequest;
+use Filament\Actions\Testing\TestAction;
+use Maatwebsite\Excel\Facades\Excel;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Livewire\livewire;
+
+beforeEach(fn () => seedConfiguration());
+
+/* Regresión del Excel de "Generar informes": columnas DD de v1, sin proveedor (D2) ni contabilidad (D3). */
+
+const CLIENT_HEADINGS = [
+    'Code', 'Fecha de solicitud', 'Empresa', 'Usuario', 'Tipo de servicio', 'Evaluado', 'Identificación', 'Contraparte',
+    'Cargo', 'Ciudad', 'Comentario del Cliente', 'Formatos', 'Informe', 'Concepto', '¿Es PEP?',
+    'Fecha de finalizado el servicio', 'Persona de contacto', 'Cargo de la persona de contacto',
+    'Correo de la persona de contacto', 'Estado', 'Fecha paso a DDI', 'Motivo paso a DDI', 'Comentario del Operador', 'Observación',
+];
+
+it('el cliente recibe las 24 columnas de v1 y el operador además la de Operador', function () {
+    $query = ServiceRequest::query();
+
+    expect((new ServiceRequestsReport($query, false))->headings())->toBe(CLIENT_HEADINGS);
+
+    $operatorHeadings = CLIENT_HEADINGS;
+    array_splice($operatorHeadings, 2, 0, ['Operador']);
+    expect((new ServiceRequestsReport($query, true))->headings())->toBe($operatorHeadings);
+});
+
+it('cada fila tiene los valores en el orden de los encabezados', function () {
+    $operator = userWithRole('Operador');
+    $request = ServiceRequest::factory()->for(userWithRole('Standard'))->status(ServiceRequestStatus::Done)->create([
+        'code' => 'OSR9', 'result' => 'Favorable', 'is_pep' => true, 'counterparty' => 'Otros', 'counterparty_detail' => 'Arrendador',
+        'operador_to_customer_comment' => '<p>Todo en orden</p>', 'user_operador_id' => $operator->id,
+        'created_at' => '2026-11-02 15:00:00', 'date_end_service' => '2026-11-03 20:30:00',
+    ]);
+    $request->documents()->create(['kind' => 'rut_file', 'disk' => 'local', 'path' => 'a.pdf']);
+    $request->documents()->create(['kind' => 'result_document', 'disk' => 'local', 'path' => 'r.pdf']);
+
+    $export = new ServiceRequestsReport(ServiceRequest::query(), true);
+    $row = array_combine($export->headings(), $export->map($request->load(['user.company', 'operator', 'documents'])));
+
+    expect($row)->toMatchArray([
+        'Code' => 'OSR9',
+        'Fecha de solicitud' => '2026-11-02 10:00:00',
+        'Operador' => $operator->fullName(),
+        'Contraparte' => 'Otros (Arrendador)',
+        'Formatos' => 'RUT',
+        'Concepto' => 'Favorable',
+        '¿Es PEP?' => 'Sí',
+        'Fecha de finalizado el servicio' => '2026-11-03 15:30:00',
+        'Estado' => 'Realizado',
+        'Comentario del Operador' => 'Todo en orden',
+    ])->and($row['Informe'])->toContain('OSR9');
+});
+
+it('descarga el Excel con los filtros de la tabla y el alcance del usuario', function () {
+    Excel::fake();
+    $client = userWithRole('Standard');
+    ServiceRequest::factory()->for($client)->create();
+    ServiceRequest::factory()->for($client)->status(ServiceRequestStatus::Done)->create(['result' => 'Favorable']);
+    ServiceRequest::factory()->create();
+
+    actingAs($client);
+    livewire(GenerateReports::class)
+        ->assertCountTableRecords(2)
+        ->filterTable('status', [ServiceRequestStatus::Done->value])
+        ->assertCountTableRecords(1)
+        ->callAction(TestAction::make('export')->table());
+
+    Excel::assertDownloaded('Informe_'.now()->timezone(config('compliance.display_timezone'))->format('d-m-Y-His').'.xlsx',
+        fn (ServiceRequestsReport $export) => $export->query()->count() === 1 && ! in_array('Operador', $export->headings(), true));
+});
+
+it('Generar informes exige su permiso', function () {
+    actingAs(userWithRole('Empleados'))->get('/generar-informes')->assertForbidden();
+    actingAs(userWithRole('Standard'))->get('/generar-informes')->assertOk();
+});
+
+it('el escritorio muestra las solicitudes por estado de quien las puede ver', function () {
+    $client = userWithRole('Standard');
+    ServiceRequest::factory()->for($client)->count(2)->create();
+    ServiceRequest::factory()->for($client)->status(ServiceRequestStatus::Rejected)->create();
+
+    actingAs($client)->get('/')->assertOk();
+    livewire(RequestCountsWidget::class)->assertSee('Pendientes')->assertSee('Rechazadas');
+    livewire(Dashboard::class)->assertOk();
+
+    actingAs(userWithRole('Empleados'));
+    expect(RequestCountsWidget::canView())->toBeFalse();
+});
