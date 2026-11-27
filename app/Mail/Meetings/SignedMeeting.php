@@ -38,7 +38,7 @@ class SignedMeeting extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(markdown: 'mail.meetings.signed', with: ['meeting' => $this->meeting, 'assistant' => $this->assistant]);
+        return new Content(markdown: 'mail.meetings.signed', with: ['meeting' => $this->meeting, 'assistant' => $this->assistant, 'brand' => MeetingPdf::brand($this->meeting)]);
     }
 
     /** @return list<Attachment> */

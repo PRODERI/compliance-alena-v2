@@ -34,6 +34,7 @@ class SignatureRequest extends Mailable
         return new Content(markdown: 'mail.meetings.signature-request', with: [
             'meeting' => $this->meeting,
             'assistant' => $this->assistant,
+            'brand' => MeetingPdf::brand($this->meeting),
             'approveUrl' => route('meetings.signature', ['token' => $tokens->make($this->meeting, $this->assistant, SignatureToken::APPROVE)]),
             'rejectUrl' => route('meetings.signature', ['token' => $tokens->make($this->meeting, $this->assistant, SignatureToken::REJECT)]),
             'days' => (int) config('compliance.meetings.signature_link_days'),
