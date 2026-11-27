@@ -7,11 +7,18 @@ use App\Filament\Resources\CatalogItems\CatalogItemResource;
 use App\Models\CatalogItem;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRecords;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\RenderHook;
+use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Schema;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 
-/** Una pestaña por catálogo: así se ve y se edita una sola lista a la vez. */
+/** Una pestaña por catálogo, en columna a la izquierda como en v1: se ve y se edita una sola lista a la vez. */
 class ManageCatalogItems extends ManageRecords
 {
     protected static string $resource = CatalogItemResource::class;
@@ -25,6 +32,23 @@ class ManageCatalogItems extends ManageRecords
                 ->badge($counts[$catalog->value] ?? 0)
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('catalog', $catalog->value)),
         ])->all();
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        $tabs = $this->getTabsContentComponent();
+        assert($tabs instanceof Tabs);
+
+        return $schema->components([
+            Grid::make(['default' => 1, 'lg' => 3, '2xl' => 4])->schema([
+                $tabs->vertical()->columnSpan(['lg' => 1]),
+                Group::make([
+                    RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_BEFORE),
+                    EmbeddedTable::make(),
+                    RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_AFTER),
+                ])->columnSpan(['lg' => 2, '2xl' => 3]),
+            ]),
+        ]);
     }
 
     public function activeCatalog(): Catalog

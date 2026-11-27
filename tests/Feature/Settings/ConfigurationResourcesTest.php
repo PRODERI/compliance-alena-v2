@@ -131,6 +131,7 @@ describe('catálogos', function () {
 
         livewire(ManageCatalogItems::class)
             ->assertSee(__('ui.catalogs.tabs.document_types'))
+            ->assertSeeHtml('fi-vertical')
             ->set('activeTab', 'results')
             ->assertSee(__('ui.catalogs.help.results'))
             ->assertCanSeeTableRecords([$result])

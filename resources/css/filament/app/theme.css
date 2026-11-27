@@ -339,3 +339,14 @@
     gap: 0.5rem;
     align-items: center;
 }
+
+/* Catálogos: las pestañas en columna muestran el nombre completo. */
+.fi-tabs.fi-vertical .fi-tabs-item {
+    justify-content: space-between;
+    white-space: normal;
+    text-align: left;
+}
+
+.fi-tabs.fi-vertical .fi-tabs-item .fi-badge {
+    flex-shrink: 0;
+}
