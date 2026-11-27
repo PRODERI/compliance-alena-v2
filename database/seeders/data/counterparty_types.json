@@ -35,7 +35,9 @@
         "identification_document_file": "required",
         "shareholding_composition_file": "required"
       }
-    }
+    },
+    "service_types": null,
+    "requires_detail": false
   },
   {
     "name": "Proveedor Financiero",
@@ -73,7 +75,9 @@
         "identification_document_file": "required",
         "shareholding_composition_file": "required"
       }
-    }
+    },
+    "service_types": null,
+    "requires_detail": false
   },
   {
     "name": "Empleado",
@@ -111,7 +115,9 @@
         "identification_document_file": "required",
         "shareholding_composition_file": "hidden"
       }
-    }
+    },
+    "service_types": null,
+    "requires_detail": false
   },
   {
     "name": "Accionista",
@@ -149,7 +155,9 @@
         "identification_document_file": "optional",
         "shareholding_composition_file": "optional"
       }
-    }
+    },
+    "service_types": null,
+    "requires_detail": false
   },
   {
     "name": "Contratista",
@@ -187,7 +195,9 @@
         "identification_document_file": "required",
         "shareholding_composition_file": "required"
       }
-    }
+    },
+    "service_types": null,
+    "requires_detail": false
   },
   {
     "name": "beneficiario",
@@ -225,7 +235,9 @@
         "identification_document_file": "optional",
         "shareholding_composition_file": "optional"
       }
-    }
+    },
+    "service_types": null,
+    "requires_detail": false
   },
   {
     "name": "Saneamiento",
@@ -263,7 +275,9 @@
         "identification_document_file": "hidden",
         "shareholding_composition_file": "hidden"
       }
-    }
+    },
+    "service_types": null,
+    "requires_detail": false
   },
   {
     "name": "prepago de obligacion",
@@ -301,7 +315,9 @@
         "identification_document_file": "hidden",
         "shareholding_composition_file": "hidden"
       }
-    }
+    },
+    "service_types": null,
+    "requires_detail": false
   },
   {
     "name": "Proveedor no Recurrente",
@@ -339,7 +355,9 @@
         "identification_document_file": "required",
         "shareholding_composition_file": "hidden"
       }
-    }
+    },
+    "service_types": null,
+    "requires_detail": false
   },
   {
     "name": "Aliado Comercial",
@@ -377,7 +395,9 @@
         "identification_document_file": "required",
         "shareholding_composition_file": "required"
       }
-    }
+    },
+    "service_types": null,
+    "requires_detail": false
   },
   {
     "name": "Asesor Externo",
@@ -415,7 +435,9 @@
         "identification_document_file": "required",
         "shareholding_composition_file": "required"
       }
-    }
+    },
+    "service_types": null,
+    "requires_detail": false
   },
   {
     "name": "Otros",
@@ -453,7 +475,9 @@
         "identification_document_file": "optional",
         "shareholding_composition_file": "optional"
       }
-    }
+    },
+    "service_types": null,
+    "requires_detail": true
   },
   {
     "name": "Cliente",
@@ -491,7 +515,11 @@
         "identification_document_file": "required",
         "shareholding_composition_file": "required"
       }
-    }
+    },
+    "service_types": [
+      "Debida Diligencia"
+    ],
+    "requires_detail": false
   },
   {
     "name": "Cliente DDI",
@@ -529,7 +557,11 @@
         "identification_document_file": "required",
         "shareholding_composition_file": "hidden"
       }
-    }
+    },
+    "service_types": [
+      "Debida Diligencia Intensificada"
+    ],
+    "requires_detail": false
   },
   {
     "name": "Fidelizados",
@@ -567,7 +599,9 @@
         "identification_document_file": "required",
         "shareholding_composition_file": "required"
       }
-    }
+    },
+    "service_types": null,
+    "requires_detail": false
   },
   {
     "name": "Propietario de Vehiculos Vinculados",
@@ -605,6 +639,8 @@
         "identification_document_file": "required",
         "shareholding_composition_file": "required"
       }
-    }
+    },
+    "service_types": null,
+    "requires_detail": false
   }
 ]

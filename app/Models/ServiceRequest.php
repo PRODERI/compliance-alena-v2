@@ -16,12 +16,22 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
+/**
+ * @property ServiceRequestStatus $status
+ * @property AiResponseStatus|null $ai_response_status
+ * @property array<string, mixed>|null $ai_response
+ * @property bool|null $is_pep
+ * @property Carbon|null $intensified_at
+ * @property Carbon|null $ddi_docs_uploaded_at
+ * @property Carbon|null $date_end_service
+ */
 #[Fillable([
     'user_id', 'user_operador_id', 'code', 'type_service', 'name_of_the_evaluated', 'identification_number',
-    'type_document', 'person_type', 'counterparty', 'workstation', 'phone_1', 'phone_2', 'address', 'city',
+    'type_document', 'person_type', 'counterparty', 'counterparty_detail', 'workstation', 'phone_1', 'phone_2', 'address', 'city',
     'customer_comment', 'operador_comment', 'operador_to_customer_comment', 'observacion',
     'ai_response', 'ai_response_status', 'result', 'is_pep', 'status',
     'intensified_at', 'intensified_reason', 'ddi_requested_docs', 'ddi_docs_uploaded_at', 'date_end_service',
@@ -94,6 +104,25 @@ class ServiceRequest extends Model
     #[Scope]
     protected function visibleTo(Builder $query, User $user): void
     {
+        self::constrainToVisible($query, $user);
+    }
+
+    /**
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    public static function constrainToVisible(Builder $query, User $user): Builder
+    {
+        self::applyVisibility($query, $user);
+
+        return $query;
+    }
+
+    /** @param  Builder<covariant Model>  $query */
+    private static function applyVisibility(Builder $query, User $user): void
+    {
         if ($user->hasAnyPermission([Permission::Root->value, Permission::ScopeAllRequests->value])) {
             return;
         }
@@ -109,6 +138,12 @@ class ServiceRequest extends Model
 
         if ($user->checkPermissionTo(Permission::ScopeCompanyRequests->value)) {
             $query->whereHas('user', fn (Builder $users) => $users->where('company_id', $user->company_id));
+
+            // Como en v1: si tiene contrapartes asignadas, solo ve las solicitudes de esas contrapartes.
+            $counterparties = $user->counterparties()->pluck('counterparty')->all();
+            if ($counterparties !== []) {
+                $query->whereIn('counterparty', $counterparties);
+            }
 
             return;
         }

@@ -36,7 +36,7 @@ Laravel **11.46** · PHP local 8.3 · Livewire 3 · Filament 3 (solo `forms`/`ta
 
 | Módulo | Estado en v2 |
 |---|---|
-| Solicitudes DD/DDI (crear, editar, carga masiva, lista cliente, modales info/informes/IA) | **Se reconstruye** |
+| Solicitudes DD/DDI (crear, editar, lista cliente, modales info/informes/IA; la "carga masiva" de v1 es un prototipo sin uso y no se migra) | **Se reconstruye** |
 | Operador (sin asignar → asignadas → finalizadas, gestión, DDI, concepto) | **Se reconstruye** |
 | Concepto PDF (dompdf, firma del operador) y concepto cargado manual por el Oficial | **Se reconstruye** |
 | Webhook saliente a Alena Diligence + endpoint entrante de respuesta IA | **Se reconstruye, mismo contrato** |
@@ -97,7 +97,6 @@ Recursos y páginas (grupo de navegación → elemento):
 | Grupo | Elemento | Roles |
 |---|---|---|
 | Debida Diligencia | Mis solicitudes (crear, editar mientras esté Pendiente, cargar docs DDI, ver informes) | Admin, Standard, Oficial |
-| Debida Diligencia | Carga masiva | Admin, Standard, Oficial |
 | Operación | Sin asignar · En proceso (incl. Intensificadas) · Finalizadas | Operador, Root |
 | Reportes | Estadísticas DD · Estadísticas generales · Generar informes (Excel) | según permiso |
 | Actas | Actas de reunión | Empleados, acoficum, quien tenga permiso |
@@ -260,8 +259,31 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 - Al crear: código único, correo `Created`, **webhook** a Alena Diligence con el **mismo payload** de v1 (contrato fijado con un test de snapshot).
 - Lista "Mis solicitudes" con contadores por estado, filtros (PEP, DDI), modal de información, **informes** (uno o varios), **subir documentos DDI** cuando el operador los pidió, y descarga del concepto.
 - Edición solo en `Pendiente`.
-- Carga masiva desde Excel (misma plantilla que v1; agregar plantilla descargable).
+- ~~Carga masiva desde Excel~~ **No se construye**: en v1 no existe en uso (el importador está vacío, el componente termina en `dd()`, sube "informes de poligrafista" y ninguna ruta lo usa). Si el negocio la quiere, es una función nueva que se decide aparte.
 - `DocumentStorage`: solo `local` y `s3`; URLs firmadas temporales.
+
+**Decisiones tomadas en el P4:**
+- **Reglas de v1 escritas a mano, ahora configurables:**
+  - "Cliente solo en DD / Cliente DDI solo en DDI" → `counterparty_types.service_types`.
+  - "Vixor solo en DDI, opcional para todas" → `settings.service_types` y `settings.requirement` del documento en el catálogo `document_kinds`.
+  - "El Oficial ve todos los servicios" → si la empresa no tiene servicios contratados registrados, se ofrecen todos los activos.
+  - "Aviso de nueva solicitud a todos los Operadores" → permiso `service.notify.new`, inicialmente en Operador.
+- **Corrige v1:**
+  - La contraparte se guarda tal cual el catálogo. v1 hacía `Str::title` y guardaba "Cliente Ddi".
+  - El texto de "Otros" se guarda en `counterparty_detail`. En v1 se perdía por comparar con "otros" en minúscula. Que un tipo pida detalle se configura con `counterparty_types.requires_detail`.
+  - Las descargas van por enlace firmado y con sesión (`/documentos/{id}`), y registran la lectura del informe cuando lo abre el cliente.
+- Corregir se permite en Pendiente **y en Rechazada**, como en v1. Una Rechazada vuelve a Pendiente, sin correo ni webhook.
+- El Oficial recibe `service.requests` en la matriz inicial. En v1 creaba solicitudes por su rol.
+- El alcance de empresa (Admin) se limita a las contrapartes asignadas al usuario si tiene, como en v1.
+- Valores configurables en `config/compliance.php` (con override en `.env`):
+  - prefijo del código (`OSR`);
+  - ruta de carpetas (`CONSULTORES/{company}/{year}/{month}/{identification}/Formatos`);
+  - disco y discos de respaldo;
+  - tipos y tamaño de archivo;
+  - vigencia de 12/9 meses;
+  - minutos de los enlaces;
+  - zona horaria de visualización.
+- `formats` y `members` del webhook se reconstruyen con la forma y el orden de v1 (`LegacyShape`, que también usará el P12).
 
 ### P5 — Operación, DDI, concepto e IA
 **Agente:** `fullstack-developer` (+ `backend-architect` para el endpoint IA). **Depende de:** P4. **Leer de v1:** `Livewire/Module/Operador/*`, `Livewire/Module/ServiceRequest/AddCommentServiceRequestLivewire.php`, `Services/ConceptPdfService.php`, vistas del concepto PDF, `Http/Controllers/api/ServiceRequestController.php::aiResponse`, `Models/ServiceRequestModel.php` (`approveAiResponse`…), `Mail/Operador/{NotificationStatusProcessMail,NotificationResultMail,NotificationRejected}.php`.

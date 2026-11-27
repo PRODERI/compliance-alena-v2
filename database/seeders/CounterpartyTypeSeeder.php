@@ -13,7 +13,7 @@ class CounterpartyTypeSeeder extends Seeder
 {
     public function run(): void
     {
-        /** @var list<array{name: string, label: string, is_active: bool, sort_order: int, document_config: array<string, array<string, string>>}> $types */
+        /** @var list<array{name: string, label: string, is_active: bool, sort_order: int, document_config: array<string, array<string, string>>, service_types: list<string>|null, requires_detail: bool}> $types */
         $types = json_decode((string) file_get_contents(database_path('seeders/data/counterparty_types.json')), true, flags: JSON_THROW_ON_ERROR);
 
         foreach ($types as $type) {

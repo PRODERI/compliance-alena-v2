@@ -1,0 +1,119 @@
+<?php
+
+use App\Enums\ServiceRequestStatus;
+use App\Filament\Resources\ServiceRequests\Pages\CreateServiceRequest;
+use App\Filament\Resources\ServiceRequests\Pages\ListServiceRequests;
+use App\Models\ServiceRequest;
+use App\Services\DocumentStorage;
+use Filament\Actions\Testing\TestAction;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
+use function Pest\Livewire\livewire;
+
+beforeEach(function () {
+    seedConfiguration();
+    Mail::fake();
+    Queue::fake();
+    config(['compliance.documents.disk' => 'documents_test', 'filesystems.disks.documents_test' => ['driver' => 'local', 'root' => storage_path('framework/testing/documents')]]);
+    Storage::fake('documents_test');
+});
+
+it('crea una solicitud desde el formulario, con los archivos en la carpeta de v1', function () {
+    $client = userWithRole('Standard');
+    actingAs($client);
+
+    livewire(CreateServiceRequest::class)
+        ->fillForm([
+            'type_service' => 'Debida Diligencia',
+            'type_document' => 'Cedula de Ciudadania',
+            'identification_number' => '1032456789',
+            'name_of_the_evaluated' => 'Pedro Pérez',
+            'person_type' => 'Natural',
+            'counterparty' => 'Proveedor',
+            'city' => 'Cali',
+            'documents.identification_document_file' => UploadedFile::fake()->create('cedula.pdf', 10, 'application/pdf'),
+            'documents.rut_file' => UploadedFile::fake()->create('rut.pdf', 10, 'application/pdf'),
+            'documents.knowledge_format_file' => UploadedFile::fake()->create('formato.pdf', 10, 'application/pdf'),
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $request = ServiceRequest::sole();
+    $rut = $request->documents()->where('kind', 'rut_file')->sole();
+
+    expect($rut->path)->toStartWith('CONSULTORES/'.$client->company->name.'/'.now()->format('Y/m').'/1032456789/Formatos/rut_file-');
+    Storage::disk('documents_test')->assertExists($rut->path);
+});
+
+it('el formulario pide los documentos obligatorios', function () {
+    actingAs(userWithRole('Standard'));
+
+    livewire(CreateServiceRequest::class)
+        ->fillForm([
+            'type_service' => 'Debida Diligencia', 'type_document' => 'Cedula de Ciudadania', 'identification_number' => '1032456789',
+            'name_of_the_evaluated' => 'X', 'person_type' => 'Natural', 'counterparty' => 'Proveedor', 'city' => 'Cali',
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['documents.rut_file' => 'required']);
+});
+
+it('cada quien ve sus solicitudes y los contadores por estado', function () {
+    $client = userWithRole('Standard');
+    $mine = ServiceRequest::factory()->for($client)->count(2)->create();
+    ServiceRequest::factory()->for($client)->status(ServiceRequestStatus::Done)->create();
+    $other = ServiceRequest::factory()->create();
+
+    actingAs($client);
+    livewire(ListServiceRequests::class)
+        ->assertCanSeeTableRecords($mine)
+        ->assertCanNotSeeTableRecords([$other])
+        ->set('activeTab', 'pending')
+        ->assertCountTableRecords(2);
+});
+
+it('cancela una solicitud pendiente desde la lista', function () {
+    $client = userWithRole('Standard');
+    $request = ServiceRequest::factory()->for($client)->create();
+
+    actingAs($client);
+    livewire(ListServiceRequests::class)->callAction(TestAction::make('cancel')->table($request));
+
+    expect($request->fresh()?->status)->toBe(ServiceRequestStatus::CancelledByClient);
+});
+
+it('quien no crea solicitudes no ve Mis solicitudes', function () {
+    actingAs(userWithRole('Empleados'))->get('/service-requests')->assertForbidden();
+});
+
+describe('descarga de documentos', function () {
+    it('descarga con enlace firmado y registra la lectura del informe por el cliente', function () {
+        $client = userWithRole('Standard');
+        $request = ServiceRequest::factory()->for($client)->create();
+        Storage::disk('documents_test')->put('informes/r.pdf', 'pdf');
+        $document = $request->documents()->create(['kind' => 'result_document', 'disk' => 'documents_test', 'path' => 'informes/r.pdf']);
+
+        actingAs($client)->get(app(DocumentStorage::class)->signedUrl($document))->assertOk()->assertDownload('r.pdf');
+
+        expect($request->reads()->count())->toBe(1);
+    });
+
+    it('sin firma o de otra persona no se descarga', function () {
+        $request = ServiceRequest::factory()->create();
+        Storage::disk('documents_test')->put('x.pdf', 'pdf');
+        $document = $request->documents()->create(['kind' => 'rut_file', 'disk' => 'documents_test', 'path' => 'x.pdf']);
+
+        actingAs($request->user)->get("/documentos/{$document->id}")->assertForbidden();
+        actingAs(userWithRole('Standard'))->get(app(DocumentStorage::class)->signedUrl($document))->assertForbidden();
+    });
+
+    it('un invitado va al inicio de sesión', function () {
+        $document = ServiceRequest::factory()->create()->documents()->create(['kind' => 'rut_file', 'disk' => 'documents_test', 'path' => 'x.pdf']);
+
+        get(app(DocumentStorage::class)->signedUrl($document))->assertRedirect('/login');
+    });
+});

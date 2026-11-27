@@ -1,10 +1,53 @@
 <?php
 
 return [
+    // Zona horaria para mostrar fechas (se guardan en UTC, como en producción).
+    'display_timezone' => env('COMPLIANCE_DISPLAY_TIMEZONE', 'America/Bogota'),
+
     /*
      * Formato aceptado para el celular de los usuarios (v1: 10 dígitos con indicativo opcional).
      */
     'mobile_pattern' => env('COMPLIANCE_MOBILE_PATTERN', '/^(\+\d{1,3}[- ]?)?\d{10}$/'),
+
+    /*
+     * Solicitudes de debida diligencia.
+     */
+    'requests' => [
+        // Prefijo del código único de cada solicitud (v1: uniqid('OSR')).
+        'code_prefix' => env('COMPLIANCE_REQUEST_CODE_PREFIX', 'OSR'),
+        // Vigencia de una debida diligencia: "Próximo a vencer" desde warning_months y "Vencido" desde months.
+        'validity_months' => (int) env('COMPLIANCE_VALIDITY_MONTHS', 12),
+        'validity_warning_months' => (int) env('COMPLIANCE_VALIDITY_WARNING_MONTHS', 9),
+    ],
+
+    /*
+     * Documentos de las solicitudes. Mismo bucket y misma estructura de carpetas que v1.
+     * Variables de la ruta: {company}, {year}, {month}, {identification}.
+     */
+    'documents' => [
+        'disk' => env('COMPLIANCE_DOCUMENTS_DISK', env('FILESYSTEM_DISK', 'local')),
+        // Discos donde buscar un archivo que no esté en el suyo (v1 buscaba en local y en s3).
+        'fallback_disks' => array_filter(explode(',', (string) env('COMPLIANCE_DOCUMENTS_FALLBACK_DISKS', 'local,s3'))),
+        'path' => env('COMPLIANCE_DOCUMENTS_PATH', 'CONSULTORES/{company}/{year}/{month}/{identification}/Formatos'),
+        'max_size_kb' => (int) env('COMPLIANCE_DOCUMENTS_MAX_KB', 20000),
+        'accepted_types' => [
+            'application/pdf',
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/vnd.ms-excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/vnd.ms-powerpoint',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            'image/jpeg',
+            'image/png',
+            'application/zip',
+            'application/x-zip-compressed',
+            'application/x-rar-compressed',
+            'application/vnd.rar',
+        ],
+        // Minutos de validez de los enlaces firmados de descarga.
+        'link_minutes' => (int) env('COMPLIANCE_DOCUMENTS_LINK_MINUTES', 30),
+    ],
 
     /*
      * Disco y carpeta donde se guarda la imagen de firma del perfil (usada en el concepto PDF).

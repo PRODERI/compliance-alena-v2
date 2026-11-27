@@ -210,7 +210,13 @@
     {
       "value": "vixor_file",
       "label": "Consulta Vixor",
-      "sort_order": 12
+      "sort_order": 12,
+      "settings": {
+        "service_types": [
+          "Debida Diligencia Intensificada"
+        ],
+        "requirement": "optional"
+      }
     },
     {
       "value": "other_file",
