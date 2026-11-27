@@ -48,12 +48,16 @@ class DocumentStorage
     public function download(ServiceRequestDocument $document): Response
     {
         if ($document->disk === self::URL_DISK) {
+            abort_unless(in_array(parse_url($document->path, PHP_URL_SCHEME), ['http', 'https'], true), 404);
+
             return new RedirectResponse($document->path);
         }
 
         $disk = $this->locate($document) ?? abort(404, 'No se encontró el archivo solicitado.');
 
-        return Storage::disk($disk)->download($document->path, $document->original_name ?: basename($document->path));
+        return Storage::disk($disk)->download($document->path, $document->original_name ?: basename($document->path), [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function contents(ServiceRequestDocument $document): ?string

@@ -5,5 +5,5 @@ use Illuminate\Support\Facades\Route;
 
 // Respuesta del agente IA de Alena Diligence. Misma ruta que v1 (está configurada en el sistema externo).
 Route::post('/operaciones/service-request/ai-response/{code}', AiResponseController::class)
-    ->middleware('throttle:60,1')
+    ->middleware('throttle:ai-webhook')
     ->name('api.ai-response');

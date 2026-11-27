@@ -98,7 +98,7 @@ class ServiceRequestForm
                     (string) self::owner($record)->company?->name,
                     (string) $get('identification_number'),
                 ))
-                ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => $document->value.'-'.uniqid('DOC').'.'.$file->getClientOriginalExtension())
+                ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => $document->value.'-'.uniqid('DOC').'.'.($file->guessExtension() ?: 'bin'))
                 ->acceptedFileTypes(config('compliance.documents.accepted_types'))
                 ->maxSize((int) config('compliance.documents.max_size_kb'))
                 ->visible(fn (Get $get) => $requirement($get) !== DocumentRequirement::Hidden)

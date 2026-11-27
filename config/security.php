@@ -1,0 +1,33 @@
+<?php
+
+/*
+ * Endurecimiento (P9). Todo se puede ajustar por entorno sin tocar el código.
+ */
+return [
+    // Redirige a HTTPS y genera las URL con https (en producción, detrás del proxy o del certificado del servidor).
+    'force_https' => (bool) env('SECURITY_FORCE_HTTPS', env('APP_ENV') === 'production'),
+
+    // Cabeceras que se agregan a todas las respuestas.
+    'headers' => [
+        'X-Content-Type-Options' => 'nosniff',
+        'X-Frame-Options' => 'SAMEORIGIN',
+        'Referrer-Policy' => 'strict-origin-when-cross-origin',
+        'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=()',
+        // Filament y Livewire usan scripts y estilos en línea: la política se limita a lo que no los rompe.
+        'Content-Security-Policy' => env('SECURITY_CSP', "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"),
+    ],
+
+    // HSTS: solo en peticiones HTTPS. 0 lo desactiva.
+    'hsts_max_age' => (int) env('SECURITY_HSTS_MAX_AGE', 31536000),
+
+    // Intentos por minuto de las rutas públicas o sensibles.
+    'rate_limits' => [
+        'meeting_signature_view' => (int) env('RATE_LIMIT_MEETING_SIGNATURE_VIEW', 30),
+        'meeting_signature_submit' => (int) env('RATE_LIMIT_MEETING_SIGNATURE_SUBMIT', 10),
+        'ai_webhook' => (int) env('RATE_LIMIT_AI_WEBHOOK', 60),
+        'downloads' => (int) env('RATE_LIMIT_DOWNLOADS', 120),
+    ],
+
+    // Contraseñas (restablecer y perfil).
+    'password_min_length' => (int) env('PASSWORD_MIN_LENGTH', 10),
+];

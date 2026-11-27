@@ -32,7 +32,7 @@ class EditProfile extends BaseEditProfile
                     ->validationMessages(['regex' => 'Escriba un celular de 10 dígitos, con indicativo opcional.']),
                 FileUpload::make('signature_path')->label('Firma')
                     ->helperText('Imagen de su firma para el concepto en PDF. PNG o JPG, máximo 2 MB.')
-                    ->image()->maxSize(2048)
+                    ->image()->acceptedFileTypes(['image/png', 'image/jpeg'])->maxSize(2048)
                     ->disk(config('compliance.signatures.disk'))
                     ->directory(config('compliance.signatures.directory'))
                     ->visible(fn () => $this->user()->checkPermissionTo(Permission::OperatorService->value)),
