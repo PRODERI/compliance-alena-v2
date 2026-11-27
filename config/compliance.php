@@ -59,6 +59,22 @@ return [
     ],
 
     /*
+     * Actas de reunión.
+     */
+    'meetings' => [
+        // Prefijo del código del acta (v1: uniqid('AR')).
+        'code_prefix' => env('COMPLIANCE_MEETING_CODE_PREFIX', 'AR'),
+        // Días de validez del enlace de firma enviado por correo (v1: 30).
+        'signature_link_days' => (int) env('COMPLIANCE_MEETING_SIGNATURE_DAYS', 30),
+        'evidences' => [
+            'disk' => env('COMPLIANCE_MEETING_EVIDENCES_DISK', 's3'),
+            'directory' => 'metting-documents/{code}/evidences',
+            'max_files' => (int) env('COMPLIANCE_MEETING_EVIDENCES_MAX', 10),
+            'max_size_kb' => (int) env('COMPLIANCE_MEETING_EVIDENCES_MAX_KB', 5120),
+        ],
+    ],
+
+    /*
      * Disco y carpeta donde se guarda la imagen de firma del perfil (usada en el concepto PDF).
      */
     'signatures' => [

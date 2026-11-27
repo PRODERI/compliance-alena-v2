@@ -9,6 +9,7 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Services\ConceptPdf;
 use App\Services\DocumentStorage;
+use App\Support\UserAgent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -34,8 +35,8 @@ class ConceptController
         if (! $user->checkPermissionTo(Permission::OperatorService->value)) {
             $serviceRequest->reads()->create([
                 'ip_address' => (string) $http->ip(),
-                'browser' => substr((string) $http->userAgent(), 0, 255),
-                'device' => preg_match('/mobile|android|iphone|ipad/i', (string) $http->userAgent()) ? 'Celular' : 'Computador',
+                'browser' => UserAgent::browser($http->userAgent()),
+                'device' => UserAgent::device($http->userAgent()),
             ]);
         }
 

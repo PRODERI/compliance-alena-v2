@@ -356,6 +356,20 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 - Remitente por marca (`acoficum` vs Proderi) desde `config/mail-branding.php`.
 - **Policy** (corrige §1.3): dueño, `can_view_all_actas` o permiso `actas.manage`.
 **Tests:** un usuario sin permiso no ve/edita/borra actas ajenas; token v1 válido firma; token vencido o manipulado → 403.
+**Decisiones tomadas en el P8:**
+- **Firma pública en dos pasos:**
+  - La ruta y el token son los de v1 (`/metting-documents/signature/process/{token}`, `base64(encrypt(...)|approve|reject)`), así que los enlaces ya enviados siguen sirviendo.
+  - Abrir el enlace muestra una confirmación; la firma se registra al confirmar (POST). En v1 el GET firmaba, y los antivirus de correo que abren enlaces podían firmar por la persona (v1 intentaba frenarlo detectando bots).
+  - El comentario opcional va en el mismo paso, con mínimo 20 caracteres como v1.
+  - Hay límite de intentos.
+- **Marca** (Proderi / Acoficum): sale de `config/mail-branding.php`, según el permiso `acoficum` de **quien creó el acta**. En v1 dependía del rol de quien enviaba y los remitentes estaban escritos en el código.
+- **Configurable** en `config/compliance.php`: prefijo `AR`, días de validez del enlace (30), y disco, cantidad y tamaño de las evidencias.
+- **Igual que v1:**
+  - editar un acta reinicia las firmas;
+  - "reenviar a pendientes" incluye a quienes rechazaron;
+  - el acta queda completa cuando todos respondieron (aprobar o rechazar).
+- Un único PDF (`pdf.meeting`) con y sin firmas. Los logos se redujeron a 120 px de alto: los originales (~2.900 px) agotaban la memoria de dompdf.
+- Borrar un acta es borrado lógico.
 
 ### P9 — Endurecimiento y QA
 **Agentes:** `security-auditor` + skill `laravel-security-owasp`; `code-reviewer`; `ui-ux-designer` para una pasada de usabilidad.

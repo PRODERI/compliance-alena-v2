@@ -11,10 +11,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * Acta de reunión (metting_documents en v1).
  *
+ * @property MeetingSignatureStatus $signature_status
+ * @property Carbon|null $date
  * @property-read MeetingSignature|null $signature Firma, cuando se carga por la relación de asistentes o actas.
  */
 #[Fillable([
