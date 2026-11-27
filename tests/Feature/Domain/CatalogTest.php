@@ -64,6 +64,15 @@ it('los cambios desde la aplicación se ven de inmediato y el seeder no los pisa
         ->and(CatalogItem::values(Catalog::Results))->not->toContain('Para revisión');
 });
 
+it('funciona con la caché en base de datos, como en producción', function () {
+    config(['cache.default' => 'database']);
+
+    CatalogItem::options(Catalog::Results);
+
+    expect(CatalogItem::labelFor(Catalog::Results, 'Favorable'))->toBe('Favorable')
+        ->and(CatalogItem::item(Catalog::DocumentTypes, 'NIT')?->setting('min_length'))->toBe(9);
+});
+
 it('un valor que ya no está en el catálogo se muestra tal cual', function () {
     expect(CatalogItem::labelFor(Catalog::Results, 'Valor histórico'))->toBe('Valor histórico')
         ->and(CatalogItem::colorFor(Catalog::Results, 'Valor histórico'))->toBe('gray');

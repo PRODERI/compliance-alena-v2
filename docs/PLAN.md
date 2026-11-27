@@ -246,6 +246,13 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 - Recursos: Usuarios (Root), Clientes + usuarios del cliente + contrapartes permitidas (Operador/Root; **sin** los campos de servicios y tarifas por tipo de prueba de v1), "Mis clientes" del Oficial (solo asignados), Tipos de contraparte con editor de `document_config` (oculto/opcional/obligatorio por cada tipo de persona y cada documento del catálogo `document_kinds`), **Roles y permisos** (crear y renombrar roles, asignar permisos, incluidos los de alcance de datos) y **Catálogos** (un recurso para editar los ítems de cada catálogo de `App\Enums\Catalog`: etiqueta, color, orden, activo, por defecto y reglas; el `value` no se edita si ya está en uso).
 - Correo de bienvenida al crear usuario.
 **Tests:** cada rol solo ve y crea lo que le corresponde; un Oficial no accede a clientes no asignados.
+**Decisiones tomadas en el P3:**
+- **Quién gestiona qué usuarios** sale de los permisos: `root.user.*` todas las empresas; `scope.assigned_companies` (Oficial) sus empresas asignadas; `operador.client.*` las empresas cliente; `users.*` la propia. **Qué roles asigna**: quien tiene `root`, cualquiera; `root.user.*`, cualquiera sin `root`; los demás, solo los roles marcados **"de cliente"** (`roles.is_client_role`, editable; inicialmente Admin y Standard). Las contrapartes y las empresas asignadas solo se guardan si el rol elegido tiene `service.requests` o `scope.assigned_companies`.
+- **Corrige v1:** el Admin de un cliente tenía `root.user.index` y podía abrir la lista de todos los usuarios de la plataforma; la matriz inicial de v2 se lo quita. El Oficial recibe `users.index/create/edit` (en v1 los creaba por el permiso `Oficial de Cumplimiento`), limitados a sus empresas asignadas.
+- **Correo de bienvenida con enlace para crear la contraseña** (v1 enviaba la contraseña en texto plano). Vigencia configurable con `AUTH_PASSWORD_RESET_EXPIRE_MINUTES` (por defecto 24 h); si vence, el usuario usa "¿Olvidó su contraseña?".
+- `companies.is_internal` marca la empresa propia (no aparece en Clientes). Los usuarios no se borran: se desactivan. Clientes, tipos de contraparte e ítems de catálogo tampoco se borran.
+- Formato del celular y disco/carpeta de las firmas en `config/compliance.php` (con override en `.env`).
+- Fuera del alcance de una persona, Filament responde 404 (no revela que el registro existe).
 
 ### P4 — Solicitudes DD/DDI: lado cliente
 **Agente:** `fullstack-developer`. **Depende de:** P3. **Leer de v1:** `Livewire/Module/ServiceRequest/{Create,Edit,ImportMassive,ListServiceRequest}Livewire.php`, `Imports/ServiceRequest/ServiceRequestMassiveImport.php`, `Services/{StorageService,RequestFileMeta,ServiceRequests}.php`, `Jobs/SendServiceRequestWebhook.php`, `Mail/Operador/{NotificationNewMail,NotificationDdiDocumentsMail}.php`, vistas `livewire/module/modal/{info,resultdocuments,ai-response}.blade.php`.
@@ -278,6 +285,7 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 - Conexión `legacy` (solo lectura) a una **copia** de la base v1.
 - Comando `php artisan legacy:import {--only=} {--dry-run} {--chunk=500}` **idempotente** (`upsert` por ID), por etapas y en orden de dependencias: empresas → usuarios/perfiles → roles → asignaciones → catálogos → solicitudes → documentos/miembros → lecturas → actas → firmas → evidencias → soporte (categorías → ajustes → respuestas rápidas → tickets → mensajes → adjuntos → eventos → registro de atención) → actividad.
 - Usuarios cuyo único rol era `Contador` o `Administrativo`: se importan **inactivos y sin rol**, y se listan en el reporte.
+- Marca `companies.is_internal` en la empresa de los usuarios Root (PRODERI) y la reporta para que una persona la confirme.
 - Normaliza `formats`/`result_document`/`concept_document` a `service_request_documents` **sin mover archivos** (mismo bucket, mismas rutas).
 - Excluye tipos de servicio que no son DD (los cuenta y los reporta).
 - `legacy:verify`: conteos por tabla y por estado v1 vs v2, sumas de control, muestra aleatoria de 50 solicitudes y 20 actas comparadas campo a campo, archivos referenciados existentes en el disco. Sale con código ≠ 0 si algo no cuadra.

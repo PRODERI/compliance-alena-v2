@@ -1,9 +1,9 @@
 <?php
 
 use App\Enums\Permission;
+use App\Models\Role;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Spatie\Permission\Models\Permission as PermissionModel;
-use Spatie\Permission\Models\Role;
 
 use function Pest\Laravel\seed;
 
@@ -24,8 +24,8 @@ it('replica la matriz rol → permiso de producción', function (string $role, a
     'Standard' => ['Standard', ['service.report', 'service.requests', 'service.statistics']],
     'Operador' => ['Operador', ['operador.service', 'service.scope.all']],
     'Empleados' => ['Empleados', ['empleados.actas.create', 'empleados.actas.delete', 'empleados.actas.edit', 'empleados.actas.index']],
-    'Admin' => ['Admin', ['admin', 'root.user.index', 'service.report', 'service.requests', 'service.scope.company', 'service.statistics', 'users.create', 'users.destroy', 'users.edit', 'users.index']],
-    'Oficial' => ['Oficial de Cumplimiento', ['Oficial de Cumplimiento', 'empleados.actas.create', 'empleados.actas.delete', 'empleados.actas.edit', 'empleados.actas.index', 'operador.client.index', 'operador.service', 'scope.assigned_companies', 'service.report', 'service.statistics']],
+    'Admin' => ['Admin', ['admin', 'service.report', 'service.requests', 'service.scope.company', 'service.statistics', 'users.create', 'users.destroy', 'users.edit', 'users.index']],
+    'Oficial' => ['Oficial de Cumplimiento', ['Oficial de Cumplimiento', 'empleados.actas.create', 'empleados.actas.delete', 'empleados.actas.edit', 'empleados.actas.index', 'operador.client.index', 'operador.service', 'scope.assigned_companies', 'service.report', 'service.statistics', 'users.create', 'users.edit', 'users.index']],
 ]);
 
 it('no pisa los permisos editados desde la aplicación', function () {

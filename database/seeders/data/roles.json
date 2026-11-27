@@ -31,14 +31,14 @@
       "root.counterparty_types.index",
       "root.counterparty_types.create",
       "root.counterparty_types.edit"
-    ]
+    ],
+    "is_client_role": false
   },
   {
     "name": "Admin",
     "title": "Administrador de cliente",
     "permissions": [
       "admin",
-      "root.user.index",
       "service.requests",
       "service.report",
       "service.statistics",
@@ -47,7 +47,8 @@
       "users.create",
       "users.edit",
       "users.destroy"
-    ]
+    ],
+    "is_client_role": true
   },
   {
     "name": "Standard",
@@ -56,7 +57,8 @@
       "service.requests",
       "service.report",
       "service.statistics"
-    ]
+    ],
+    "is_client_role": true
   },
   {
     "name": "Oficial de Cumplimiento",
@@ -71,8 +73,12 @@
       "empleados.actas.index",
       "empleados.actas.create",
       "empleados.actas.edit",
-      "empleados.actas.delete"
-    ]
+      "empleados.actas.delete",
+      "users.index",
+      "users.create",
+      "users.edit"
+    ],
+    "is_client_role": false
   },
   {
     "name": "Operador",
@@ -80,7 +86,8 @@
     "permissions": [
       "operador.service",
       "service.scope.all"
-    ]
+    ],
+    "is_client_role": false
   },
   {
     "name": "Empleados",
@@ -90,7 +97,8 @@
       "empleados.actas.create",
       "empleados.actas.edit",
       "empleados.actas.delete"
-    ]
+    ],
+    "is_client_role": false
   },
   {
     "name": "acoficum",
@@ -101,7 +109,8 @@
       "empleados.actas.create",
       "empleados.actas.edit",
       "empleados.actas.delete"
-    ]
+    ],
+    "is_client_role": false
   },
   {
     "name": "soporte_administrativo",
@@ -123,6 +132,7 @@
       "support.manage",
       "support.reports",
       "support.settings"
-    ]
+    ],
+    "is_client_role": false
   }
 ]
