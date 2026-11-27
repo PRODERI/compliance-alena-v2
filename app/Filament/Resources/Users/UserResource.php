@@ -7,6 +7,7 @@ use App\Filament\NavigationGroup;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Support\SpanishLabels;
 use App\Models\Company;
 use App\Models\CounterpartyType;
 use App\Models\Role;
@@ -35,6 +36,8 @@ use UnitEnum;
 
 class UserResource extends Resource
 {
+    use SpanishLabels;
+
     protected static ?string $model = User::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
@@ -63,7 +66,7 @@ class UserResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Datos del usuario')->columnSpanFull()->columns(2)->schema([
+            Section::make('Datos del usuario')->icon(Heroicon::OutlinedUserCircle)->description(__('ui.forms.user'))->aside()->columnSpanFull()->columns(2)->schema([
                 TextInput::make('name')->label('Nombre')->required()->maxLength(100),
                 TextInput::make('lastname')->label('Apellido')->required()->maxLength(100),
                 TextInput::make('email')->label('Correo electrónico')->email()->required()->maxLength(255)
@@ -79,7 +82,7 @@ class UserResource extends Resource
                     ->helperText('Si no, solo ve las actas que creó.')
                     ->visible(fn (Get $get) => self::roleGrants($get('role_id'), Permission::ActasIndex)),
             ]),
-            Section::make('Información adicional')->columnSpanFull()->statePath('profile')->schema([
+            Section::make('Información adicional')->icon(Heroicon::OutlinedPhone)->description(__('ui.forms.user_contact'))->aside()->columnSpanFull()->statePath('profile')->schema([
                 Grid::make(3)->schema([
                     TextInput::make('department')->label('Área')->required()->maxLength(100),
                     TextInput::make('workstation')->label('Cargo')->required()->maxLength(100),
@@ -88,14 +91,14 @@ class UserResource extends Resource
                         ->validationMessages(['regex' => 'Escriba un celular de 10 dígitos, con indicativo opcional.']),
                 ]),
             ]),
-            Section::make('Contrapartes que puede usar')->columnSpanFull()
+            Section::make('Contrapartes que puede usar')->icon(Heroicon::OutlinedUsers)->aside()->columnSpanFull()
                 ->description('Tipos de contraparte que este usuario puede elegir al crear una solicitud.')
                 ->visible(fn (Get $get) => self::roleGrants($get('role_id'), Permission::ServiceRequests))
                 ->schema([
                     Select::make('counterparties')->hiddenLabel()->multiple()->searchable()
                         ->options(fn () => CounterpartyType::query()->where('is_active', true)->orderBy('sort_order')->pluck('label', 'name')->all()),
                 ]),
-            Section::make('Empresas asignadas')->columnSpanFull()
+            Section::make('Empresas asignadas')->icon(Heroicon::OutlinedBuildingOffice)->aside()->columnSpanFull()
                 ->description('Clientes que puede ver y atender.')
                 ->visible(fn (Get $get) => self::roleGrants($get('role_id'), Permission::ScopeAssignedCompanies))
                 ->schema([

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\CatalogItems;
 
 use App\Filament\NavigationGroup;
 use App\Filament\Resources\CatalogItems\Pages\ManageCatalogItems;
+use App\Filament\Support\SpanishLabels;
 use App\Models\CatalogItem;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -29,6 +30,8 @@ use UnitEnum;
  */
 class CatalogItemResource extends Resource
 {
+    use SpanishLabels;
+
     /** Colores de Filament que se pueden usar en etiquetas y badges. */
     private const COLORS = ['gray', 'primary', 'info', 'success', 'warning', 'danger'];
 

@@ -100,7 +100,7 @@ class GenerateReports extends Page implements HasTable
                     ->searchable()->preload()
                     ->visible(fn () => self::withOperator()),
             ], layout: FiltersLayout::AboveContentCollapsible)
-            ->headerActions([
+            ->toolbarActions([
                 Action::make('export')->label('Descargar Excel')->icon(Heroicon::OutlinedArrowDownTray)
                     ->action(fn () => $this->export()),
             ]);
