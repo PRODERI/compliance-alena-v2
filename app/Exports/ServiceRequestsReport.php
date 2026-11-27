@@ -8,6 +8,7 @@ use App\Filament\Resources\ServiceRequests\ServiceRequestResource;
 use App\Models\CatalogItem;
 use App\Models\ServiceRequest;
 use App\Models\ServiceRequestDocument;
+use App\Support\SpreadsheetCell;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
@@ -105,7 +106,8 @@ class ServiceRequestsReport implements FromQuery, ShouldAutoSize, WithHeadings, 
             $row->observacion ?? '',
         ];
 
-        return array_values(array_filter($values, fn ($value) => $value !== false));
+        // Nombres, comentarios y correos los escribe el cliente: nada debe llegar a Excel como fórmula.
+        return array_values(array_map(SpreadsheetCell::safe(...), array_filter($values, fn ($value) => $value !== false)));
     }
 
     /** @return array<int, array<string, mixed>> */

@@ -377,6 +377,27 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 - Checklist manual por rol (Root, Admin, Standard, Oficial, Operador, Management, Empleados, acoficum, soporte_administrativo): crear DD, DDI completa, cierre con concepto, IA aprobada/rechazada, Excel, estadísticas, acta completa con firma, ticket de soporte de punta a punta (crear, asignar, responder, SLA, cierre automático).
 - Pruebas de carga ligeras en listas grandes (índices en `status`, `user_id`, `created_at`, `code`).
 
+**Decisiones tomadas en el P9 (parte automatizable):**
+- **Cabeceras de seguridad** en todas las respuestas (`App\Http\Middleware\SecurityHeaders`, `config/security.php`):
+  - `nosniff`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy`;
+  - una CSP mínima (`frame-ancestors`, `base-uri`, `form-action`, `object-src`) que no rompe los scripts en línea de Filament y Livewire;
+  - HSTS solo por HTTPS.
+- **Límites de intentos con nombre** y valores en configuración:
+  - firma de actas (ver y firmar), webhook de IA y descargas (documentos, concepto y adjuntos de soporte, por usuario);
+  - el inicio de sesión y el restablecimiento de contraseña ya los limita Filament (5 y 2 por minuto).
+- **En producción:** HTTPS forzado en las URL y cookie de sesión `Secure` por defecto.
+- **Contraseñas:** `Password::defaults()` con mínimo configurable (10), letras y números. No se usa `uncompromised()` porque consulta un servicio externo.
+- **Excel:** el informe de solicitudes no escapaba fórmulas (nombres y comentarios los escribe el cliente). Ahora usa el mismo escape que el de soporte (`App\Support\SpreadsheetCell`).
+- **Descargas:** los documentos se envían con `nosniff`. Los documentos de tipo URL solo redirigen a `http`/`https`.
+- **Archivos subidos por el cliente:** se guardan con la extensión que corresponde a su contenido y no con la que manda el navegador. La firma del perfil solo acepta PNG/JPG (antes aceptaba cualquier imagen, incluido SVG).
+- **Verificado sin cambios:**
+  - `composer audit` y `npm audit` sin vulnerabilidades;
+  - índices en `status`, `user_id`, `created_at` y `code`;
+  - el webhook de IA compara el token con `hash_equals` y rechaza si no está configurado;
+  - los enlaces de documentos son firmados, vencen y exigen sesión;
+  - un usuario inactivo no entra al panel.
+- **Queda para una persona:** el checklist manual por rol (crear DD, DDI, cierre con concepto, IA, Excel, estadísticas, acta con firma, ticket de punta a punta) en staging con datos anonimizados (P10).
+
 ### P10 — Despliegue y corte
 **Agente:** `devops-deployment-production` (skill) prepara; **una persona ejecuta**.
 - Staging con copia anonimizada; 2 semanas en paralelo (D9).

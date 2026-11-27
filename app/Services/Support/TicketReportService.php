@@ -8,6 +8,7 @@ use App\Models\Support\AttentionLog;
 use App\Models\Support\Ticket;
 use App\Models\User;
 use App\Policies\Support\TicketPolicy;
+use App\Support\SpreadsheetCell;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -270,14 +271,10 @@ class TicketReportService
         ];
     }
 
-    /** Evita la inyección de fórmulas en Excel: prefija con ' lo que empiece por = + - @ tab o CR. */
+    /** Evita la inyección de fórmulas en Excel (ver App\Support\SpreadsheetCell). */
     public static function safeCell(mixed $value): mixed
     {
-        if (! is_string($value) || $value === '') {
-            return $value;
-        }
-
-        return preg_match('/^[=+\-@\t\r]/', $value) === 1 ? "'".$value : $value;
+        return SpreadsheetCell::safe($value);
     }
 
     // ---------------------------------------------------------------
