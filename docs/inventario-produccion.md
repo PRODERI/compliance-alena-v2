@@ -78,6 +78,67 @@ Se leen en el servidor de producción. **No copiar los valores secretos**; solo 
 
 ---
 
-## Resultados
+## Resultados (2026-11-27)
 
-*Pendiente.* Se completa con el resultado del paso 2 y la tabla del paso 3.
+**Fuente:** volcado de producción `db_app_compliance` del 2026-11-27 (09:44, hora Colombia), restaurado en un MySQL 8.0 local en Docker (`alena_v1_copia`, solo en `127.0.0.1:3307`). El servidor de origen es **MySQL 8.0.42**. El script corrió sin errores con el cliente `mysql`. Aquí solo hay cifras: el resultado completo no se commitea.
+
+### Volumen
+
+| Qué | Cantidad |
+|---|---|
+| Solicitudes | **4.846**: 4.620 DD y 226 DDI, de feb-2025 a nov-2026 |
+| Lecturas de informes (`service_read_documents`) | 1.523 |
+| Actas | **962**: 19 autores, 74 empresas, desde abr-2026 |
+| Asistentes / firmas | 585 / 3.246 |
+| Evidencias de actas | 40 (todas en **S3**) |
+| Usuarios | **246**: 180 activos, 66 inactivos |
+| Empresas | 143 (todas activas) |
+| Asignaciones empresa ↔ usuario (`companies_model_user`) | 42 (19 usuarios) |
+| Soporte | 3 tickets, 14 mensajes, 29 eventos, 2 adjuntos (disco `local`), 6 categorías |
+| Actividad (`activity_log`) | 1.772 |
+| Poligrafía, vetting, proveedores, segmentaciones | **0 filas** |
+| Trabajos en cola / fallidos | 0 / 0 |
+
+### Confirmaciones del plan
+- **Solo hay DD y DDI.** Ninguna solicitud de otros servicios: el ETL no tiene que excluir nada por tipo.
+- **D2 (proveedores):** todas las columnas de proveedor, poligrafía y visita están vacías en las 4.846 filas. Se pueden eliminar sin perder datos.
+- **D3 (contabilidad):** 1.479 solicitudes están en `Por facturar` (las marca la app al cerrar), **ninguna** en `Facturado`, y `num_fact` y `num_siigo` están vacíos. La contabilidad nunca se usó: se elimina sin perder nada.
+- **Roles sin usuarios:** `Contador`, `Administrativo`, `Cliente` y `Management` tienen 0 usuarios. No hay usuarios que queden "inactivos y sin rol" por D2/D3. Cada usuario tiene exactamente un rol.
+- **Respuesta IA:** 0 solicitudes con `ai_response`. La función todavía no se usa en producción, así que no hay datos de IA que migrar (el contrato del endpoint se conserva igual).
+- **El resultado `Para revisión`** no aparece en ninguna fila, como era de esperar: la columna no lo admite (§1.3 del plan). `Favorable con observación` sí se usa (153 filas) y **debe quedar** en el enum.
+
+### Hallazgos nuevos que cambian el plan
+
+| # | Hallazgo | Impacto |
+|---|---|---|
+| H1 | **Dos vistas de base de datos no documentadas** (`view_service_finexus`, `view_service_solfinanza`): cada una expone las solicitudes de **una empresa cliente**, con todas las columnas de `service_requests`. Su `DEFINER` es un usuario remoto con acceso **desde cualquier host** (`'%'`). Indica que esos clientes (o un tercero) leen la base de producción directamente. | **Decisión nueva D10:** ¿siguen consumiéndose? Si sí, v2 debe ofrecer un reemplazo (vistas con las columnas que realmente usan, o un endpoint de API autenticado). Si leen columnas que v2 elimina, la integración se rompe en el corte. **Seguridad:** restringir ese usuario a las IP de origen y a permisos de solo lectura sobre esas vistas. |
+| H2 | **`companies.services` guarda los servicios contratados con su tarifa**: un objeto `{"Debida Diligencia": precio, "Debida Diligencia Intensificada": precio}` en 44 empresas (las otras 99 están en `NULL`). | **Corrige §3 del plan:** `services` **se conserva**; define qué tipos de servicio ve cada empresa al crear una solicitud. En v2: tabla `company_services` (empresa, tipo de servicio, tarifa) o columna JSON validada. `type_of_test` (38 empresas, tarifas de pruebas de poligrafía) sí se elimina. |
+| H3 | **Las fechas se guardan en UTC.** La última actualización del volcado es 14:43 y el volcado se tomó a las 09:44 hora Colombia (14:44 UTC). | v2: `APP_TIMEZONE=UTC` para guardar; mostrar en `America/Bogota` en la interfaz. Confirmar en el `.env` de v1. |
+| H4 | **Nadie tiene 2FA activo** (0 usuarios). **Ningún usuario tiene el correo verificado** (`email_verified_at` vacío en los 246). | No hay secretos 2FA que migrar. **No activar** la verificación de correo en v2, o marcar los correos como verificados en el ETL, para no bloquear a todos en el primer inicio de sesión. |
+| H5 | **Firmas de actas pendientes:** 1.377, de las cuales **29** tienen menos de 30 días (sus enlaces siguen vivos). Las otras 1.348 ya vencieron. | Confirma D7: hay que conservar el `APP_KEY` para esas 29 firmas. Las vencidas pueden reenviarse desde v2. |
+| H6 | **La DDI aparece de dos formas:** 226 solicitudes **creadas** como DDI (`type_service`, sin `intensified_at`) y 17 DD **escaladas** a estado `Intensificada` (con `intensified_at`). | Los enums de v2 deben modelar ambas: `ServiceType::Ddi` y el estado `Intensificada` son conceptos distintos. Los reportes no deben mezclarlos. |
+| H7 | **Contraparte en texto libre con variantes:** 101 vacías, `Asesores Externos` (17), `Beneficiario Final - Cliente` (4), `Otro` (3), `Aliados Comerciales` (1), además de diferencias de mayúsculas (`Cliente Ddi`, `Prepago De Obligacion`). El catálogo de producción tiene **16 tipos** (incluye `Fidelizados` y `Propietario de Vehiculos Vinculados`, que no están en el repo). | ETL: tabla de equivalencias hacia el nombre del catálogo (`Asesores Externos` → `Asesor Externo`, `Otro` → `Otros`, etc.) y `NULL` para las vacías. Sembrar el catálogo de v2 desde producción, no desde el seeder del repo. |
+| H8 | **Rechazos y cancelaciones sin operador:** 169 `Rechazada` y 12 `Cancelada por el cliente` no tienen `user_operador_id`. | `user_operador_id` nullable en v2. Las transiciones *rechazar* y *cancelar* desde `Pendiente` no exigen operador asignado. |
+| H9 | **Forma de los archivos:** `formats` guarda **15.684 rutas relativas** en objetos `{clave_de_carga: ruta}` (formato de subida de Filament), con algunas claves en forma de texto, arreglo o `NULL`, y 11 solicitudes con `formats` en forma de arreglo. `result_document`: 1.345 arreglos JSON con **8.251 rutas** (unas 6 por solicitud) y 134 rutas sueltas; **ninguna URL externa**. `concept_document`: 12 rutas; concepto manual: 3. | El P7 debe normalizar las 4 formas de `formats` y las 2 de `result_document`. Son unos **24.000 documentos** en `service_request_documents`, todos rutas relativas en el mismo disco (sin copiar archivos). |
+| H10 | **`members`:** 2.628 objetos del repetidor de Filament (solo 94 con datos), 1.624 arreglos vacíos y 594 `NULL`. | Solo **94 solicitudes** tienen miembros reales que migrar. |
+| H11 | **8 asignaciones de rol huérfanas** (`model_has_roles` apunta a usuarios que ya no existen). | El ETL las ignora y las reporta. |
+| H12 | Producción usa **MySQL 8.0.42**. | v2 debe funcionar en MySQL 8.0 (no depender de funciones exclusivas de 8.4). CI y pruebas del ETL con 8.0. |
+
+### Usuarios por rol (producción)
+
+| Rol | Usuarios | Inactivos | `users.operador` |
+|---|---|---|---|
+| Standard | 174 | 39 | 1 |
+| Admin | 50 | 22 | 1 |
+| Empleados | 10 | 2 | 7 |
+| Oficial de Cumplimiento | 9 | 2 | 6 |
+| Operador | 4 | 1 | 2 |
+| acoficum | 3 | 0 | 8 |
+| Root | 3 | 0 | 2 |
+| soporte_administrativo | 1 | 0 | 9 |
+| Cliente, Contador, Administrativo, Management | 0 | — | — |
+
+La matriz completa rol → permiso (96 filas) está en la sección 4.6 del resultado. El P2 la usa como fuente del `PermissionSeeder`. Ningún usuario tiene permisos directos.
+
+### Datos de la tabla del paso 3 (pendientes de una persona)
+Versión de PHP del servidor, `STORAGE`/`FILESYSTEM_DISK` (las evidencias en S3 indican que S3 está en uso), bucket y región, scheduler y worker activos, API de contrapartes, destinatarios de correos y **D10** (vistas por cliente).
