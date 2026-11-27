@@ -8,6 +8,7 @@ use App\Filament\NavigationGroup;
 use App\Filament\Resources\CounterpartyTypes\Pages\CreateCounterpartyType;
 use App\Filament\Resources\CounterpartyTypes\Pages\EditCounterpartyType;
 use App\Filament\Resources\CounterpartyTypes\Pages\ListCounterpartyTypes;
+use App\Filament\Support\SpanishLabels;
 use App\Models\CatalogItem;
 use App\Models\CounterpartyType;
 use BackedEnum;
@@ -32,6 +33,8 @@ use UnitEnum;
  */
 class CounterpartyTypeResource extends Resource
 {
+    use SpanishLabels;
+
     protected static ?string $model = CounterpartyType::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
@@ -51,7 +54,7 @@ class CounterpartyTypeResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Contraparte')->columnSpanFull()->columns(4)->schema([
+            Section::make('Contraparte')->icon(Heroicon::OutlinedIdentification)->description(__('ui.forms.counterparty'))->aside()->columnSpanFull()->columns(4)->schema([
                 TextInput::make('label')->label('Nombre visible')->required()->maxLength(255),
                 TextInput::make('name')->label('Clave interna')->required()->maxLength(255)
                     ->unique(CounterpartyType::class, 'name', ignoreRecord: true)
@@ -60,7 +63,7 @@ class CounterpartyTypeResource extends Resource
                 TextInput::make('sort_order')->label('Orden')->numeric()->default(0)->minValue(0),
                 Toggle::make('is_active')->label('Activa')->default(true)->inline(false),
             ]),
-            Section::make('Documentos que se piden')->columnSpanFull()
+            Section::make('Documentos que se piden')->icon(Heroicon::OutlinedDocumentDuplicate)->columnSpanFull()
                 ->description('Para cada tipo de persona, qué documentos ve el cliente al crear la solicitud.')
                 ->schema([
                     Tabs::make('person_types')->tabs(fn () => self::documentConfigTabs()),

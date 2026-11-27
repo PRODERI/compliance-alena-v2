@@ -161,6 +161,18 @@ return [
         ],
     ],
 
+    // Explicación de cada bloque de los formularios.
+    'forms' => [
+        'company' => 'Cómo se identifica la empresa y cómo contactarla.',
+        'company_terms' => 'Lo acordado para facturar y pagar.',
+        'user' => 'Quién es, con qué correo entra y qué puede hacer según su rol.',
+        'user_contact' => 'Para que el equipo sepa cómo ubicarlo.',
+        'counterparty' => 'El nombre que ven los clientes y la clave que se guarda.',
+        'meeting' => 'Cuándo fue, con qué cliente y cómo se hizo.',
+        'meeting_content' => 'Lo que se habló y lo que se acordó.',
+        'role' => 'El nombre del rol y si se asigna a usuarios de clientes.',
+    ],
+
     // Una línea debajo del título de cada pantalla.
     'pages' => [
         'service_requests' => 'Aquí ves todas las consultas que pediste. Cuando una diga “Realizada”, ya puedes descargar el informe.',

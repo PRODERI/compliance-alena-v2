@@ -15,6 +15,7 @@ use App\Filament\Resources\ServiceRequests\Pages\ListServiceRequests;
 use App\Filament\Resources\ServiceRequests\Schemas\ServiceRequestForm;
 use App\Filament\Resources\ServiceRequests\Support\RequestActions;
 use App\Filament\Support\Semaforo;
+use App\Filament\Support\SpanishLabels;
 use App\Models\CatalogItem;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -46,6 +47,8 @@ use UnitEnum;
  */
 class ServiceRequestResource extends Resource
 {
+    use SpanishLabels;
+
     protected static ?string $model = ServiceRequest::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentMagnifyingGlass;
