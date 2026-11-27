@@ -1,6 +1,6 @@
 # Despliegue y corte de v1 a v2 (P10)
 
-**Lo ejecuta una persona.** Ningún agente se conecta al servidor ni a producción. Este documento reúne los pasos; el detalle de la migración de datos está en `docs/migracion-datos.md` y el de las vistas por cliente en `docs/vistas-por-cliente.md`.
+**Lo ejecuta una persona.** Ningún agente se conecta al servidor ni a producción. Este documento reúne los pasos; el detalle de la migración de datos está en `docs/migracion-datos.md`.
 
 ## 1. Servidor (staging y producción)
 
@@ -39,7 +39,7 @@ php artisan db:seed --force   # roles, permisos, catálogos y categorías: solo 
 Los siguientes despliegues son solo `deploy/deploy.sh`. El script hace, en orden:
 - modo mantenimiento;
 - código y dependencias;
-- migraciones (al terminar se recrean las vistas por cliente);
+- migraciones;
 - cachés y reinicio de los workers;
 - vuelta a línea y verificación de `/up`.
 
@@ -83,11 +83,10 @@ Los siguientes despliegues son solo `deploy/deploy.sh`. El script hace, en orden
 | 5 | `deploy/deploy.sh main` y `php artisan db:seed --force` | `/up` responde |
 | 6 | `php artisan legacy:import --dry-run`, luego `php artisan legacy:import` | revisar los avisos |
 | 7 | `php artisan legacy:verify --check-files=200` | **Todo cuadra** (código 0). Si no, **no se sigue**: reversa |
-| 8 | Avisos: empresa propia (`is_internal`), usuarios que quedaron inactivos, contrapartes "Otros", vista `view_service_finexus` (ver `docs/vistas-por-cliente.md`) | decididos |
-| 9 | `php artisan client-views:sync` y el runbook de accesos de las vistas | cada cliente lee su vista |
-| 10 | `SUPPORT_SCHEDULER_ENABLED=true` en v2 y quitar el cron de v1 | solo v2 corre el scheduler |
-| 11 | Apuntar el dominio a v2 | inicia sesión un usuario de cada rol |
-| 12 | Prueba de humo: crear una solicitud, abrir un informe desde un correo viejo, firmar un acta pendiente, crear un ticket | todo responde |
+| 8 | Avisos: empresa propia (`is_internal`), usuarios que quedaron inactivos, contrapartes "Otros" | decididos |
+| 9 | `SUPPORT_SCHEDULER_ENABLED=true` en v2 y quitar el cron de v1 | solo v2 corre el scheduler |
+| 10 | Apuntar el dominio a v2 | inicia sesión un usuario de cada rol |
+| 11 | Prueba de humo: crear una solicitud, abrir un informe desde un correo viejo, firmar un acta pendiente, crear un ticket | todo responde |
 
 ## 4. Primeras 48 horas
 
@@ -95,7 +94,6 @@ Los siguientes despliegues son solo `deploy/deploy.sh`. El script hace, en orden
 - Revisar los trabajos fallidos: `php artisan queue:failed`.
 - Respaldo de la primera noche y `php artisan backup:list`.
 - Confirmar con Alena Diligence que llegan los webhooks y que la respuesta de IA entra (`/api/operaciones/service-request/ai-response/{code}`).
-- Confirmar con los clientes de las vistas que leen sus datos.
 
 ## 5. Reversa
 
@@ -109,7 +107,7 @@ v1 queda intacta, con su base congelada desde el paso 1. Volver a v1:
 
 | Cuándo | Tarea |
 |---|---|
-| La primera semana | Rotar el `client_secret` de SharePoint en Azure AD (ya no se usa) y la contraseña del usuario remoto de las vistas de v1 |
+| La primera semana | Rotar el `client_secret` de SharePoint en Azure AD (ya no se usa) |
 | A los 90 días (`COMPLIANCE_LEGACY_LINKS_UNTIL`) | Los enlaces de v1 en correos responden "enlace vencido" |
 | Tras confirmar el corte | PR que elimina `App\Legacy`, `config/legacy.php`, los comandos `legacy:*` y `LEGACY_*` del `.env` |
-| Cuando todos los clientes de vistas tengan su usuario | Borrar el usuario remoto de v1 con host `'%'` |
+| Al apagar v1 | Borrar el usuario remoto de la base de v1 con host `'%'` (leía las vistas por cliente, que no se usan) |

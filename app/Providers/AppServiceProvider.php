@@ -9,17 +9,13 @@ use App\Models\Support\Ticket;
 use App\Models\User;
 use App\Policies\Support\SupportSettingsPolicy;
 use App\Policies\Support\TicketPolicy;
-use App\Services\ClientViews\ClientViewSync;
 use App\Services\Support\TeamInboxCounts;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -43,13 +39,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(CannedResponse::class, SupportSettingsPolicy::class);
 
         Gate::before(fn (User $user): ?bool => $user->checkPermissionTo(Permission::Root->value) ? true : null);
-
-        // Vistas por cliente (P12): una migración puede cambiar las tablas en que se basan; se recrean al final.
-        Event::listen(function (MigrationsEnded $event): void {
-            if ($event->method === 'up' && config('client_views.sync_after_migrate') && Schema::hasTable('client_data_views')) {
-                app(ClientViewSync::class)->sync();
-            }
-        });
 
         $this->hardening();
     }

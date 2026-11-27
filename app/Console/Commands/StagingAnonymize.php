@@ -45,7 +45,6 @@ class StagingAnonymize extends Command
         'support_tickets' => ['subject' => 'name', 'description' => 'text', 'extra_data' => 'null', 'rating_comment' => 'text'],
         'support_ticket_messages' => ['body' => 'text'],
         'support_ticket_attachments' => ['path' => 'path', 'original_name' => 'path'],
-        'client_data_views' => ['notes' => 'null'],
         // El historial conserva quién hizo qué y cuándo, sin los valores anteriores y nuevos.
         'activity_log' => ['attribute_changes' => 'null', 'properties' => 'empty_json'],
     ];
