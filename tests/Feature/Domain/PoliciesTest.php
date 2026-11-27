@@ -64,9 +64,9 @@ describe('usuarios', function () {
         $stranger = User::factory()->create();
 
         expect($admin->can('update', $colleague))->toBeTrue()
-            ->and($admin->can('delete', $colleague))->toBeTrue()
+            ->and($admin->can('deactivate', $colleague))->toBeTrue()
             ->and($admin->can('update', $stranger))->toBeFalse()
-            ->and($admin->can('delete', $admin))->toBeFalse();
+            ->and($admin->can('deactivate', $admin))->toBeFalse();
     });
 
     it('Root puede todo por Gate::before', function () {

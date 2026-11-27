@@ -6,7 +6,7 @@ use App\Enums\Permission;
 use App\Models\Company;
 use App\Models\User;
 
-/** Con el permiso scope.assigned_companies (p. ej. el Oficial) solo se llega a las empresas asignadas. */
+/** Alcance según Company::visibleTo (el Oficial solo llega a sus empresas asignadas). */
 class CompanyPolicy
 {
     public function viewAny(User $user): bool
@@ -29,12 +29,13 @@ class CompanyPolicy
         return $user->checkPermissionTo(Permission::ClientEdit->value) && $this->reaches($user, $company);
     }
 
+    public function delete(User $user, Company $company): bool
+    {
+        return false;
+    }
+
     private function reaches(User $user, Company $company): bool
     {
-        if (! $user->checkPermissionTo(Permission::ScopeAssignedCompanies->value)) {
-            return true;
-        }
-
-        return $user->assignedCompanies()->whereKey($company->getKey())->exists();
+        return Company::query()->visibleTo($user)->whereKey($company->getKey())->exists();
     }
 }

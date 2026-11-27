@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Filament\Resources\Companies;
+
+use App\Enums\Catalog;
+use App\Enums\Permission;
+use App\Filament\NavigationGroup;
+use App\Filament\Resources\Companies\Pages\CreateCompany;
+use App\Filament\Resources\Companies\Pages\EditCompany;
+use App\Filament\Resources\Companies\Pages\ListCompanies;
+use App\Filament\Resources\Companies\Pages\ViewCompany;
+use App\Filament\Resources\Companies\RelationManagers\UsersRelationManager;
+use App\Models\CatalogItem;
+use App\Models\Company;
+use App\Models\User;
+use BackedEnum;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
+
+/**
+ * Clientes (v1: Admin\Clients y Oficial\Clients). El Oficial ve solo sus empresas asignadas; quien no
+ * tiene operador.client.edit las ve en modo lectura. Sin tarifas por tipo de prueba (poligrafía, D2).
+ */
+class CompanyResource extends Resource
+{
+    protected static ?string $model = Company::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
+
+    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Settings;
+
+    protected static ?string $navigationLabel = 'Clientes';
+
+    protected static ?int $navigationSort = 20;
+
+    protected static ?string $modelLabel = 'cliente';
+
+    protected static ?string $pluralModelLabel = 'clientes';
+
+    protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getEloquentQuery(): Builder
+    {
+        /** @var User $user */
+        $user = auth()->user();
+
+        return Company::constrainToVisible(parent::getEloquentQuery()->withCount('users'), $user);
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Empresa')->columnSpanFull()->columns(3)->schema([
+                Select::make('identification_type')->label('Tipo de identificación')->required()
+                    ->options(fn () => CatalogItem::options(Catalog::CompanyIdentificationTypes))
+                    ->default(fn () => CatalogItem::defaultValue(Catalog::CompanyIdentificationTypes)),
+                TextInput::make('nit')->label('Número de identificación')->required()->maxLength(50),
+                TextInput::make('name')->label('Razón social o nombre')->required()->maxLength(255)
+                    ->dehydrateStateUsing(fn (string $state) => mb_strtoupper(trim($state))),
+                TextInput::make('email')->label('Correo corporativo')->email()->maxLength(255),
+                TextInput::make('phone')->label('Teléfono')->tel()->maxLength(50),
+                TextInput::make('address')->label('Dirección')->maxLength(255),
+                TextInput::make('country')->label('Departamento')->maxLength(255),
+                TextInput::make('city')->label('Ciudad')->maxLength(255),
+                Toggle::make('is_active')->label('Activa')->default(true)->inline(false),
+                Toggle::make('is_internal')->label('Empresa propia')->inline(false)
+                    ->helperText('No aparece en la lista de clientes.')
+                    ->visible(fn () => auth()->user()?->checkPermissionTo(Permission::Root->value) ?? false),
+            ]),
+            Section::make('Condiciones comerciales')->columnSpanFull()->columns(2)->schema([
+                TextInput::make('billing_time')->label('Tiempo de facturación')->maxLength(255),
+                TextInput::make('payment_days')->label('Días de pago')->maxLength(255),
+                Textarea::make('contract')->label('Contrato del servicio')->rows(3)->columnSpanFull(),
+            ]),
+            Section::make('Servicios contratados')->columnSpanFull()
+                ->description('Tipos de servicio que la empresa puede solicitar y su tarifa.')
+                ->schema([
+                    Repeater::make('services')->hiddenLabel()->relationship()->columns(2)
+                        ->addActionLabel('Agregar servicio')
+                        ->schema([
+                            Select::make('service_type')->label('Servicio')->required()->distinct()
+                                ->options(fn () => CatalogItem::options(Catalog::ServiceTypes)),
+                            TextInput::make('price')->label('Tarifa')->numeric()->prefix('$')->minValue(0),
+                        ]),
+                ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('nit')->label('Identificación')->searchable()->sortable(),
+                TextColumn::make('name')->label('Nombre')->searchable()->sortable(),
+                TextColumn::make('email')->label('Correo')->searchable()->toggleable(),
+                TextColumn::make('phone')->label('Teléfono')->toggleable(),
+                TextColumn::make('city')->label('Ciudad')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('users_count')->label('Usuarios')->sortable(),
+                IconColumn::make('is_active')->label('Activa')->boolean(),
+            ])
+            ->defaultSort('name')
+            ->filters([
+                TernaryFilter::make('is_active')->label('Activa'),
+            ])
+            ->recordActions([
+                ViewAction::make(),
+                EditAction::make(),
+            ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            UsersRelationManager::class,
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListCompanies::route('/'),
+            'create' => CreateCompany::route('/create'),
+            'view' => ViewCompany::route('/{record}'),
+            'edit' => EditCompany::route('/{record}/edit'),
+        ];
+    }
+}

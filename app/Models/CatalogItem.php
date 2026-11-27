@@ -32,6 +32,13 @@ class CatalogItem extends Model
 
     protected static function booted(): void
     {
+        static::saving(function (self $item) {
+            if ($item->is_default) {
+                self::query()->where('catalog', $item->catalog)
+                    ->when($item->exists, fn (Builder $query) => $query->whereKeyNot($item->getKey()))
+                    ->update(['is_default' => false]);
+            }
+        });
         static::saved(fn (self $item) => Cache::forget(self::cacheKey($item->catalog)));
         static::deleted(fn (self $item) => Cache::forget(self::cacheKey($item->catalog)));
     }
@@ -50,10 +57,14 @@ class CatalogItem extends Model
      */
     public static function active(Catalog $catalog): Collection
     {
-        return Cache::rememberForever(
+        // Se guardan filas planas: Laravel 13 no deserializa objetos desde la caché.
+        $rows = Cache::rememberForever(
             self::cacheKey($catalog),
-            fn () => self::query()->of($catalog)->where('is_active', true)->get(),
+            fn () => self::query()->of($catalog)->where('is_active', true)->toBase()->get()
+                ->map(fn (object $row) => (array) $row)->all(),
         );
+
+        return self::hydrate($rows);
     }
 
     /**

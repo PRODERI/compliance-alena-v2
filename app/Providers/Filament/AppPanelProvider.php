@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\EditProfile;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -28,6 +30,10 @@ class AppPanelProvider extends PanelProvider
             ->path('')
             ->login()
             ->passwordReset()
+            ->profile(EditProfile::class, isSimple: false)
+            ->multiFactorAuthentication([
+                AppAuthentication::make()->recoverable(),
+            ])
             ->brandName('Alena Compliance')
             ->brandLogo(asset('img/logo-alena.svg'))
             ->darkModeBrandLogo(asset('img/logo-alena-blanco.svg'))

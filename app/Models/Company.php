@@ -2,15 +2,18 @@
 
 namespace App\Models;
 
+use App\Enums\Permission;
 use Database\Factories\CompanyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['identification_type', 'nit', 'name', 'email', 'phone', 'address', 'country', 'city', 'billing_time', 'payment_days', 'contract', 'is_active'])]
+#[Fillable(['identification_type', 'nit', 'name', 'email', 'phone', 'address', 'country', 'city', 'billing_time', 'payment_days', 'contract', 'is_active', 'is_internal'])]
 class Company extends Model
 {
     /** @use HasFactory<CompanyFactory> */
@@ -20,7 +23,41 @@ class Company extends Model
     {
         return [
             'is_active' => 'boolean',
+            'is_internal' => 'boolean',
         ];
+    }
+
+    /**
+     * Empresas cliente que el usuario puede ver: con scope.assigned_companies solo las asignadas; con root
+     * también la empresa propia; el resto, todas las empresas cliente.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, User $user): void
+    {
+        self::constrainToVisible($query, $user);
+    }
+
+    /**
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    public static function constrainToVisible(Builder $query, User $user): Builder
+    {
+        if ($user->checkPermissionTo(Permission::Root->value)) {
+            return $query;
+        }
+
+        $query->where('is_internal', false);
+
+        if ($user->checkPermissionTo(Permission::ScopeAssignedCompanies->value)) {
+            $query->whereIn('id', $user->assignedCompanies()->select('companies.id'));
+        }
+
+        return $query;
     }
 
     /** @return HasMany<User, $this> */
