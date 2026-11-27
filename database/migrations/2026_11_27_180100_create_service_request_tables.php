@@ -30,7 +30,7 @@ return new class extends Migration
             $table->longText('observacion')->nullable();
             $table->json('ai_response')->nullable();
             $table->string('ai_response_status')->nullable();
-            $table->string('result')->nullable()->default('Sin Definir');
+            $table->string('result')->nullable();
             $table->boolean('is_pep')->nullable();
             $table->string('status')->default('Pendiente')->index();
             $table->timestamp('intensified_at')->nullable();

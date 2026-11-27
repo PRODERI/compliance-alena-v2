@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Enums\RoleName;
+use App\Enums\Permission;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -19,6 +19,6 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::shouldBeStrict(! $this->app->isProduction());
 
-        Gate::before(fn (User $user): ?bool => $user->hasRoleName(RoleName::Root) ? true : null);
+        Gate::before(fn (User $user): ?bool => $user->checkPermissionTo(Permission::Root->value) ? true : null);
     }
 }

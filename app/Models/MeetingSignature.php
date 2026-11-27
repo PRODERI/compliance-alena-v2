@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\MeetingAssistantType;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
@@ -18,7 +17,6 @@ class MeetingSignature extends Pivot
     protected function casts(): array
     {
         return [
-            'type' => MeetingAssistantType::class,
             'approved' => 'boolean',
             'approval_date' => 'datetime',
         ];

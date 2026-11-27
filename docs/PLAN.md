@@ -113,11 +113,12 @@ Recursos y páginas (grupo de navegación → elemento):
 ### 2.3 Dominio (estructura de código)
 ```
 app/
-  Enums/            RoleName, Permission, ServiceType, ServiceRequestStatus, ServiceRequestResult,
-                    PersonType, DocumentType, AiResponseStatus, MeetingSignatureStatus,
+  Enums/            Catalog (nombres de catálogo), Permission (capacidades), ServiceRequestStatus,
+                    AiResponseStatus, MeetingSignatureStatus, ServiceRequestDocumentKind (archivos del sistema),
                     Support\{TicketStatus, TicketPriority, CloseReason, SupportPermission} (vienen de v1)
-                    (todos con getLabel()/getColor() de Filament (HasLabel, HasColor); backed por los MISMOS strings que hoy hay en BD)
-  Models/           Company, User, Profile, ServiceRequest, ServiceRequestDocument, ServiceRequestMember,
+                    (getLabel()/getColor() de Filament; backed por los MISMOS strings que hoy hay en BD).
+                    Los catálogos de negocio NO son enums: viven en catalog_items (modelo CatalogItem)
+  Models/           CatalogItem, Company, CompanyService, User, Profile, ServiceRequest, ServiceRequestDocument, ServiceRequestMember,
                     DocumentRead, CounterpartyType, UserCounterparty,
                     MeetingDocument, MeetingAssistant, MeetingSignature, MeetingEvidence,
                     Support\{Ticket, Message, Attachment, Event, Category, CannedResponse, Setting, AttentionLog}
@@ -154,7 +155,9 @@ Respuesta IA: llega por webhook → `ai_response_status = Pendiente` → el oper
 
 ## 3. Modelo de datos v2 y mapeo desde v1
 
-Principios: **conservar los UUID y los IDs enteros**, conservar `code`, conservar los strings de estado/resultado/roles (los enums se respaldan con los mismos valores), sin `enum` de MySQL (columnas `string` + enum PHP), claves foráneas reales, `softDeletes` en solicitudes y actas.
+Principios: **conservar los UUID y los IDs enteros**, conservar `code`, conservar los strings de estado/resultado/roles (los enums y los catálogos se respaldan con los mismos valores), sin `enum` de MySQL (columnas `string` + enum PHP o valor de catálogo), claves foráneas reales, `softDeletes` en solicitudes y actas.
+
+**Todo dinámico y configurable** (decisión del 2026-11-27): los catálogos de negocio viven en `catalog_items` (editables por Root, con etiqueta, color, orden, activo, valor por defecto y reglas en `settings`, p. ej. el largo de la cédula y del NIT que v1 tenía escrito en el formulario); los roles y su matriz de permisos viven en la base y se editan en la app; el código autoriza solo por permiso. Ver las reglas en `CLAUDE.md` §2.
 
 | Tabla v2 | Origen v1 | Notas del ETL |
 |---|---|---|
@@ -235,12 +238,12 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 - `RoleSeeder` + `PermissionSeeder` **idempotentes** desde `RoleName`/`Permission`; matriz rol→permiso replicada de `role_has_permissions` de producción (P1).
 - Policies base y `Gate::before` para Root.
 **Terminado cuando:** `migrate:fresh --seed` limpio; tests de enums, relaciones y policies en verde.
-**Decisiones tomadas en el P2:** las tablas `support_*` se crean en el **P11** (se portan con su migración de v1, sin tocar archivos de otros paquetes); `RolesAndPermissionsSeeder` no borra roles ni permisos desconocidos (los avisa); los tipos de contraparte se siembran desde `database/seeders/data/counterparty_types.json` (copia del catálogo de producción) y el seeder no pisa cambios hechos desde la aplicación; el historial de solicitudes (§5.5) ya registra el ciclo de vida desde el modelo.
+**Decisiones tomadas en el P2:** las tablas `support_*` se crean en el **P11** (se portan con su migración de v1, sin tocar archivos de otros paquetes); catálogos y roles son configurables (ver §3, *Todo dinámico y configurable*): `CatalogSeeder` y `RolesAndPermissionsSeeder` siembran desde `database/seeders/data/*.json` los valores y la matriz de producción y **solo crean lo que falta**; el alcance de datos pasó de nombres de rol a tres permisos nuevos (`service.scope.all` para Root, Operador y soporte administrativo; `service.scope.company` para Admin; `scope.assigned_companies` para el Oficial), que el ETL asigna con la matriz; los tipos de contraparte se siembran desde `database/seeders/data/counterparty_types.json` (copia del catálogo de producción) y el seeder no pisa cambios hechos desde la aplicación; el historial de solicitudes (§5.5) ya registra el ciclo de vida desde el modelo.
 
 ### P3 — Autenticación, usuarios, clientes y catálogos
 **Agente:** `fullstack-developer`. **Depende de:** P2. **Leer de v1:** `Livewire/Admin/Users/*`, `Livewire/Admin/Clients/*`, `Livewire/Oficial/Clients/*`, `Livewire/Admin/CounterpartyTypes/*`, `Services/{UsersService,CompaniesService,CounterpartyTypeService}.php`, `Mail/Admin/NotificationNewUserMail.php`, `Http/Controllers/User/ProfileController.php`.
 - Login, recuperar contraseña, **MFA por app** (Filament), perfil con **carga de firma** (imagen usada en el concepto PDF).
-- Recursos: Usuarios (Root), Clientes + usuarios del cliente + contrapartes permitidas (Operador/Root; **sin** los campos de servicios y tarifas por tipo de prueba de v1), "Mis clientes" del Oficial (solo asignados), Tipos de contraparte con editor de `document_config` (oculto/opcional/obligatorio por Natural/Jurídica), Roles y permisos.
+- Recursos: Usuarios (Root), Clientes + usuarios del cliente + contrapartes permitidas (Operador/Root; **sin** los campos de servicios y tarifas por tipo de prueba de v1), "Mis clientes" del Oficial (solo asignados), Tipos de contraparte con editor de `document_config` (oculto/opcional/obligatorio por cada tipo de persona y cada documento del catálogo `document_kinds`), **Roles y permisos** (crear y renombrar roles, asignar permisos, incluidos los de alcance de datos) y **Catálogos** (un recurso para editar los ítems de cada catálogo de `App\Enums\Catalog`: etiqueta, color, orden, activo, por defecto y reglas; el `value` no se edita si ya está en uso).
 - Correo de bienvenida al crear usuario.
 **Tests:** cada rol solo ve y crea lo que le corresponde; un Oficial no accede a clientes no asignados.
 

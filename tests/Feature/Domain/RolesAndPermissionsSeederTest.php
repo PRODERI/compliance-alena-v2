@@ -1,47 +1,54 @@
 <?php
 
 use App\Enums\Permission;
-use App\Enums\RoleName;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Spatie\Permission\Models\Permission as PermissionModel;
 use Spatie\Permission\Models\Role;
 
 use function Pest\Laravel\seed;
 
 beforeEach(fn () => seed(RolesAndPermissionsSeeder::class));
 
-it('crea todos los roles y permisos de los enums', function () {
-    expect(Role::count())->toBe(count(RoleName::cases()))
-        ->and(Spatie\Permission\Models\Permission::count())->toBe(count(Permission::cases()));
+it('crea los permisos que el código verifica y los roles iniciales', function () {
+    expect(PermissionModel::count())->toBe(count(Permission::cases()))
+        ->and(Role::pluck('name')->sort()->values()->all())->toBe([
+            'Admin', 'Empleados', 'Oficial de Cumplimiento', 'Operador', 'Root', 'Standard', 'acoficum', 'soporte_administrativo',
+        ]);
 });
 
-it('es idempotente', function () {
-    seed(RolesAndPermissionsSeeder::class);
-
-    expect(Role::count())->toBe(count(RoleName::cases()))
-        ->and(Role::findByName('Admin')->permissions)->toHaveCount(count(RoleName::Admin->permissions()));
-});
-
-it('replica la matriz rol → permiso de producción', function (RoleName $role, array $expected) {
-    $actual = Role::findByName($role->value)->permissions->pluck('name')->sort()->values()->all();
+it('replica la matriz rol → permiso de producción', function (string $role, array $expected) {
+    $actual = Role::findByName($role)->permissions->pluck('name')->sort()->values()->all();
 
     expect($actual)->toBe(collect($expected)->sort()->values()->all());
 })->with([
-    'Standard' => [RoleName::Standard, ['service.report', 'service.requests', 'service.statistics']],
-    'Operador' => [RoleName::Operator, ['operador.service']],
-    'Empleados' => [RoleName::Employees, ['empleados.actas.create', 'empleados.actas.delete', 'empleados.actas.edit', 'empleados.actas.index']],
-    'Admin' => [RoleName::Admin, ['admin', 'root.user.index', 'service.report', 'service.requests', 'service.statistics', 'users.create', 'users.destroy', 'users.edit', 'users.index']],
-    'Oficial' => [RoleName::ComplianceOfficer, ['Oficial de Cumplimiento', 'empleados.actas.create', 'empleados.actas.delete', 'empleados.actas.edit', 'empleados.actas.index', 'operador.client.index', 'operador.service', 'service.report', 'service.statistics']],
+    'Standard' => ['Standard', ['service.report', 'service.requests', 'service.statistics']],
+    'Operador' => ['Operador', ['operador.service', 'service.scope.all']],
+    'Empleados' => ['Empleados', ['empleados.actas.create', 'empleados.actas.delete', 'empleados.actas.edit', 'empleados.actas.index']],
+    'Admin' => ['Admin', ['admin', 'root.user.index', 'service.report', 'service.requests', 'service.scope.company', 'service.statistics', 'users.create', 'users.destroy', 'users.edit', 'users.index']],
+    'Oficial' => ['Oficial de Cumplimiento', ['Oficial de Cumplimiento', 'empleados.actas.create', 'empleados.actas.delete', 'empleados.actas.edit', 'empleados.actas.index', 'operador.client.index', 'operador.service', 'scope.assigned_companies', 'service.report', 'service.statistics']],
 ]);
+
+it('no pisa los permisos editados desde la aplicación', function () {
+    $operator = Role::findByName('Operador');
+    $operator->givePermissionTo('service.history');
+    $operator->revokePermissionTo('service.scope.all');
+
+    seed(RolesAndPermissionsSeeder::class);
+
+    expect(Role::findByName('Operador')->permissions->pluck('name')->sort()->values()->all())
+        ->toBe(['operador.service', 'service.history']);
+});
+
+it('no recrea ni toca roles creados o renombrados en la aplicación', function () {
+    Role::create(['name' => 'Auditor externo', 'guard_name' => 'web', 'title' => 'Auditor']);
+
+    seed(RolesAndPermissionsSeeder::class);
+
+    expect(Role::where('name', 'Auditor externo')->value('title'))->toBe('Auditor')
+        ->and(Role::count())->toBe(9);
+});
 
 it('da a Root el permiso del historial de solicitudes', function () {
     expect(Role::findByName('Root')->hasPermissionTo(Permission::ServiceHistory->value))->toBeTrue()
         ->and(Role::findByName('Operador')->hasPermissionTo(Permission::ServiceHistory->value))->toBeFalse();
-});
-
-it('no toca roles que no conoce', function () {
-    Role::create(['name' => 'Contador', 'guard_name' => 'web']);
-
-    seed(RolesAndPermissionsSeeder::class);
-
-    expect(Role::where('name', 'Contador')->exists())->toBeTrue();
 });

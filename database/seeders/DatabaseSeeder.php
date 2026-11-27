@@ -7,13 +7,14 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Solo catálogos. Los usuarios y empresas reales llegan por el ETL (P7); para desarrollo
-     * local, crear datos con las factories desde tinker o un seeder no commiteado.
+     * Solo configuración inicial (roles, catálogos). Todos los seeders son idempotentes y no pisan
+     * lo editado desde la aplicación. Usuarios y empresas reales llegan por el ETL (P7).
      */
     public function run(): void
     {
         $this->call([
             RolesAndPermissionsSeeder::class,
+            CatalogSeeder::class,
             CounterpartyTypeSeeder::class,
         ]);
     }

@@ -11,7 +11,7 @@ class MeetingDocumentPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo(Permission::ActasIndex->value);
+        return $user->checkPermissionTo(Permission::ActasIndex->value);
     }
 
     public function view(User $user, MeetingDocument $meetingDocument): bool
@@ -21,17 +21,17 @@ class MeetingDocumentPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo(Permission::ActasCreate->value);
+        return $user->checkPermissionTo(Permission::ActasCreate->value);
     }
 
     public function update(User $user, MeetingDocument $meetingDocument): bool
     {
-        return $user->hasPermissionTo(Permission::ActasEdit->value) && $this->reaches($user, $meetingDocument);
+        return $user->checkPermissionTo(Permission::ActasEdit->value) && $this->reaches($user, $meetingDocument);
     }
 
     public function delete(User $user, MeetingDocument $meetingDocument): bool
     {
-        return $user->hasPermissionTo(Permission::ActasDelete->value) && $this->reaches($user, $meetingDocument);
+        return $user->checkPermissionTo(Permission::ActasDelete->value) && $this->reaches($user, $meetingDocument);
     }
 
     private function reaches(User $user, MeetingDocument $meetingDocument): bool

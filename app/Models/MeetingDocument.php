@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\MeetingModality;
 use App\Enums\MeetingSignatureStatus;
 use Database\Factories\MeetingDocumentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -31,7 +30,6 @@ class MeetingDocument extends Model
     {
         return [
             'date' => 'date',
-            'modality' => MeetingModality::class,
             'signature_status' => MeetingSignatureStatus::class,
         ];
     }

@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Enums\RoleName;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -35,9 +34,9 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => ['is_active' => false]);
     }
 
-    /** Requiere que RolesAndPermissionsSeeder ya haya corrido. */
-    public function withRole(RoleName $role): static
+    /** Requiere que el rol exista (RolesAndPermissionsSeeder). */
+    public function withRole(string $role): static
     {
-        return $this->afterCreating(fn (User $user) => $user->assignRole($role->value));
+        return $this->afterCreating(fn (User $user) => $user->assignRole($role));
     }
 }

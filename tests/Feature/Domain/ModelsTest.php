@@ -1,15 +1,12 @@
 <?php
 
-use App\Enums\MeetingAssistantType;
-use App\Enums\ServiceRequestDocumentKind;
-use App\Enums\ServiceRequestResult;
 use App\Enums\ServiceRequestStatus;
-use App\Enums\ServiceType;
 use App\Models\Company;
 use App\Models\MeetingAssistant;
 use App\Models\MeetingDocument;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use Database\Seeders\CatalogSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
@@ -21,14 +18,21 @@ it('migra y siembra desde cero', function () {
     seed(DatabaseSeeder::class);
 
     expect(DB::table('counterparty_types')->count())->toBe(16)
-        ->and(DB::table('roles')->count())->toBe(8);
+        ->and(DB::table('roles')->count())->toBe(8)
+        ->and(DB::table('catalog_items')->count())->toBe(44);
 });
 
-it('guarda los enums con los strings de v1', function () {
+it('toma el resultado por defecto del catálogo', function () {
+    seed(CatalogSeeder::class);
+
+    expect(ServiceRequest::factory()->create()->result)->toBe('Sin Definir');
+});
+
+it('guarda los valores con los strings de v1', function () {
     $request = ServiceRequest::factory()->create([
-        'type_service' => ServiceType::EnhancedDueDiligence,
+        'type_service' => 'Debida Diligencia Intensificada',
         'status' => ServiceRequestStatus::CancelledByClient,
-        'result' => ServiceRequestResult::UnderReview,
+        'result' => 'Para revisión',
     ]);
 
     $row = DB::table('service_requests')->where('id', $request->id)->sole(['type_service', 'status', 'result']);
@@ -43,25 +47,25 @@ it('guarda los enums con los strings de v1', function () {
 it('relaciona solicitudes con usuario, empresa, operador, documentos y miembros', function () {
     $operator = User::factory()->create();
     $request = ServiceRequest::factory()->create(['user_operador_id' => $operator->id]);
-    $request->documents()->create(['kind' => ServiceRequestDocumentKind::Rut, 'disk' => 's3', 'path' => 'formats/rut.pdf']);
+    $request->documents()->create(['kind' => 'rut_file', 'disk' => 's3', 'path' => 'formats/rut.pdf']);
     $request->members()->create(['name' => 'Miembro', 'role' => 'accionista ']);
 
     $request->refresh();
 
     expect($request->operator->is($operator))->toBeTrue()
         ->and($request->user->company)->toBeInstanceOf(Company::class)
-        ->and($request->documents->first()->kind)->toBe(ServiceRequestDocumentKind::Rut)
+        ->and($request->documents->first()->kind)->toBe('rut_file')
         ->and($request->members->first()->role)->toBe('accionista ');
 });
 
 it('relaciona actas, asistentes y firmas', function () {
     $acta = MeetingDocument::factory()->create();
     $assistant = MeetingAssistant::factory()->create();
-    $acta->assistants()->attach($assistant, ['type' => MeetingAssistantType::Organizer->value]);
+    $acta->assistants()->attach($assistant, ['type' => 'Organizador']);
 
     $signature = $acta->signatures()->first();
 
-    expect($acta->assistants->first()->signature->type)->toBe(MeetingAssistantType::Organizer)
+    expect($acta->assistants->first()->signature->type)->toBe('Organizador')
         ->and($signature->approved)->toBeNull()
         ->and($signature->assistant->is($assistant))->toBeTrue();
 });

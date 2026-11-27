@@ -3,16 +3,16 @@
 namespace Database\Seeders;
 
 use App\Enums\Permission;
-use App\Enums\RoleName;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission as PermissionModel;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Única fuente de roles y permisos, desde los enums. Idempotente: se puede correr en cada despliegue.
- * Sincroniza los permisos de cada rol con RoleName::permissions(); no borra roles ni permisos que no
- * conozca (los reporta para que una persona decida).
+ * Idempotente y seguro para correr en cada despliegue:
+ * - crea los permisos que el código verifica (enum Permission) que falten;
+ * - crea los roles de database/seeders/data/roles.json que falten, con sus permisos iniciales
+ *   (matriz de producción). Un rol que ya existe no se toca: sus permisos se administran en la app.
  */
 class RolesAndPermissionsSeeder extends Seeder
 {
@@ -24,17 +24,18 @@ class RolesAndPermissionsSeeder extends Seeder
             PermissionModel::findOrCreate($permission->value, 'web');
         }
 
-        foreach (RoleName::cases() as $roleName) {
-            Role::findOrCreate($roleName->value, 'web')
-                ->syncPermissions(array_map(fn (Permission $p) => $p->value, $roleName->permissions()));
-        }
+        /** @var list<array{name: string, title: string, permissions: list<string>}> $roles */
+        $roles = json_decode((string) file_get_contents(database_path('seeders/data/roles.json')), true, flags: JSON_THROW_ON_ERROR);
 
-        $unknownRoles = Role::query()->whereNotIn('name', array_column(RoleName::cases(), 'value'))->pluck('name');
-        $unknownPermissions = PermissionModel::query()->whereNotIn('name', array_column(Permission::cases(), 'value'))->pluck('name');
+        foreach ($roles as $definition) {
+            $role = Role::firstOrCreate(
+                ['name' => $definition['name'], 'guard_name' => 'web'],
+                ['title' => $definition['title']],
+            );
 
-        if ($unknownRoles->isNotEmpty() || $unknownPermissions->isNotEmpty()) {
-            $this->command?->warn('Roles o permisos que no están en los enums (no se tocaron): '
-                .$unknownRoles->merge($unknownPermissions)->implode(', '));
+            if ($role->wasRecentlyCreated) {
+                $role->syncPermissions($definition['permissions']);
+            }
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();

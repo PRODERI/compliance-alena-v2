@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\RoleName;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
@@ -49,11 +48,6 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function fullName(): string
     {
         return trim($this->name.' '.$this->lastname);
-    }
-
-    public function hasRoleName(RoleName $role): bool
-    {
-        return $this->hasRole($role->value);
     }
 
     /** @return BelongsTo<Company, $this> */

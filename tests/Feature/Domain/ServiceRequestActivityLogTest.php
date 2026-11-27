@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\ServiceRequestResult;
 use App\Enums\ServiceRequestStatus;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -23,7 +22,7 @@ it('registra la creación y los cambios de estado con quién los hizo', function
 
     actingAs($operator);
     $request->update(['status' => ServiceRequestStatus::InProcess, 'user_operador_id' => $operator->id]);
-    $request->update(['status' => ServiceRequestStatus::Done, 'result' => ServiceRequestResult::Favorable]);
+    $request->update(['status' => ServiceRequestStatus::Done, 'result' => 'Favorable']);
 
     $log = requestLog($request);
 

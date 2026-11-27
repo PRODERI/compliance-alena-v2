@@ -3,13 +3,9 @@
 namespace App\Models;
 
 use App\Enums\AiResponseStatus;
-use App\Enums\DocumentType;
+use App\Enums\Catalog;
 use App\Enums\Permission;
-use App\Enums\PersonType;
-use App\Enums\RoleName;
-use App\Enums\ServiceRequestResult;
 use App\Enums\ServiceRequestStatus;
-use App\Enums\ServiceType;
 use Database\Factories\ServiceRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -39,20 +35,23 @@ class ServiceRequest extends Model
     /** Nombre del log del historial de solicitudes (mismo que v1). */
     public const ACTIVITY_LOG = 'solicitudes';
 
-    /** Mismos valores por defecto que la tabla, para que el historial no registre cambios fantasma. */
+    /** Mismo valor por defecto que la tabla, para que el historial no registre cambios fantasma. */
     protected $attributes = [
         'status' => 'Pendiente',
-        'result' => 'Sin Definir',
     ];
+
+    /** type_service, result, type_document y person_type son valores de catálogos editables (App\Enums\Catalog). */
+    protected static function booted(): void
+    {
+        static::creating(function (self $request) {
+            $request->result ??= CatalogItem::defaultValue(Catalog::Results);
+        });
+    }
 
     protected function casts(): array
     {
         return [
-            'type_service' => ServiceType::class,
-            'type_document' => DocumentType::class,
-            'person_type' => PersonType::class,
             'status' => ServiceRequestStatus::class,
-            'result' => ServiceRequestResult::class,
             'ai_response_status' => AiResponseStatus::class,
             'ai_response' => 'array',
             'is_pep' => 'boolean',
@@ -87,19 +86,19 @@ class ServiceRequest extends Model
     }
 
     /**
-     * Solicitudes que el usuario puede ver: Root y operadores todas; el Oficial las de sus empresas
-     * asignadas; el Admin las de su empresa; quien crea solicitudes, las propias.
+     * Solicitudes que el usuario puede ver, según los permisos de alcance que tenga su rol (configurables):
+     * todas, las de sus empresas asignadas, las de su empresa o, con service.requests, las propias.
      *
      * @param  Builder<self>  $query
      */
     #[Scope]
     protected function visibleTo(Builder $query, User $user): void
     {
-        if ($user->hasRoleName(RoleName::Root)) {
+        if ($user->hasAnyPermission([Permission::Root->value, Permission::ScopeAllRequests->value])) {
             return;
         }
 
-        if ($user->hasRoleName(RoleName::ComplianceOfficer)) {
+        if ($user->checkPermissionTo(Permission::ScopeAssignedCompanies->value)) {
             $query->whereHas('user', fn (Builder $users) => $users->whereIn(
                 'company_id',
                 $user->assignedCompanies()->select('companies.id'),
@@ -108,17 +107,13 @@ class ServiceRequest extends Model
             return;
         }
 
-        if ($user->hasPermissionTo(Permission::OperatorService->value)) {
-            return;
-        }
-
-        if ($user->hasRoleName(RoleName::Admin)) {
+        if ($user->checkPermissionTo(Permission::ScopeCompanyRequests->value)) {
             $query->whereHas('user', fn (Builder $users) => $users->where('company_id', $user->company_id));
 
             return;
         }
 
-        if ($user->hasPermissionTo(Permission::ServiceRequests->value)) {
+        if ($user->checkPermissionTo(Permission::ServiceRequests->value)) {
             $query->where('user_id', $user->id);
 
             return;

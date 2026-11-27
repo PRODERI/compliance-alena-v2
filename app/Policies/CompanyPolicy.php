@@ -3,16 +3,15 @@
 namespace App\Policies;
 
 use App\Enums\Permission;
-use App\Enums\RoleName;
 use App\Models\Company;
 use App\Models\User;
 
-/** El Oficial de Cumplimiento solo llega a las empresas que tiene asignadas. */
+/** Con el permiso scope.assigned_companies (p. ej. el Oficial) solo se llega a las empresas asignadas. */
 class CompanyPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasPermissionTo(Permission::ClientIndex->value);
+        return $user->checkPermissionTo(Permission::ClientIndex->value);
     }
 
     public function view(User $user, Company $company): bool
@@ -22,17 +21,17 @@ class CompanyPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo(Permission::ClientCreate->value);
+        return $user->checkPermissionTo(Permission::ClientCreate->value);
     }
 
     public function update(User $user, Company $company): bool
     {
-        return $user->hasPermissionTo(Permission::ClientEdit->value) && $this->reaches($user, $company);
+        return $user->checkPermissionTo(Permission::ClientEdit->value) && $this->reaches($user, $company);
     }
 
     private function reaches(User $user, Company $company): bool
     {
-        if (! $user->hasRoleName(RoleName::ComplianceOfficer)) {
+        if (! $user->checkPermissionTo(Permission::ScopeAssignedCompanies->value)) {
             return true;
         }
 

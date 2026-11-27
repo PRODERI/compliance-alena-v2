@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Enums\MeetingModality;
 use App\Enums\MeetingSignatureStatus;
 use App\Models\Company;
 use App\Models\MeetingDocument;
@@ -23,7 +22,7 @@ class MeetingDocumentFactory extends Factory
             'date' => fake()->date(),
             'date_start' => '09:00:00',
             'date_end' => '10:00:00',
-            'modality' => MeetingModality::Virtual,
+            'modality' => 'virtual',
             'objective' => fake()->paragraph(),
             'company_id' => Company::factory(),
             'user_id' => User::factory(),

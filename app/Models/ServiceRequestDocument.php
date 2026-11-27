@@ -13,9 +13,14 @@ class ServiceRequestDocument extends Model
     protected function casts(): array
     {
         return [
-            'kind' => ServiceRequestDocumentKind::class,
             'position' => 'integer',
         ];
+    }
+
+    /** Archivo del propio flujo (informe, concepto, DDI) o null si es un documento del catálogo document_kinds. */
+    public function systemKind(): ?ServiceRequestDocumentKind
+    {
+        return ServiceRequestDocumentKind::tryFrom($this->kind);
     }
 
     /** @return BelongsTo<ServiceRequest, $this> */

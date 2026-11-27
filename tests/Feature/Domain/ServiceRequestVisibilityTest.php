@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\RoleName;
 use App\Models\Company;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -19,9 +18,9 @@ function visibilityScenario(): array
 
     $companyA = Company::factory()->create();
     $companyB = Company::factory()->create();
-    $standardA = User::factory()->for($companyA)->withRole(RoleName::Standard)->create();
-    $otherA = User::factory()->for($companyA)->withRole(RoleName::Standard)->create();
-    $standardB = User::factory()->for($companyB)->withRole(RoleName::Standard)->create();
+    $standardA = User::factory()->for($companyA)->withRole('Standard')->create();
+    $otherA = User::factory()->for($companyA)->withRole('Standard')->create();
+    $standardB = User::factory()->for($companyB)->withRole('Standard')->create();
 
     return [
         'companyA' => $companyA,
@@ -53,29 +52,29 @@ it('Standard solo ve sus solicitudes', function () {
 
 it('Admin ve las de su empresa', function () {
     $s = visibilityScenario();
-    $admin = User::factory()->for($s['companyA'])->withRole(RoleName::Admin)->create();
+    $admin = User::factory()->for($s['companyA'])->withRole('Admin')->create();
 
     expect(visibleIds($admin))->toBe(idsOf($s['ownA'], $s['colleagueA']));
 });
 
 it('Oficial ve solo las de sus empresas asignadas', function () {
     $s = visibilityScenario();
-    $officer = User::factory()->withRole(RoleName::ComplianceOfficer)->create();
+    $officer = User::factory()->withRole('Oficial de Cumplimiento')->create();
     $officer->assignedCompanies()->attach($s['companyB']);
 
     expect(visibleIds($officer))->toBe(idsOf($s['fromB']));
 });
 
-it('Operador, soporte administrativo y Root ven todas', function (RoleName $role) {
+it('Operador, soporte administrativo y Root ven todas', function (string $role) {
     $s = visibilityScenario();
     $user = User::factory()->withRole($role)->create();
 
     expect(visibleIds($user))->toBe(idsOf($s['ownA'], $s['colleagueA'], $s['fromB']));
-})->with([RoleName::Operator, RoleName::SupportAdmin, RoleName::Root]);
+})->with(['Operador', 'soporte_administrativo', 'Root']);
 
 it('Empleados no ven solicitudes', function () {
     visibilityScenario();
-    $employee = User::factory()->withRole(RoleName::Employees)->create();
+    $employee = User::factory()->withRole('Empleados')->create();
 
     expect(visibleIds($employee))->toBe([]);
 });
@@ -90,8 +89,8 @@ it('la policy aplica el mismo alcance', function () {
 
 it('el historial exige su permiso propio', function () {
     seed(RolesAndPermissionsSeeder::class);
-    $root = User::factory()->withRole(RoleName::Root)->create();
-    $operator = User::factory()->withRole(RoleName::Operator)->create();
+    $root = User::factory()->withRole('Root')->create();
+    $operator = User::factory()->withRole('Operador')->create();
 
     expect($root->can('viewHistory', ServiceRequest::class))->toBeTrue()
         ->and($operator->can('viewHistory', ServiceRequest::class))->toBeFalse();

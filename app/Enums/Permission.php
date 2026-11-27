@@ -5,8 +5,9 @@ namespace App\Enums;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Permisos de v2. Mismos nombres que permissions.name en producción. Salen contador, administrativo,
- * management y operador.provider.* (D2, D3).
+ * Capacidades que el código verifica. Mismos nombres que permissions.name en producción (salen contador,
+ * administrativo, management y operador.provider.*). Qué rol tiene cada permiso se configura en la
+ * aplicación; el código nunca pregunta por el nombre de un rol.
  */
 enum Permission: string implements HasLabel
 {
@@ -20,6 +21,10 @@ enum Permission: string implements HasLabel
     case ServiceStatistics = 'service.statistics';
     case ServiceHistory = 'service.history';
     case OperatorService = 'operador.service';
+
+    case ScopeAllRequests = 'service.scope.all';
+    case ScopeCompanyRequests = 'service.scope.company';
+    case ScopeAssignedCompanies = 'scope.assigned_companies';
 
     case ClientIndex = 'operador.client.index';
     case ClientCreate = 'operador.client.create';
@@ -60,6 +65,9 @@ enum Permission: string implements HasLabel
             self::ServiceStatistics => 'Ver estadísticas',
             self::ServiceHistory => 'Historial de solicitudes',
             self::OperatorService => 'Operar solicitudes',
+            self::ScopeAllRequests => 'Ver solicitudes de todas las empresas',
+            self::ScopeCompanyRequests => 'Ver solicitudes de su empresa',
+            self::ScopeAssignedCompanies => 'Limitar a las empresas asignadas',
             self::ClientIndex => 'Ver clientes',
             self::ClientCreate => 'Crear clientes',
             self::ClientEdit => 'Editar clientes',

@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\CompanyIdentificationType;
 use Database\Factories\CompanyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -20,7 +19,6 @@ class Company extends Model
     protected function casts(): array
     {
         return [
-            'identification_type' => CompanyIdentificationType::class,
             'is_active' => 'boolean',
         ];
     }

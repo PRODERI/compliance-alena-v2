@@ -21,11 +21,11 @@ class ServiceRequestPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasPermissionTo(Permission::ServiceRequests->value);
+        return $user->checkPermissionTo(Permission::ServiceRequests->value);
     }
 
     public function viewHistory(User $user): bool
     {
-        return $user->hasPermissionTo(Permission::ServiceHistory->value);
+        return $user->checkPermissionTo(Permission::ServiceHistory->value);
     }
 }
