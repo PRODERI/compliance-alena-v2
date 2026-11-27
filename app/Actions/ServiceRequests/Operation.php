@@ -47,6 +47,7 @@ abstract class Operation
             $request->documents()->create([
                 'kind' => $kind->value,
                 'position' => $position,
+                'source_shape' => count($paths) > 1 ? 'list' : 'string',
                 'disk' => $asUrl ? DocumentStorage::URL_DISK : $this->storage->disk(),
                 'path' => $path,
                 'original_name' => $asUrl ? null : basename($path),

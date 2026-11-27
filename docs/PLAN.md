@@ -340,6 +340,13 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 - `legacy:verify`: conteos por tabla y por estado v1 vs v2, sumas de control, muestra aleatoria de 50 solicitudes y 20 actas comparadas campo a campo, archivos referenciados existentes en el disco. Sale con código ≠ 0 si algo no cuadra.
 - Tests con un **fixture de base v1** (subset anonimizado generado por factories con los formatos raros detectados en P1).
 **Terminado cuando:** `legacy:import` + `legacy:verify` corren limpios dos veces seguidas sobre la copia anonimizada.
+**Hecho en el P7:** ver [`docs/migracion-datos.md`](migracion-datos.md) (etapas, ensayo con la copia de producción y pasos del día del corte). Decisiones:
+- Los documentos guardan su **forma original** (`source_shape`, `source_key`). Los JSON de v1 (`formats`, `result_document`, `members`) se reconstruyen idénticos: 0 diferencias en las 4.846 solicitudes de producción.
+  - Esto corrige el webhook del P4, que aplanaba `{uuid: ruta}` a `ruta`.
+  - Los documentos nuevos imitan la forma de v1.
+- Las equivalencias de contrapartes están en `config/legacy.php`. Lo que no coincide pasa a "Otros" con el texto original en `counterparty_detail`.
+- El ensayo se hizo con la copia **real** (no anonimizada) en Docker local, mostrando solo conteos e IDs internos. Para staging (P10) sigue haciendo falta la copia anonimizada.
+- Soporte se agrega a `legacy:import` con el P11.
 
 ### P8 — Actas de reunión
 **Agente:** `fullstack-developer`. **Depende de:** P3 (puede ir en paralelo a P4–P6). **Leer de v1:** `Http/Controllers/MettingDocument/MettingDocumentController.php`, `Livewire/MettingDocument/*`, `Models/MettingDocument/*`, `Jobs/{SendMettingDocumentSignatureEmail,SendSignedMettingDocumentPDF,DeletePreviewPDF,DeleteSignedMettingDocumentPDF}.php`, `Mail/MettingDocument/*`, vistas `metting-document/*` y del PDF.

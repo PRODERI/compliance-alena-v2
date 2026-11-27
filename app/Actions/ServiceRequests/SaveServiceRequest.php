@@ -83,6 +83,8 @@ class SaveServiceRequest
                 $request->documents()->where('kind', $kind)->delete();
                 $request->documents()->create([
                     'kind' => $kind,
+                    'source_key' => (string) Str::uuid(),
+                    'source_shape' => 'object',
                     'disk' => $this->storage->disk(),
                     'path' => $path,
                     'original_name' => basename($path),

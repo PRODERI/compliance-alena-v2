@@ -14,9 +14,10 @@ it('envía el payload con la forma de v1', function () {
     Http::fake(['diligence.test/*' => Http::response(['ok' => true])]);
 
     $request = ServiceRequest::factory()->create(['code' => 'OSR123']);
-    $request->documents()->create(['kind' => 'rut_file', 'disk' => 's3', 'path' => 'CONSULTORES/A/rut.pdf']);
-    $request->documents()->create(['kind' => 'ddi_additional_files', 'disk' => 's3', 'path' => 'ddi/1.pdf', 'position' => 0]);
-    $request->documents()->create(['kind' => 'ddi_additional_files', 'disk' => 's3', 'path' => 'ddi/2.pdf', 'position' => 1]);
+    $request->documents()->create(['kind' => 'rut_file', 'source_key' => 'u-1', 'disk' => 's3', 'path' => 'CONSULTORES/A/rut.pdf']);
+    $request->documents()->create(['kind' => 'rut_file', 'source_key' => 'u-2', 'position' => 1, 'disk' => 's3', 'path' => 'CONSULTORES/A/rut-2.pdf']);
+    $request->documents()->create(['kind' => 'ddi_additional_files', 'source_shape' => 'list', 'disk' => 's3', 'path' => 'ddi/1.pdf', 'position' => 0]);
+    $request->documents()->create(['kind' => 'ddi_additional_files', 'source_shape' => 'list', 'disk' => 's3', 'path' => 'ddi/2.pdf', 'position' => 1]);
     $request->documents()->create(['kind' => 'result_document', 'disk' => 's3', 'path' => 'informe.pdf']);
     $request->members()->create(['repeater_key' => 'abc-1', 'name' => 'ANA', 'role' => 'accionista ', 'type_document' => 'NIT', 'identification_number' => '1']);
 
@@ -33,7 +34,7 @@ it('envía el payload con la forma de v1', function () {
             ]
             && $payload['code'] === 'OSR123'
             && $payload['status'] === 'Pendiente'
-            && $payload['formats'] === ['rut_file' => 'CONSULTORES/A/rut.pdf', 'ddi_additional_files' => ['ddi/1.pdf', 'ddi/2.pdf']]
+            && $payload['formats'] === ['rut_file' => ['u-1' => 'CONSULTORES/A/rut.pdf', 'u-2' => 'CONSULTORES/A/rut-2.pdf'], 'ddi_additional_files' => ['ddi/1.pdf', 'ddi/2.pdf']]
             && $payload['members'] === ['abc-1' => ['type_document' => 'NIT', 'identification_number' => '1', 'name' => 'ANA', 'role' => 'accionista ']]
             && array_keys($payload['company']) === ['id', 'name'];
     });

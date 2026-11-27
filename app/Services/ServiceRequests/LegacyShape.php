@@ -6,38 +6,48 @@ use App\Enums\ServiceRequestDocumentKind;
 use App\Models\ServiceRequest;
 use App\Models\ServiceRequestDocument;
 use App\Models\ServiceRequestMember;
+use Illuminate\Support\Collection;
 
 /**
- * Reconstruye los JSON `formats` y `members` con la forma que tenían en v1, para los contratos externos
- * que la esperan (webhook de Alena Diligence; vistas por cliente del P12).
+ * Reconstruye los JSON de v1 (`formats`, `members`, `result_document`) con la misma forma y orden que se
+ * guardaban, para los contratos externos que los esperan (webhook de Alena Diligence; vistas por cliente
+ * del P12). La forma de cada archivo está en source_shape / source_key (ver la migración).
  */
 class LegacyShape
 {
-    /**
-     * `formats`: { clave_de_carga: ruta } y `ddi_additional_files`: [rutas], en el orden en que se cargaron.
-     *
-     * @return array<string, string|list<string>>
-     */
+    /** @return array<string, mixed> */
     public function formats(ServiceRequest $request): array
     {
-        $formats = [];
-
-        $request->documents
+        return $request->documents
             ->sortBy('id')
-            ->filter(fn (ServiceRequestDocument $document) => ! in_array($document->systemKind(), [
+            ->reject(fn (ServiceRequestDocument $document) => in_array($document->systemKind(), [
                 ServiceRequestDocumentKind::ResultReport, ServiceRequestDocumentKind::Concept, ServiceRequestDocumentKind::CustomConcept,
             ], true))
-            ->each(function (ServiceRequestDocument $document) use (&$formats) {
-                if ($document->kind === ServiceRequestDocumentKind::DdiAdditional->value) {
-                    $formats[$document->kind][] = $document->path;
+            ->groupBy('kind')
+            ->map(fn (Collection $documents) => $this->value($documents))
+            ->all();
+    }
 
-                    return;
-                }
+    /**
+     * `result_document`: una ruta suelta o un arreglo JSON de rutas, como en v1.
+     */
+    public function resultDocument(ServiceRequest $request): ?string
+    {
+        $reports = $request->documents
+            ->where('kind', ServiceRequestDocumentKind::ResultReport->value)
+            ->sortBy('position');
 
-                $formats[$document->kind] = $document->path;
-            });
+        if ($reports->isEmpty()) {
+            return null;
+        }
 
-        return $formats;
+        $value = $this->value($reports->values());
+
+        if (is_string($value)) {
+            return $value;
+        }
+
+        return json_encode(array_values((array) $value), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: null;
     }
 
     /**
@@ -57,5 +67,22 @@ class LegacyShape
                 ],
             ])
             ->all();
+    }
+
+    /** @param  Collection<int, ServiceRequestDocument>  $documents */
+    private function value(Collection $documents): mixed
+    {
+        $documents = $documents->sortBy('position')->values();
+        $first = $documents->first();
+
+        if ($first === null) {
+            return null;
+        }
+
+        return match ($first->source_shape) {
+            'string' => $first->path,
+            'list' => $documents->pluck('path')->all(),
+            default => $documents->mapWithKeys(fn (ServiceRequestDocument $d) => [($d->source_key ?: (string) $d->position) => $d->path])->all(),
+        };
     }
 }
