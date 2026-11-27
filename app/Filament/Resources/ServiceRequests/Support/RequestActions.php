@@ -8,7 +8,9 @@ use App\Enums\ServiceRequestStatus;
 use App\Http\Controllers\ConceptController;
 use App\Models\CatalogItem;
 use App\Models\ServiceRequest;
+use App\Models\User;
 use App\Services\DocumentStorage;
+use App\Services\ServiceRequests\ServiceRequestTimeline;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Support\Enums\Width;
@@ -30,6 +32,25 @@ class RequestActions
                 'personType' => CatalogItem::labelFor(Catalog::PersonTypes, $record->person_type),
                 'documents' => self::documentItems($record, client: true),
             ]));
+    }
+
+    /** Seguimiento: en qué paso va la solicitud y todo lo que le ha pasado, en orden. */
+    public static function tracking(): Action
+    {
+        return Action::make('tracking')->label(__('ui.tracking.action'))->icon(Heroicon::OutlinedMapPin)->color('info')
+            ->modalHeading(fn (ServiceRequest $record) => __('ui.tracking.heading', ['code' => $record->code, 'name' => $record->name_of_the_evaluated]))
+            ->modalSubmitAction(false)->modalCancelActionLabel(__('ui.reports_modal.close'))
+            ->modalWidth(Width::TwoExtraLarge)
+            ->modalContent(fn (ServiceRequest $record) => view('filament.service-requests.tracking', [
+                'request' => $record,
+                'events' => app(ServiceRequestTimeline::class)->for($record, self::viewer()),
+            ]));
+    }
+
+    private static function viewer(): User
+    {
+        /** @var User */
+        return auth()->user();
     }
 
     public static function reports(): Action

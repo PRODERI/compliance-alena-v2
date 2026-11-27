@@ -4,13 +4,11 @@ namespace App\Filament\Pages;
 
 use App\Enums\Catalog;
 use App\Filament\NavigationGroup;
+use App\Filament\Resources\ServiceRequests\Support\RequestActions;
 use App\Filament\Support\HasHelpText;
 use App\Models\CatalogItem;
 use App\Models\ServiceRequest;
-use App\Models\User;
-use App\Services\ServiceRequests\ServiceRequestTimeline;
 use BackedEnum;
-use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -77,18 +75,7 @@ class RequestHistory extends Page implements HasTable
                 TextColumn::make('created_at')->label('Creada')->dateTime('d/m/Y h:i A'),
             ])
             ->recordActions([
-                Action::make('timeline')->label('Ver historial')->icon(Heroicon::OutlinedClock)->button()
-                    ->modalHeading(fn (ServiceRequest $record) => "Historial de {$record->code} · {$record->name_of_the_evaluated}")
-                    ->modalSubmitAction(false)->modalCancelActionLabel('Cerrar')->modalWidth('2xl')
-                    ->modalContent(fn (ServiceRequest $record) => view('filament.pages.request-timeline', [
-                        'events' => app(ServiceRequestTimeline::class)->for($record, self::actor()),
-                    ])),
+                RequestActions::tracking()->name('timeline')->label('Ver historial')->icon(Heroicon::OutlinedClock)->button(),
             ]);
-    }
-
-    private static function actor(): User
-    {
-        /** @var User */
-        return auth()->user();
     }
 }

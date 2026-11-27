@@ -2,12 +2,14 @@
 
 use App\Enums\ServiceRequestStatus;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Resources\ServiceRequests\Pages\ListServiceRequests;
 use App\Filament\Resources\ServiceRequests\ServiceRequestResource;
 use App\Filament\Widgets\QuickActionsWidget;
 use App\Filament\Widgets\SemaforoWidget;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Services\ServiceRequests\ServiceRequestTimeline;
+use Filament\Actions\Testing\TestAction;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -77,4 +79,20 @@ it('los estados llevan ícono además del color', function () {
 
     expect(ServiceRequestStatus::Rejected->getColor())->toBe('gray')
         ->and(ServiceRequestStatus::InProcess->getColor())->toBe('warning');
+});
+
+it('el cliente ve el seguimiento con sus pasos, sin nombres del equipo interno ni la IA', function () {
+    $client = userWithRole('Standard');
+    $operator = userWithRole('Operador');
+    $operator->update(['name' => 'PEDRO', 'lastname' => 'ANALISTA']);
+    $request = ServiceRequest::factory()->for($client)->create();
+
+    actingAs($operator);
+    $request->forceFill(['user_operador_id' => $operator->id, 'status' => ServiceRequestStatus::InProcess, 'ai_response_status' => 'Pendiente'])->save();
+
+    actingAs($client);
+    livewire(ListServiceRequests::class)
+        ->mountAction(TestAction::make('tracking')->table($request))
+        ->assertMountedActionModalSee([__('ui.tracking.steps.analysis'), __('ui.tracking.now'), __('ui.tracking.status_help.2'), 'Operador asignado', __('ui.tracking.team')])
+        ->assertMountedActionModalDontSee(['PEDRO', 'IA']);
 });

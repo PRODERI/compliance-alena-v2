@@ -23,9 +23,10 @@ class ServiceRequestTimeline
     private const INTERNAL_KINDS = ['ai'];
 
     /**
-     * Con $viewer, quita los eventos internos si no tiene el permiso de operador.
+     * Con $viewer, si no tiene el permiso de operador quita los eventos internos y cambia el nombre de quien
+     * actuó por "Equipo de análisis" cuando no es de su empresa.
      *
-     * @return list<array{date: CarbonInterface, title: string, detail: ?string, user: ?string, kind: string, inferred: bool, approximate: bool}>
+     * @return list<array{date: CarbonInterface, title: string, detail: ?string, user: ?string, kind: string, inferred: bool, approximate: bool, company_id: ?string}>
      */
     public function for(ServiceRequest $request, ?User $viewer = null): array
     {
@@ -40,6 +41,10 @@ class ServiceRequestTimeline
 
         if ($viewer !== null && ! $viewer->checkPermissionTo(Permission::OperatorService->value)) {
             $events = array_values(array_filter($events, fn (array $event) => ! in_array($event['kind'], self::INTERNAL_KINDS, true)));
+            // Al cliente no se le muestran los nombres del equipo interno, solo los de su propia empresa.
+            $events = array_map(fn (array $event) => $event['user'] !== null && $event['company_id'] !== $viewer->company_id
+                ? [...$event, 'user' => __('ui.tracking.team')]
+                : $event, $events);
         }
 
         return $events;
@@ -47,7 +52,7 @@ class ServiceRequestTimeline
 
     /**
      * @param  Collection<int, Activity>  $activities
-     * @return list<array{date: CarbonInterface, title: string, detail: ?string, user: ?string, kind: string, inferred: bool, approximate: bool}>
+     * @return list<array{date: CarbonInterface, title: string, detail: ?string, user: ?string, kind: string, inferred: bool, approximate: bool, company_id: ?string}>
      */
     public function build(ServiceRequest $request, Collection $activities): array
     {
@@ -57,12 +62,13 @@ class ServiceRequestTimeline
             ->values()->all();
     }
 
-    /** @return list<array{date: CarbonInterface, title: string, detail: ?string, user: ?string, kind: string, inferred: bool, approximate: bool}> */
+    /** @return list<array{date: CarbonInterface, title: string, detail: ?string, user: ?string, kind: string, inferred: bool, approximate: bool, company_id: ?string}> */
     private function fromActivity(Activity $activity): array
     {
         $new = (array) ($activity->attribute_changes['attributes'] ?? []);
         $old = (array) ($activity->attribute_changes['old'] ?? []);
         $user = $activity->causer instanceof User ? $activity->causer->fullName() : null;
+        $companyId = $activity->causer instanceof User ? $activity->causer->company_id : null;
         $event = fn (string $kind, string $title, ?string $detail = null) => [
             'date' => $activity->created_at ?? now(),
             'title' => $title,
@@ -71,6 +77,7 @@ class ServiceRequestTimeline
             'kind' => $kind,
             'inferred' => false,
             'approximate' => false,
+            'company_id' => $companyId,
         ];
 
         if ($activity->event === 'created') {
@@ -125,7 +132,7 @@ class ServiceRequestTimeline
      * Fechas guardadas en la solicitud que no tienen registro en el historial (solicitudes anteriores).
      *
      * @param  Collection<int, Activity>  $activities
-     * @return list<array{date: CarbonInterface, title: string, detail: ?string, user: ?string, kind: string, inferred: bool, approximate: bool}>
+     * @return list<array{date: CarbonInterface, title: string, detail: ?string, user: ?string, kind: string, inferred: bool, approximate: bool, company_id: ?string}>
      */
     private function fromColumns(ServiceRequest $request, Collection $activities): array
     {
@@ -153,6 +160,7 @@ class ServiceRequestTimeline
                 'kind' => $kind,
                 'inferred' => true,
                 'approximate' => false,
+                'company_id' => null,
             ];
         }
 
@@ -168,6 +176,7 @@ class ServiceRequestTimeline
                 'kind' => 'closed',
                 'inferred' => true,
                 'approximate' => true,
+                'company_id' => null,
             ];
         }
 

@@ -136,6 +136,7 @@ class ServiceRequestResource extends Resource
             ->recordActions([
                 ActionGroup::make([
                     RequestActions::info(),
+                    RequestActions::tracking(),
                     RequestActions::reports(),
                     EditAction::make()->label('Corregir'),
                     self::ddiDocumentsAction(),

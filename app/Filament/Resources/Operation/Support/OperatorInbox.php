@@ -73,7 +73,8 @@ abstract class OperatorInbox extends Resource
             ->defaultSort('created_at')
             ->columns([
                 TextColumn::make('code')->label('Código')->searchable()->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('user.company.name')->label('Cliente')->searchable()->wrap(),
+                TextColumn::make('user.company.name')->label('Cliente')->searchable()->wrap()
+                    ->description(fn (ServiceRequest $record) => $record->user?->fullName()),
                 TextColumn::make('type_service')->label('Servicio')->badge()
                     ->formatStateUsing(fn (string $state) => CatalogItem::labelFor(Catalog::ServiceTypes, $state))
                     ->color(fn (string $state) => CatalogItem::colorFor(Catalog::ServiceTypes, $state)),
