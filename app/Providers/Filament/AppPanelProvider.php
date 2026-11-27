@@ -2,8 +2,11 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\Login;
 use App\Filament\Pages\Auth\EditProfile;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\Auth\Pages\PasswordReset\RequestPasswordReset;
+use Filament\Auth\Pages\PasswordReset\ResetPassword;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -11,6 +14,8 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -26,20 +31,39 @@ class AppPanelProvider extends PanelProvider
             ->default()
             ->id('app')
             ->path('')
-            ->login()
+            ->viteTheme('resources/css/filament/app/theme.css')
+            ->login(Login::class)
             ->passwordReset()
             ->profile(EditProfile::class, isSimple: false)
             ->multiFactorAuthentication([
                 AppAuthentication::make()->recoverable(),
             ])
-            ->brandName('Alena Compliance')
-            ->brandLogo(asset('img/logo-alena.svg'))
-            ->darkModeBrandLogo(asset('img/logo-alena-blanco.svg'))
-            ->brandLogoHeight('2.5rem')
+            ->brandName((string) config('branding.name'))
+            ->brandLogo(asset((string) config('branding.logo')))
+            ->brandLogoHeight('2.75rem')
             ->favicon(asset('favicon.ico'))
+            // Diseño semáforo: solo modo claro (no hay versión clara del logo para fondos oscuros).
+            ->darkMode(false)
+            ->font((string) config('branding.font'))
             ->colors([
-                'primary' => Color::Blue,
+                'primary' => Color::generateV3Palette((string) config('branding.colors.navy')),
+                'success' => Color::generateV3Palette((string) config('branding.colors.green')),
+                'warning' => Color::generateV3Palette((string) config('branding.colors.yellow')),
+                'danger' => Color::generateV3Palette((string) config('branding.colors.red')),
+                'info' => Color::Blue,
+                'gray' => Color::Slate,
             ])
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.components.branding-vars'))
+            ->renderHook(PanelsRenderHook::SIMPLE_LAYOUT_START, fn (): View => view('filament.auth.aside'),
+                scopes: [Login::class, RequestPasswordReset::class, ResetPassword::class])
+            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): View => self::help(__('ui.auth.login_help')))
+            ->renderHook(PanelsRenderHook::AUTH_PASSWORD_RESET_REQUEST_FORM_BEFORE, fn (): View => self::help(__('ui.auth.request_subheading')))
+            ->renderHook(PanelsRenderHook::AUTH_PASSWORD_RESET_REQUEST_FORM_AFTER, fn (): View => self::help(__('ui.auth.request_help', [
+                'hours' => max(1, intdiv((int) config('auth.passwords.users.expire'), 60)),
+            ])))
+            ->renderHook(PanelsRenderHook::AUTH_PASSWORD_RESET_RESET_FORM_BEFORE, fn (): View => self::help(
+                __('ui.auth.reset_subheading').' '.__('ui.auth.reset_rules', ['min' => (int) config('security.password_min_length')]),
+            ))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->middleware([
@@ -56,5 +80,10 @@ class AppPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ]);
+    }
+
+    private static function help(string $text): View
+    {
+        return view('filament.components.help', ['text' => $text]);
     }
 }

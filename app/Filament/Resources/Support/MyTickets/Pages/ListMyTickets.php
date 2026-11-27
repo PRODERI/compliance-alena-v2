@@ -5,12 +5,17 @@ namespace App\Filament\Resources\Support\MyTickets\Pages;
 use App\Enums\Support\TicketStatus;
 use App\Filament\Resources\Support\MyTickets\MyTicketResource;
 use App\Filament\Resources\Support\SupportUi;
+use App\Filament\Support\HasHelpText;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListMyTickets extends ListRecords
 {
+    use HasHelpText;
+
+    protected static string $help = 'my_tickets';
+
     protected static string $resource = MyTicketResource::class;
 
     protected static ?string $title = 'Mis tickets';

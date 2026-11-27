@@ -14,9 +14,13 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
@@ -27,7 +31,44 @@ class ServiceRequestForm
 {
     public static function configure(Schema $schema): Schema
     {
-        return $schema->components([
+        return $schema->components([...self::whoComponents(), ...self::documentComponents()]);
+    }
+
+    /**
+     * La misma solicitud en tres pasos, para crearla (Nueva solicitud). Cada paso explica en palabras
+     * sencillas qué se pide y por qué (lang/es/ui.php, ui.steps).
+     *
+     * @return list<Step>
+     */
+    public static function steps(): array
+    {
+        return [
+            Step::make(__('ui.steps.who.label'))->icon(Heroicon::OutlinedUser)->description(__('ui.steps.who.description'))
+                ->schema([self::help('who'), ...self::whoComponents()]),
+            Step::make(__('ui.steps.documents.label'))->icon(Heroicon::OutlinedDocumentArrowUp)->description(__('ui.steps.documents.description'))
+                ->schema([self::help('documents'), ...self::documentComponents()]),
+            Step::make(__('ui.steps.review.label'))->icon(Heroicon::OutlinedPaperAirplane)->description(__('ui.steps.review.description'))
+                ->schema([
+                    self::help('review'),
+                    Section::make(__('ui.steps.review.summary'))->columnSpanFull()->columns(2)->schema([
+                        Text::make(fn (Get $get) => __('ui.steps.review.service', ['value' => CatalogItem::labelFor(Catalog::ServiceTypes, $get('type_service')) ?? '—'])),
+                        Text::make(fn (Get $get) => __('ui.steps.review.evaluated', ['value' => $get('name_of_the_evaluated') ?: '—'])),
+                        Text::make(fn (Get $get) => __('ui.steps.review.document', ['value' => trim((CatalogItem::labelFor(Catalog::DocumentTypes, $get('type_document')) ?? '').' '.$get('identification_number')) ?: '—'])),
+                        Text::make(fn (Get $get) => __('ui.steps.review.counterparty', ['value' => $get('counterparty') ?: '—'])),
+                    ]),
+                ]),
+        ];
+    }
+
+    private static function help(string $step): Callout
+    {
+        return Callout::make(__("ui.steps.{$step}.help_title"))->description(__("ui.steps.{$step}.help"))->info()->columnSpanFull();
+    }
+
+    /** @return list<Section> */
+    private static function whoComponents(): array
+    {
+        return [
             Section::make('Servicio')->columnSpanFull()->schema([
                 Select::make('type_service')->label('Tipo de servicio')->required()->live()
                     ->options(fn (?ServiceRequest $record) => self::rules()->serviceTypeOptions(self::owner($record)))
@@ -73,6 +114,13 @@ class ServiceRequestForm
                             Select::make('role')->label('Rol')->options(fn () => CatalogItem::options(Catalog::MemberRoles)),
                         ]),
                 ]),
+        ];
+    }
+
+    /** @return list<Section> */
+    private static function documentComponents(): array
+    {
+        return [
             Section::make('Documentos')->columnSpanFull()->columns(2)
                 ->visible(fn (Get $get) => filled($get('counterparty')) && filled($get('person_type')))
                 ->schema(fn () => self::documentFields()),
@@ -80,7 +128,7 @@ class ServiceRequestForm
                 Textarea::make('customer_comment')->hiddenLabel()->rows(3)->maxLength(5000)
                     ->placeholder('Información adicional para el equipo que hará la verificación (opcional).'),
             ]),
-        ]);
+        ];
     }
 
     /** @return list<FileUpload> */

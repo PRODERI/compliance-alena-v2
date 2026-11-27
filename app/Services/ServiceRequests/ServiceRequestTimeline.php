@@ -2,6 +2,7 @@
 
 namespace App\Services\ServiceRequests;
 
+use App\Enums\Permission;
 use App\Enums\ServiceRequestDocumentKind;
 use App\Enums\ServiceRequestStatus;
 use App\Models\ServiceRequest;
@@ -18,8 +19,15 @@ use Spatie\Activitylog\Models\Activity;
  */
 class ServiceRequestTimeline
 {
-    /** @return list<array{date: CarbonInterface, title: string, detail: ?string, user: ?string, kind: string, inferred: bool, approximate: bool}> */
-    public function for(ServiceRequest $request): array
+    /** Eventos de uso interno: el agente de IA no se le menciona a quien no es del equipo de operación. */
+    private const INTERNAL_KINDS = ['ai'];
+
+    /**
+     * Con $viewer, quita los eventos internos si no tiene el permiso de operador.
+     *
+     * @return list<array{date: CarbonInterface, title: string, detail: ?string, user: ?string, kind: string, inferred: bool, approximate: bool}>
+     */
+    public function for(ServiceRequest $request, ?User $viewer = null): array
     {
         $activities = Activity::query()
             ->inLog(ServiceRequest::ACTIVITY_LOG)
@@ -28,7 +36,13 @@ class ServiceRequestTimeline
             ->oldest('id')
             ->get();
 
-        return $this->build($request, $activities);
+        $events = $this->build($request, $activities);
+
+        if ($viewer !== null && ! $viewer->checkPermissionTo(Permission::OperatorService->value)) {
+            $events = array_values(array_filter($events, fn (array $event) => ! in_array($event['kind'], self::INTERNAL_KINDS, true)));
+        }
+
+        return $events;
     }
 
     /**

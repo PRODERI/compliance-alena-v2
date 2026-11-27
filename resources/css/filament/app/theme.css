@@ -1,0 +1,279 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/*
+ * Diseño "semáforo de cumplimiento". Los colores vienen de config/branding.php como variables --alena-*
+ * (resources/views/filament/components/branding-vars.blade.php); aquí solo hay respaldos.
+ */
+:root {
+    --alena-navy-fallback: #17222e;
+}
+
+.fi-body {
+    background-color: var(--alena-page, #f5f6f8);
+}
+
+/* Menú lateral blanco; el elemento activo en azul noche con el ícono en amarillo. */
+.fi-sidebar {
+    background-color: #ffffff;
+    border-inline-end: 1px solid #dde2e8;
+}
+
+.fi-sidebar-item-btn {
+    min-height: 2.75rem;
+    border-radius: 0.625rem;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: var(--alena-navy, var(--alena-navy-fallback));
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label {
+    color: #ffffff;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-icon {
+    color: var(--alena-yellow, #fbbe12);
+}
+
+.fi-sidebar-group-label {
+    font-weight: 600;
+}
+
+/* Botones cómodos de tocar. */
+.fi-btn.fi-size-md,
+.fi-btn.fi-size-lg {
+    min-height: 2.75rem;
+}
+
+/* Tarjetas y secciones con esquinas suaves. */
+.fi-section,
+.fi-wi-stats-overview-stat,
+.fi-ta-ctn {
+    border-radius: 1rem;
+}
+
+/* Caja de ayuda en palabras sencillas. */
+.alena-help {
+    margin: 0;
+    padding: 0.875rem 1rem;
+    border-radius: 0.75rem;
+    background-color: var(--alena-help, #eaf0f7);
+    color: #33414f;
+    font-size: 0.875rem;
+    line-height: 1.55;
+}
+
+/* Puntos del semáforo. */
+.alena-dot {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 9999px;
+}
+
+.alena-dot-green {
+    background-color: var(--alena-green, #95c11f);
+}
+
+.alena-dot-yellow {
+    background-color: var(--alena-yellow, #fbbe12);
+}
+
+.alena-dot-red {
+    background-color: var(--alena-red, #e30613);
+}
+
+/* Acceso: panel azul a la izquierda con el semáforo explicado y el formulario a la derecha. */
+.fi-simple-layout:has(.alena-auth-aside) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 100vh;
+    background-color: var(--alena-page, #f5f6f8);
+}
+
+.fi-simple-layout:has(.alena-auth-aside) .fi-simple-main-ctn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 1.5rem;
+}
+
+.alena-auth-aside {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 3.5rem 3rem;
+    background-color: var(--alena-navy, var(--alena-navy-fallback));
+    color: #ffffff;
+}
+
+.alena-auth-aside-brand {
+    color: var(--alena-yellow, #fbbe12);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.alena-auth-aside-title {
+    margin: 0;
+    max-width: 28rem;
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.alena-auth-aside-intro {
+    margin: 0;
+    max-width: 28rem;
+    color: #c9d1db;
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.alena-auth-aside-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9375rem;
+}
+
+.alena-auth-aside-legend li {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.alena-auth-aside-footer {
+    margin: auto 0 0;
+    color: #9aa6b4;
+    font-size: 0.8125rem;
+}
+
+@media (max-width: 1023px) {
+    .fi-simple-layout:has(.alena-auth-aside) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .alena-auth-aside {
+        padding: 2rem 1.5rem;
+        gap: 1rem;
+    }
+
+    .alena-auth-aside-title {
+        font-size: 1.5rem;
+    }
+
+    .alena-auth-aside-footer {
+        display: none;
+    }
+}
+
+/* Escritorio: tarjetas de "¿Qué quieres hacer hoy?" y del semáforo. */
+.alena-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1rem;
+}
+
+.alena-action {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    min-height: 9rem;
+    padding: 1.5rem;
+    border: 1px solid #dde2e8;
+    border-radius: 1rem;
+    background-color: #ffffff;
+    color: var(--alena-navy, var(--alena-navy-fallback));
+    text-decoration: none;
+}
+
+.alena-action:hover,
+.alena-action:focus-visible {
+    border-color: var(--alena-navy, var(--alena-navy-fallback));
+}
+
+.alena-action-primary {
+    border-color: transparent;
+    background-color: var(--alena-navy, var(--alena-navy-fallback));
+    color: #ffffff;
+}
+
+.alena-action-primary .alena-action-text {
+    color: #c9d1db;
+}
+
+.alena-action-primary .alena-action-icon {
+    color: var(--alena-yellow, #fbbe12);
+}
+
+.alena-action-icon {
+    width: 2rem;
+    height: 2rem;
+}
+
+.alena-action-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.alena-action-text {
+    color: #4e5a67;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.alena-semaforo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 1rem;
+}
+
+.alena-semaforo-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 1.25rem;
+    border-radius: 1rem;
+    text-decoration: none;
+}
+
+.alena-semaforo-label {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.alena-semaforo-count {
+    font-size: 2.25rem;
+    font-weight: 600;
+}
+
+.alena-semaforo-text {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+}
+
+.alena-semaforo-green {
+    background-color: #eef6dc;
+    color: #3f5a06;
+}
+
+.alena-semaforo-yellow {
+    background-color: #fff4cc;
+    color: #6b4e00;
+}
+
+.alena-semaforo-red {
+    background-color: #fde7e7;
+    color: #a10e13;
+}
