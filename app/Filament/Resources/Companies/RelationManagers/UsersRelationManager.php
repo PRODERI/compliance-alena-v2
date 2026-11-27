@@ -8,7 +8,6 @@ use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -33,13 +32,22 @@ class UsersRelationManager extends RelationManager
             ->recordTitleAttribute('email')
             ->modifyQueryUsing(fn ($query) => $query->with('roles', 'profile'))
             ->columns([
-                TextColumn::make('name')->label('Nombre')->searchable(),
-                TextColumn::make('lastname')->label('Apellido')->searchable(),
+                TextColumn::make('name')->label('Nombre')->searchable()->sortable(),
+                TextColumn::make('lastname')->label('Apellido')->searchable()->sortable(),
                 TextColumn::make('email')->label('Correo')->searchable(),
                 TextColumn::make('profile.workstation')->label('Cargo')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('roles.title')->label('Rol')->badge(),
-                IconColumn::make('is_active')->label('Activo')->boolean(),
+                TextColumn::make('profile.department')->label('Área')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('profile.mobile')->label('Teléfono')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('roles.title')->label('Rol')->badge()->color('gray'),
+                TextColumn::make('is_active')->label('Estado')->badge()
+                    ->formatStateUsing(fn (bool $state) => $state ? __('ui.companies.active') : __('ui.companies.inactive'))
+                    ->color(fn (bool $state) => $state ? 'success' : 'gray')
+                    ->icon(fn (bool $state) => $state ? Heroicon::OutlinedCheckCircle : Heroicon::OutlinedNoSymbol),
+                TextColumn::make('created_at')->label('Creado')->dateTime('d/m/Y')->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->defaultSort('name')
+            ->emptyStateHeading(__('ui.companies.empty'))
+            ->emptyStateDescription(__('ui.companies.empty_help'))
             ->headerActions([
                 Action::make('create')
                     ->label('Nuevo usuario')

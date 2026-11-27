@@ -76,6 +76,18 @@ return [
         ],
     ],
 
+    // Clientes.
+    'companies' => [
+        'view_users' => 'Ver usuarios',
+        'users_title' => 'Usuarios de :name',
+        'users_help' => 'Personas de este cliente que pueden entrar a la plataforma. Para cambiar los datos de la empresa usa “Editar datos del cliente”.',
+        'edit' => 'Editar datos del cliente',
+        'active' => 'Activo',
+        'inactive' => 'Inactivo',
+        'empty' => 'Este cliente aún no tiene usuarios',
+        'empty_help' => 'Crea el primero con “Nuevo usuario”. Le llegará un correo para elegir su contraseña.',
+    ],
+
     // Una línea debajo del título de cada pantalla.
     'pages' => [
         'service_requests' => 'Aquí ves todas las consultas que pediste. Cuando una diga “Realizada”, ya puedes descargar el informe.',

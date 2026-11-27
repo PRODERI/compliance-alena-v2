@@ -118,7 +118,7 @@ class CompanyResource extends Resource
                 TernaryFilter::make('is_active')->label('Activa'),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()->label(__('ui.companies.view_users'))->icon(Heroicon::OutlinedUsers),
                 EditAction::make(),
             ]);
     }
