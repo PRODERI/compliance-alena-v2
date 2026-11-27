@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['service_request_id', 'kind', 'position', 'disk', 'path', 'original_name', 'uploaded_by'])]
+#[Fillable(['service_request_id', 'kind', 'position', 'source_key', 'source_shape', 'disk', 'path', 'original_name', 'uploaded_by'])]
 class ServiceRequestDocument extends Model
 {
     protected function casts(): array

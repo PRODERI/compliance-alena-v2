@@ -45,6 +45,7 @@ class UploadDdiDocuments
                 $request->documents()->create([
                     'kind' => ServiceRequestDocumentKind::DdiAdditional->value,
                     'position' => $position,
+                    'source_shape' => 'list',
                     'disk' => $this->storage->disk(),
                     'path' => $path,
                     'original_name' => basename($path),
