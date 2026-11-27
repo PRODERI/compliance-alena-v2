@@ -20,11 +20,17 @@ use stdClass;
  * v1 (conexión legacy) y nunca escribe en ella. Los archivos no se mueven: se registran sus rutas.
  *
  * Etapas, en orden de dependencias: companies, counterparty_types, users, service_requests,
- * document_reads, meetings, activity. Soporte (tickets) se agrega con el P11.
+ * document_reads, meetings, activity, support.
  */
 class LegacyImporter
 {
-    public const STAGES = ['companies', 'counterparty_types', 'users', 'service_requests', 'document_reads', 'meetings', 'activity'];
+    public const STAGES = ['companies', 'counterparty_types', 'users', 'service_requests', 'document_reads', 'meetings', 'activity', 'support'];
+
+    /** Tablas de soporte que pasan tal cual (mismas columnas en v1 y v2), en orden de dependencias. */
+    private const SUPPORT_TABLES = [
+        'support_settings', 'support_canned_responses', 'support_tickets', 'support_ticket_messages',
+        'support_ticket_attachments', 'support_ticket_events', 'support_attention_log',
+    ];
 
     private Report $report;
 
@@ -398,6 +404,62 @@ class LegacyImporter
             })->all(), ['id']);
             $this->report->written('activity_log', $rows->count());
         });
+    }
+
+    /**
+     * Módulo de soporte: el esquema de v2 es el mismo de v1, así que las filas pasan tal cual conservando IDs.
+     * Las categorías se emparejan por nombre (el seeder de v2 crea las mismas) y los tickets y la tabla de
+     * control se reescriben con el ID de v2. Los adjuntos de v1 están en su disco local: una persona los
+     * copia y LEGACY_SUPPORT_ATTACHMENTS_DISK indica dónde quedaron.
+     */
+    private function importSupport(): void
+    {
+        $categories = [];
+        $this->each('support_categories', 'id', function (Collection $rows) use (&$categories): void {
+            foreach ($rows as $r) {
+                $values = [
+                    'active' => (bool) $r->active,
+                    'first_response_hours' => (int) $r->first_response_hours,
+                    'form_fields' => $r->form_fields,
+                    'sort_order' => (int) $r->sort_order,
+                    'updated_at' => $r->updated_at,
+                ];
+                $existing = DB::table('support_categories')->where('name', $r->name)->value('id');
+                $free = ! DB::table('support_categories')->where('id', $r->id)->exists();
+
+                if ($existing !== null) {
+                    DB::table('support_categories')->where('id', $existing)->update($values);
+                    $categories[$r->id] = (int) $existing;
+                } else {
+                    $categories[$r->id] = (int) DB::table('support_categories')->insertGetId(
+                        ($free ? ['id' => $r->id] : []) + ['name' => $r->name, 'created_at' => $r->created_at, ...$values]
+                    );
+                }
+                $this->report->written('support_categories');
+            }
+        });
+
+        $disk = config('legacy.support_attachments_disk');
+
+        foreach (self::SUPPORT_TABLES as $table) {
+            $this->each($table, 'id', function (Collection $rows) use ($table, $categories, $disk): void {
+                DB::table($table)->upsert($rows->map(function (stdClass $r) use ($table, $categories, $disk) {
+                    $row = (array) $r;
+                    if (array_key_exists('category_id', $row)) {
+                        $row['category_id'] = $categories[$row['category_id']] ?? $row['category_id'];
+                    }
+                    if ($table === 'support_ticket_attachments' && filled($disk)) {
+                        $row['disk'] = $disk;
+                    }
+                    if ($table === 'support_settings') {
+                        unset($row['id']);
+                    }
+
+                    return $row;
+                })->all(), $table === 'support_settings' ? ['key'] : ['id']);
+                $this->report->written($table, $rows->count());
+            });
+        }
     }
 
     /**

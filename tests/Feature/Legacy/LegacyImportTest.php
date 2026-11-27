@@ -135,6 +135,26 @@ it('importa actas, firmas, evidencias, lecturas e historial', function () {
         ->and($activity->getProperty('ip'))->toBe('10.0.0.2');
 });
 
+it('importa soporte conservando IDs y emparejando las categorías por nombre', function () {
+    config(['legacy.support_attachments_disk' => 's3']);
+    import();
+
+    $other = DB::table('support_categories')->where('name', 'Otro')->sole();
+    $ticket = DB::table('support_tickets')->where('id', 30);
+
+    expect(DB::table('support_categories')->where('name', 'Otro')->count())->toBe(1)
+        ->and((int) $other->first_response_hours)->toBe(6)
+        ->and((int) (clone $ticket)->value('category_id'))->toBe((int) $other->id)
+        ->and((int) DB::table('support_attention_log')->where('id', 80)->value('category_id'))->toBe((int) $other->id)
+        ->and(DB::table('support_categories')->where('name', 'Reportes')->value('active'))->toBeIn([0, false])
+        ->and((clone $ticket)->value('status'))->toBe('resolved')
+        ->and(DB::table('support_ticket_messages')->where('ticket_id', 30)->count())->toBe(1)
+        ->and(DB::table('support_ticket_attachments')->where('id', 60)->value('disk'))->toBe('s3')
+        ->and(DB::table('support_ticket_events')->where('ticket_id', 30)->count())->toBe(1)
+        ->and(DB::table('support_settings')->where('key', 'reopen_window_days')->value('value'))->toBe('5')
+        ->and(DB::table('support_canned_responses')->count())->toBe(1);
+});
+
 it('es idempotente y la verificación cuadra', function () {
     import();
     import();

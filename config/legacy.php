@@ -19,6 +19,9 @@ return [
     // Disco donde están los archivos de v1 (mismo bucket y mismas rutas; no se copian archivos).
     'documents_disk' => env('LEGACY_DOCUMENTS_DISK', env('COMPLIANCE_DOCUMENTS_DISK', env('FILESYSTEM_DISK', 'local'))),
 
+    // Disco donde una persona dejó los adjuntos de soporte de v1 (en v1 viven en su disco local). Vacío: se conserva el de v1.
+    'support_attachments_disk' => env('LEGACY_SUPPORT_ATTACHMENTS_DISK'),
+
     /*
      * Contrapartes de v1 que no coinciden con el catálogo ni sin distinguir mayúsculas (hallazgo H7).
      * Lo que no esté aquí ni en el catálogo queda como "Otros" con el texto original en counterparty_detail.

@@ -13,6 +13,7 @@ Comandos: `php artisan legacy:import` y `php artisan legacy:verify`. Código en 
 | `document_reads` | `service_read_documents` | `document_reads` |
 | `meetings` | `metting_documents`, `assistants`, `assistant_metting_document`, `metting_document_evidences` | `meeting_*` |
 | `activity` | `activity_log` | `activity_log` (cambios en `attribute_changes`, clases de v2) |
+| `support` | `support_*` (categorías, ajustes, respuestas predefinidas, tickets, mensajes, adjuntos, eventos, tabla de control) | mismas tablas (el esquema es igual); las categorías se emparejan por **nombre** con las sembradas y los tickets y la tabla de control toman el ID de v2 |
 
 - **Idempotente:** `upsert` por ID, y los documentos y miembros se reemplazan por solicitud. Se puede correr las veces que haga falta.
 - **No mueve archivos:** guarda las rutas tal cual (mismo bucket). El disco se configura con `LEGACY_DOCUMENTS_DISK`.
@@ -26,7 +27,7 @@ Comandos: `php artisan legacy:import` y `php artisan legacy:verify`. Código en 
 - **No migra:**
   - los roles Contador, Administrativo, Cliente y Management; un usuario sin otro rol válido queda **inactivo y se reporta**;
   - las asignaciones de rol huérfanas, que se reportan.
-- **Soporte (tickets)** se agrega con el P11.
+- **Adjuntos de soporte:** en v1 están en el disco `local` del servidor (`storage/app/support/tickets/…`). Una persona copia esa carpeta al disco de v2 con la misma ruta y pone ese disco en `LEGACY_SUPPORT_ATTACHMENTS_DISK` (vacío: se deja `local`). `legacy:verify --check-files` revisa que estén todos.
 
 ## Ensayo con la copia de producción (2026-11-28)
 
@@ -43,6 +44,7 @@ Con el volcado del 2026-11-27 restaurado en MySQL 8.0:
 | Asignaciones de rol huérfanas (H11) | 8, reportadas |
 | Usuarios que quedan sin rol | 0 |
 | Contrapartes como "Otros" con detalle | 5 (4 son "Beneficiario Final - Cliente") |
+| Soporte: tickets · mensajes · adjuntos · eventos · control | 3 · 14 · 2 · 29 · 3 (2026-11-29, P11) |
 | `legacy:verify` (2 corridas seguidas) | Todo cuadra |
 | `formats`, `result_document` y `members` reconstruidos vs. v1 | 0 diferencias en las 4.846 solicitudes |
 
@@ -53,6 +55,7 @@ Con el volcado del 2026-11-27 restaurado en MySQL 8.0:
 3. En el servidor de v2, en `.env`:
    - `LEGACY_DB_*` → la copia;
    - `LEGACY_DOCUMENTS_DISK` → el disco donde están los archivos (`s3`);
+   - `LEGACY_SUPPORT_ATTACHMENTS_DISK` → el disco al que se copió `storage/app/support/tickets` de v1;
    - `APP_KEY` igual al de v1 (D7).
 4. `php artisan migrate --force`
 5. `php artisan legacy:import --dry-run` y revisar los avisos.

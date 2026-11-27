@@ -125,6 +125,12 @@ class LegacyFixture
             $t->timestamps();
         });
 
+        // Soporte: v2 usa el mismo esquema que v1, así que se crean con la migración de v2.
+        $default = DB::getDefaultConnection();
+        DB::setDefaultConnection('legacy');
+        (require database_path('migrations/2026_11_28_200000_create_support_tables.php'))->up();
+        DB::setDefaultConnection($default);
+
         self::seed();
     }
 
@@ -201,6 +207,24 @@ class LegacyFixture
         $db->table('assistants')->insert(['id' => 3, 'fullname' => 'ASISTENTE', 'position' => 'CARGO', 'email' => 'asistente@example.test', 'created_at' => $at, 'updated_at' => $at]);
         $db->table('assistant_metting_document')->insert(['id' => 11, 'assistant_id' => 3, 'metting_document_id' => 7, 'type' => 'Participante', 'approved' => 0, 'created_at' => $at, 'updated_at' => $at]);
         $db->table('metting_document_evidences')->insert(['id' => 5, 'metting_document_id' => 7, 'disk' => 's3', 'path' => 'actas/foto.jpg', 'created_at' => $at, 'updated_at' => $at]);
+
+        // Categoría con otro ID que la sembrada en v2 (se empareja por nombre) y una que v2 no tiene.
+        $db->table('support_categories')->insert([
+            ['id' => 9, 'name' => 'Otro', 'active' => 1, 'first_response_hours' => 6, 'form_fields' => null, 'sort_order' => 9, 'created_at' => $at, 'updated_at' => $at],
+            ['id' => 12, 'name' => 'Reportes', 'active' => 0, 'first_response_hours' => 4, 'form_fields' => null, 'sort_order' => 10, 'created_at' => $at, 'updated_at' => $at],
+        ]);
+        $db->table('support_settings')->insert(['id' => 1, 'key' => 'reopen_window_days', 'value' => '5', 'created_at' => $at, 'updated_at' => $at]);
+        $db->table('support_canned_responses')->insert(['id' => 2, 'title' => 'Saludo', 'body' => 'Hola', 'active' => 1, 'created_by' => 'u-root', 'created_at' => $at, 'updated_at' => $at]);
+        $db->table('support_tickets')->insert(['id' => 30, 'code' => 'TS-30', 'requester_id' => 'u-cliente', 'assigned_to' => 'u-operador', 'category_id' => 9,
+            'priority' => 'medium', 'status' => 'resolved', 'subject' => 'No descarga', 'description' => 'Descripción del problema', 'extra_data' => null,
+            'resolved_at' => $at, 'closes_at' => '2026-05-04 14:00:00', 'last_activity_at' => $at, 'created_at' => $at, 'updated_at' => $at]);
+        $db->table('support_ticket_messages')->insert(['id' => 50, 'ticket_id' => 30, 'author_id' => 'u-operador', 'body' => 'Revisado', 'is_internal' => 0, 'created_at' => $at, 'updated_at' => $at]);
+        $db->table('support_ticket_attachments')->insert(['id' => 60, 'ticket_id' => 30, 'message_id' => 50, 'uploaded_by' => 'u-operador', 'disk' => 'local',
+            'path' => 'support/tickets/30/captura.png', 'original_name' => 'captura.png', 'mime' => 'image/png', 'size' => 10, 'created_at' => $at, 'updated_at' => $at]);
+        $db->table('support_ticket_events')->insert(['id' => 70, 'ticket_id' => 30, 'actor_id' => 'u-operador', 'type' => 'resolved', 'from_value' => 'in_progress', 'to_value' => 'resolved', 'meta' => null, 'created_at' => $at]);
+        $db->table('support_attention_log')->insert(['id' => 80, 'ticket_id' => 30, 'agent_id' => 'u-operador', 'category_id' => 9, 'priority' => 'medium',
+            'minutes_to_first_response' => 30, 'minutes_to_resolution' => 120, 'first_response_sla_met' => 1, 'resolution_sla_met' => 1, 'reopened_count' => 0,
+            'rating' => null, 'resolved_at' => $at, 'created_at' => $at, 'updated_at' => $at]);
 
         $db->table('activity_log')->insert(['id' => 40, 'log_name' => 'default', 'description' => 'updated', 'subject_type' => 'App\\Models\\CompaniesModel', 'subject_id' => 'c-cliente',
             'event' => 'updated', 'causer_type' => 'App\\Models\\User', 'causer_id' => 'u-root',
