@@ -10,6 +10,7 @@ use Filament\Actions\Testing\TestAction;
 use Maatwebsite\Excel\Facades\Excel;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\freezeTime;
 use function Pest\Livewire\livewire;
 
 beforeEach(fn () => seedConfiguration());
@@ -61,6 +62,8 @@ it('cada fila tiene los valores en el orden de los encabezados', function () {
 });
 
 it('descarga el Excel con los filtros de la tabla y el alcance del usuario', function () {
+    // El nombre del archivo lleva la hora con segundos: se congela para que no cambie a mitad del test.
+    freezeTime();
     Excel::fake();
     $client = userWithRole('Standard');
     ServiceRequest::factory()->for($client)->create();

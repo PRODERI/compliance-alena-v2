@@ -351,6 +351,230 @@
     flex-shrink: 0;
 }
 
+/* Ventana de informes: el resultado como tarjeta del semáforo y los documentos como tarjetas de descarga. */
+.alena-report {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.alena-report-result {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: 1rem;
+    border-left: 6px solid #cbd2da;
+    background-color: var(--alena-page, #f5f6f8);
+    color: var(--alena-navy, #17222e);
+}
+
+.alena-report-green {
+    border-left-color: var(--alena-green, #95c11f);
+    background-color: #eef6dc;
+}
+
+.alena-report-yellow {
+    border-left-color: var(--alena-yellow, #fbbe12);
+    background-color: #fff4cc;
+}
+
+.alena-report-red {
+    border-left-color: var(--alena-red, #e30613);
+    background-color: #fde7e7;
+}
+
+.alena-report-result-head {
+    display: flex;
+    gap: 0.875rem;
+    align-items: center;
+}
+
+.alena-report-result-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: 0 0 auto;
+}
+
+.alena-report-green .alena-report-result-icon {
+    color: #4f7a0a;
+}
+
+.alena-report-yellow .alena-report-result-icon {
+    color: #9a6c00;
+}
+
+.alena-report-red .alena-report-result-icon {
+    color: #b30a10;
+}
+
+.alena-report-caption {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #4e5a67;
+}
+
+.alena-report-result-label {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.alena-report-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.75rem 1.5rem;
+    margin: 0;
+}
+
+.alena-report-facts dt {
+    font-size: 0.75rem;
+    color: #4e5a67;
+}
+
+.alena-report-facts dd {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.alena-report-chip {
+    display: inline-flex;
+    align-self: flex-start;
+    gap: 0.375rem;
+    align-items: center;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    color: #33414f;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px rgb(23 34 46 / 0.12);
+}
+
+.alena-report-chip-warn {
+    background-color: var(--alena-navy, #17222e);
+    color: #ffffff;
+    box-shadow: none;
+}
+
+.alena-report-chip-icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.alena-report-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+}
+
+.alena-report-title {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--alena-navy, #17222e);
+}
+
+.alena-report-observations {
+    padding: 0.875rem 1rem;
+    border-radius: 0.75rem;
+    background-color: var(--alena-help, #eaf0f7);
+    color: #33414f;
+    font-size: 0.875rem;
+    line-height: 1.55;
+}
+
+.alena-report-doc {
+    display: flex;
+    gap: 0.875rem;
+    align-items: center;
+    padding: 0.875rem 1rem;
+    border: 1px solid #e2e6eb;
+    border-radius: 0.875rem;
+    background-color: #ffffff;
+    color: var(--alena-navy, #17222e);
+    text-decoration: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.alena-report-doc:hover,
+.alena-report-doc:focus-visible {
+    border-color: var(--alena-navy, #17222e);
+    box-shadow: 0 2px 10px rgb(23 34 46 / 0.08);
+    outline: none;
+}
+
+.alena-report-doc-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    padding: 0.625rem;
+    border-radius: 0.75rem;
+    background-color: var(--alena-help, #eaf0f7);
+}
+
+.alena-report-doc-icon svg {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.alena-report-doc-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.alena-report-doc-label {
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.alena-report-doc-help {
+    font-size: 0.8125rem;
+    color: #4e5a67;
+}
+
+.alena-report-doc-action {
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 0.375rem;
+    align-items: center;
+    padding: 0.5rem 0.875rem;
+    border-radius: 0.5rem;
+    background-color: var(--alena-navy, #17222e);
+    color: #ffffff;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.alena-report-doc-action-icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.alena-report-help,
+.alena-report-empty {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: #4e5a67;
+}
+
+@media (max-width: 40rem) {
+    .alena-report-doc {
+        flex-wrap: wrap;
+    }
+
+    .alena-report-doc-action {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
 /*
  * Catálogos: con las pestañas al lado, la tabla mide menos de lo que Filament pide (56rem) para mostrar
  * los números de página y el resumen. Se muestran desde 32rem.

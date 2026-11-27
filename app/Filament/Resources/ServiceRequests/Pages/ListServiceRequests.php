@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ServiceRequests\Pages;
 
 use App\Enums\ServiceRequestStatus;
 use App\Filament\Resources\ServiceRequests\ServiceRequestResource;
+use App\Filament\Support\CreatesFromTable;
 use App\Filament\Support\HasHelpText;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -13,13 +14,14 @@ use Illuminate\Database\Eloquent\Builder;
 /** Mis solicitudes con contadores por estado (v1: tarjetas y lista de Mis solicitudes). */
 class ListServiceRequests extends ListRecords
 {
+    use CreatesFromTable;
     use HasHelpText;
 
     protected static string $help = 'service_requests';
 
     protected static string $resource = ServiceRequestResource::class;
 
-    protected function getHeaderActions(): array
+    protected function tableCreateActions(): array
     {
         return [
             CreateAction::make()->label('Nueva solicitud'),
