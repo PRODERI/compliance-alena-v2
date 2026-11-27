@@ -45,3 +45,18 @@ it('ofrece la verificación en dos pasos con app', function () {
         ->assertOk()
         ->assertSee('autenticación', false);
 });
+
+it('el usuario ve su correo pero no lo puede cambiar', function () {
+    $user = userWithRole('Standard');
+    $email = $user->email;
+    actingAs($user);
+
+    livewire(EditProfile::class)
+        ->assertFormFieldDisabled('email')
+        ->set('data.email', 'otro@ejemplo.test')
+        ->set('data.currentPassword', 'password')
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($user->fresh()?->email)->toBe($email);
+});

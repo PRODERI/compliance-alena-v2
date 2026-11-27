@@ -160,6 +160,20 @@ return [
         ],
     ],
 
+    // Perfil propio.
+    'profile' => [
+        'personal' => 'Tus datos',
+        'personal_help' => 'Así te verán los demás en la plataforma.',
+        'email' => 'Correo para entrar',
+        'email_help' => 'Es tu usuario para iniciar sesión. Si necesitas cambiarlo, pídeselo a quien administra los usuarios.',
+        'contact' => 'Contacto',
+        'contact_help' => 'Para que el equipo sepa cómo ubicarte.',
+        'password' => 'Contraseña',
+        'password_help' => 'Déjala en blanco si no la quieres cambiar.',
+        'mfa' => 'Verificación en dos pasos',
+        'mfa_help' => 'Además de la contraseña, al entrar te pedirá un código de una app en tu celular. Recomendado.',
+    ],
+
     // Una línea debajo del título de cada pantalla.
     'pages' => [
         'service_requests' => 'Aquí ves todas las consultas que pediste. Cuando una diga “Realizada”, ya puedes descargar el informe.',
