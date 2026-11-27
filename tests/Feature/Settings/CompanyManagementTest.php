@@ -4,6 +4,7 @@ use App\Filament\Resources\Companies\Pages\CreateCompany;
 use App\Filament\Resources\Companies\Pages\EditCompany;
 use App\Filament\Resources\Companies\Pages\ListCompanies;
 use App\Filament\Resources\Companies\Pages\ViewCompany;
+use App\Filament\Resources\Companies\RelationManagers\UsersRelationManager;
 use App\Models\CatalogItem;
 use App\Models\Company;
 
@@ -26,6 +27,26 @@ it('el Oficial ve solo sus clientes asignados, sin editarlos', function () {
     livewire(ViewCompany::class, ['record' => $assigned->getKey()])->assertOk();
     actingAs($officer)->get("/companies/{$other->getKey()}")->assertNotFound();
     actingAs($officer)->get("/companies/{$assigned->getKey()}/edit")->assertForbidden();
+});
+
+it('Ver usuarios muestra los usuarios del cliente, como en v1, y no la ficha de la empresa', function () {
+    $company = Company::factory()->create(['name' => 'CLIENTE DEMO UNO', 'email' => 'contacto@demo.test']);
+    $mine = userWithRole('Standard', $company);
+    $mine->update(['name' => 'ANA', 'lastname' => 'MARTINEZ']);
+    $other = userWithRole('Standard');
+
+    actingAs(userWithRole('Root'));
+    livewire(ListCompanies::class)->assertSee(__('ui.companies.view_users'));
+
+    livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->assertSee(__('ui.companies.users_title', ['name' => 'CLIENTE DEMO UNO']))
+        ->assertSee(__('ui.companies.edit'))
+        ->assertDontSee('contacto@demo.test');
+
+    livewire(UsersRelationManager::class, ['ownerRecord' => $company, 'pageClass' => ViewCompany::class])
+        ->assertCanSeeTableRecords([$mine])
+        ->assertCanNotSeeTableRecords([$other])
+        ->assertSee(__('ui.companies.active'));
 });
 
 it('la empresa propia no aparece en la lista de clientes', function () {
