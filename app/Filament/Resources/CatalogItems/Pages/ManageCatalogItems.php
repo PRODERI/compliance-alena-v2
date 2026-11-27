@@ -14,6 +14,8 @@ use Filament\Schemas\Components\RenderHook;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
@@ -61,12 +63,13 @@ class ManageCatalogItems extends ManageRecords
         return __("ui.catalogs.help.{$this->activeCatalog()->value}");
     }
 
-    protected function getHeaderActions(): array
+    /** "Agregar" va en la barra de la tabla, junto al buscador de la lista que se está viendo. */
+    public function table(Table $table): Table
     {
         $label = fn () => __('ui.catalogs.add', ['catalog' => mb_strtolower($this->activeCatalog()->getLabel())]);
 
-        return [
-            CreateAction::make()->label($label)->modalHeading($label),
-        ];
+        return parent::table($table)->toolbarActions([
+            CreateAction::make()->label(__('ui.catalogs.add_short'))->modalHeading($label)->icon(Heroicon::OutlinedPlus),
+        ]);
     }
 }

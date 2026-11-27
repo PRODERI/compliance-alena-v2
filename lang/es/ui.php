@@ -126,6 +126,7 @@ return [
             'meeting_assistant_types' => 'Qué papel tiene cada asistente en un acta.',
         ],
         'add' => 'Agregar a :catalog',
+        'add_short' => 'Agregar',
         'empty' => 'Esta lista está vacía',
         'default_badge' => 'Por defecto',
         'unavailable' => 'No disponible',
