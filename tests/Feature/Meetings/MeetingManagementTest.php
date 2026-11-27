@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\MeetingAssistant;
 use App\Models\MeetingDocument;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Validation\ValidationException;
 
 use function Pest\Laravel\actingAs;
@@ -119,4 +120,14 @@ it('crea un acta desde el formulario con el organizador por defecto', function (
         ->assertHasNoFormErrors();
 
     expect(MeetingDocument::where('user_id', $user->id)->count())->toBe(1);
+});
+
+it('el estado de firmas muestra cada asistente sin cargas perezosas', function () {
+    $user = userWithRole('Empleados');
+    $meeting = app(SaveMeeting::class)->handle($user, meetingData());
+    actingAs($user);
+
+    livewire(ListMeetingDocuments::class)
+        ->mountAction(TestAction::make('signatures')->table($meeting))
+        ->assertMountedActionModalSee(['Ana Pérez', 'Luis Gómez']);
 });

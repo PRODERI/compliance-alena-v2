@@ -185,19 +185,21 @@ class MeetingDocumentResource extends Resource
             ->modalHeading(fn (MeetingDocument $record) => "Firmas del acta {$record->code}")
             ->modalSubmitAction(false)->modalCancelActionLabel('Cerrar')->modalWidth('4xl')
             ->schema([
-                RepeatableEntry::make('signatures')->hiddenLabel()->columns(5)->schema([
-                    TextEntry::make('assistant.fullname')->label('Asistente'),
-                    TextEntry::make('type')->label('Tipo'),
-                    TextEntry::make('approved')->label('Firma')->badge()
-                        ->state(fn ($record) => match ($record->approved) {
-                            true => 'Aprobó', false => 'Rechazó', default => 'Pendiente'
-                        })
-                        ->color(fn ($state) => match ($state) {
-                            'Aprobó' => 'success', 'Rechazó' => 'danger', default => 'gray'
-                        }),
-                    TextEntry::make('approval_date')->label('Fecha')->dateTime('d/m/Y h:i A')->placeholder('—'),
-                    TextEntry::make('comment')->label('Comentario')->placeholder('—'),
-                ]),
+                RepeatableEntry::make('signatures')->hiddenLabel()->columns(5)
+                    ->state(fn (MeetingDocument $record) => $record->signatures()->with('assistant')->orderBy('id')->get())
+                    ->schema([
+                        TextEntry::make('assistant.fullname')->label('Asistente'),
+                        TextEntry::make('type')->label('Tipo'),
+                        TextEntry::make('approved')->label('Firma')->badge()
+                            ->state(fn ($record) => match ($record->approved) {
+                                true => 'Aprobó', false => 'Rechazó', default => 'Pendiente'
+                            })
+                            ->color(fn ($state) => match ($state) {
+                                'Aprobó' => 'success', 'Rechazó' => 'danger', default => 'gray'
+                            }),
+                        TextEntry::make('approval_date')->label('Fecha')->dateTime('d/m/Y h:i A')->placeholder('—'),
+                        TextEntry::make('comment')->label('Comentario')->placeholder('—'),
+                    ]),
             ]);
     }
 

@@ -1,4 +1,4 @@
-<x-mail::message>
+<x-mail::message :logo="$brand['logo']">
 # {{ __('meeting.mail.request_title') }}
 
 {{ __('meeting.mail.request_intro', ['name' => $assistant->fullname, 'meeting' => $meeting->name, 'date' => $meeting->date?->format('d/m/Y')]) }}
