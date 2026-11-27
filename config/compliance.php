@@ -81,4 +81,8 @@ return [
         'disk' => env('COMPLIANCE_SIGNATURES_DISK', 'public'),
         'directory' => env('COMPLIANCE_SIGNATURES_DIRECTORY', 'signatures'),
     ],
+
+    // Enlaces de v1 que ya salieron en correos (§5.4 del plan). Funcionan hasta esta fecha (90 días tras el
+    // corte); después responden "enlace vencido". Vacío: no vencen.
+    'legacy_links_until' => env('COMPLIANCE_LEGACY_LINKS_UNTIL'),
 ];

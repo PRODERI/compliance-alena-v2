@@ -28,6 +28,9 @@ return [
         'downloads' => (int) env('RATE_LIMIT_DOWNLOADS', 120),
     ],
 
+    // Contraseña común de todos los usuarios en una copia anonimizada para staging (staging:anonymize).
+    'staging_password' => env('STAGING_PASSWORD'),
+
     // Contraseñas (restablecer y perfil).
     'password_min_length' => (int) env('PASSWORD_MIN_LENGTH', 10),
 ];

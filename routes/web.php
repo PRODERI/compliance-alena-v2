@@ -5,6 +5,7 @@
 
 use App\Http\Controllers\ConceptController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\LegacyLinkController;
 use App\Http\Controllers\MeetingSignatureController;
 use App\Http\Controllers\SupportController;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +25,17 @@ Route::get('/metting-documents/signature/process/{token}', [MeetingSignatureCont
 Route::post('/metting-documents/signature/process/{token}', [MeetingSignatureController::class, 'store'])
     ->middleware('throttle:meeting-signature-submit')
     ->name('meetings.signature.store');
+
+// Enlaces de v1 en correos ya enviados (§5.4): con sesión, redirigen a los enlaces firmados nuevos (que
+// además revisan el permiso). Vencen con COMPLIANCE_LEGACY_LINKS_UNTIL.
+Route::get('/operations/service-request/send-comments/{base64}', [LegacyLinkController::class, 'gone']);
+Route::middleware(['auth', 'throttle:downloads'])->group(function () {
+    Route::get('/operaciones/service-request/documents/concepts/{base64}', [LegacyLinkController::class, 'concept']);
+    Route::get('/operaciones/service-request/documents/{base64}', [LegacyLinkController::class, 'result']);
+    Route::get('/operaciones/service-request/download-concept/{base64}', [LegacyLinkController::class, 'conceptPdf']);
+    Route::get('/documents/formats/{base64}', [LegacyLinkController::class, 'file']);
+    Route::get('/documents/supplers/{base64}', [LegacyLinkController::class, 'file']);
+});
 
 // Soporte: adjuntos y enlaces de correos ya enviados (v1: /soporte/{id} y /soporte/admin/ticket/{id}).
 Route::middleware(['auth', 'throttle:downloads'])->prefix('soporte')->group(function () {
