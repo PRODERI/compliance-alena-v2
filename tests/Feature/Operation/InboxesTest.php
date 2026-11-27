@@ -116,3 +116,13 @@ it('la ventana de información muestra al evaluado, su contacto, los comentarios
         ->assertMountedActionModalSeeHtml('alena-report-green')
         ->assertMountedActionModalDontSeeHtml('<script>alert(1)</script>');
 });
+
+it('las bandejas muestran debajo del cliente quién pidió la solicitud, como en v1', function () {
+    $operator = userWithRole('Operador');
+    $client = userWithRole('Standard');
+    $client->update(['name' => 'MARTA', 'lastname' => 'SOLICITANTE']);
+    ServiceRequest::factory()->for($client)->create();
+
+    actingAs($operator);
+    livewire(ListUnattendedRequests::class)->assertSee('MARTA SOLICITANTE');
+});
