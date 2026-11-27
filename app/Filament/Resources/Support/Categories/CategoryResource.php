@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Support\Categories;
 
 use App\Filament\NavigationGroup;
 use App\Filament\Resources\Support\Categories\Pages\ManageCategories;
+use App\Filament\Support\SpanishLabels;
 use App\Models\Support\Category;
 use BackedEnum;
 use Closure;
@@ -28,6 +29,8 @@ use UnitEnum;
 /** Categorías de tickets y sus campos adicionales (v1: Support/Admin/Categories). */
 class CategoryResource extends Resource
 {
+    use SpanishLabels;
+
     protected static ?string $model = Category::class;
 
     protected static ?string $slug = 'soporte/categorias';
@@ -41,8 +44,6 @@ class CategoryResource extends Resource
     protected static ?string $modelLabel = 'categoría';
 
     protected static ?string $pluralModelLabel = 'categorías de soporte';
-
-    protected static bool $hasTitleCaseModelLabel = false;
 
     protected static ?int $navigationSort = 20;
 

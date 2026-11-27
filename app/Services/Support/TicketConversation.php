@@ -70,7 +70,7 @@ class TicketConversation
             });
     }
 
-    /** @return Collection<int, array{label: string, detail: ?string, actor: ?string, at: Carbon}> */
+    /** @return Collection<int, array{label: string, detail: ?string, actor: ?string, at: Carbon, kind: string}> */
     public function timeline(): Collection
     {
         $internal = $this->internal();
@@ -84,6 +84,7 @@ class TicketConversation
                 'detail' => $this->detail($event, $internal),
                 'actor' => $internal ? (string) ($event->actor?->fullName() ?? __('support.system')) : null,
                 'at' => $event->created_at,
+                'kind' => (string) $event->type,
             ]);
     }
 
