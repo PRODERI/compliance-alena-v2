@@ -10,6 +10,8 @@ class ManageCategories extends ManageRecords
 {
     protected static string $resource = CategoryResource::class;
 
+    protected static ?string $title = 'Categorías de soporte';
+
     protected function getHeaderActions(): array
     {
         return [

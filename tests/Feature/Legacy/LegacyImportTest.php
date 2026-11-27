@@ -3,6 +3,7 @@
 use App\Legacy\LegacyImporter;
 use App\Legacy\LegacyVerifier;
 use App\Legacy\Report;
+use App\Models\ClientDataView;
 use App\Models\Company;
 use App\Models\CounterpartyType;
 use App\Models\ServiceRequest;
@@ -153,6 +154,14 @@ it('importa soporte conservando IDs y emparejando las categorías por nombre', f
         ->and(DB::table('support_ticket_events')->where('ticket_id', 30)->count())->toBe(1)
         ->and(DB::table('support_settings')->where('key', 'reopen_window_days')->value('value'))->toBe('5')
         ->and(DB::table('support_canned_responses')->count())->toBe(1);
+});
+
+it('registra las vistas por cliente de v1 con la empresa de su filtro', function () {
+    $report = import();
+
+    expect(ClientDataView::query()->pluck('company_id', 'view_name')->all())
+        ->toBe(['view_service_cliente' => '11111111-2222-3333-4444-555555555555'])
+        ->and(implode(' ', $report->warnings['client_views']))->toContain('resumen_interno');
 });
 
 it('es idempotente y la verificación cuadra', function () {

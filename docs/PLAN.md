@@ -421,6 +421,17 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
   Corre tras cada `migrate` y en el despliegue.
 - **Test de contrato:** compara nombres, orden y tipos de columnas contra un fixture tomado de producción, y la forma del JSON reconstruido con datos de ejemplo. Si una migración rompe el contrato, el CI falla.
 - **Runbook de seguridad** (lo ejecuta una persona): un usuario MySQL por cliente, `GRANT SELECT` **solo** sobre su vista, host restringido a sus IP y `REQUIRE SSL`; retirar el usuario remoto actual con host `'%'`.
+
+**Decisiones tomadas en el P12:**
+- **Sin esperar el punto 5 de D10.** Se implementó el contrato completo (45 columnas). Si una persona confirma que el cliente lee menos columnas, el contrato se reduce después.
+- **Las columnas que v2 no tiene siguen reglas medidas en producción,** sin excepciones en las 4.846 solicitudes:
+  - `status_accounting` es "Por facturar" cuando `date_end_service` ≥ 2026-04-29 08:18:04;
+  - proveedor y facturación valen `''` en las solicitudes creadas antes del 2026-04-25 y `NULL` después.
+  - Las dos fechas están en `config/client_views.php`. El inventario decía `status_accounting = ''` y era inexacto: 1.479 solicitudes tienen "Por facturar".
+- **Rendimiento:** subconsultas correlacionadas por solicitud, que usan el índice. La vista de un cliente responde en ~0,5 s; la primera versión, con ventanas sobre toda la tabla, tardaba 54 s.
+- **Ensayo:** 1.729 filas de `view_service_solfinanza` comparadas columna por columna con v1. 43 de 45 columnas son idénticas. Las diferencias conocidas de `formats`/`members` (llaves `null` de v1) y de `counterparty` (normalización del P7) están documentadas en `docs/vistas-por-cliente.md`.
+- **Hallazgo:** `view_service_finexus` hoy no devuelve filas porque filtra por una empresa que ya no existe. El ETL no la registra; una persona decide.
+- **Contrato en CI:** suite `tests/Mysql`, con un job de MySQL 8.0; en SQLite se omite. Usa migraciones por prueba porque `CREATE VIEW` confirma la transacción.
 - Propuesta (no bloquea el corte): API de solo lectura por cliente, con token y URLs firmadas para los documentos, para retirar las vistas en una fecha acordada.
 **Tests:** contrato de columnas; un cliente solo ve sus solicitudes; las columnas eliminadas devuelven el valor esperado; `client-views:sync` es idempotente.
 
