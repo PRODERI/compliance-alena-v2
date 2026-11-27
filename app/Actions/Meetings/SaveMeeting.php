@@ -20,7 +20,7 @@ class SaveMeeting
     /**
      * Datos: name, company_id, date, date_start, date_end, modality, objective, work_schedule,
      * performed_activities, conclusions_and_commitments, assistants (fullname, position, email, type),
-     * evidences (rutas ya guardadas en el disco de evidencias).
+     * evidences (rutas ya guardadas en el disco de evidencias) y evidence_names (ruta → nombre original).
      *
      * @param  array<string, mixed>  $data
      */
@@ -44,6 +44,7 @@ class SaveMeeting
             'assistants.*.type' => ['required', 'string'],
             'evidences' => ['nullable', 'array'],
             'evidences.*' => ['string'],
+            'evidence_names' => ['nullable', 'array'],
         ], [], ['assistants.*.email' => 'correo del asistente', 'assistants.*.fullname' => 'nombre del asistente'])->validate();
 
         return DB::transaction(function () use ($actor, $data, $meeting) {
@@ -76,7 +77,7 @@ class SaveMeeting
             foreach ($evidences as $path) {
                 $meeting->evidences()->firstOrCreate(['path' => $path], [
                     'disk' => (string) config('compliance.meetings.evidences.disk'),
-                    'original_name' => basename($path),
+                    'original_name' => (string) ($data['evidence_names'][$path] ?? basename($path)),
                     'uploaded_by' => $actor->id,
                 ]);
             }

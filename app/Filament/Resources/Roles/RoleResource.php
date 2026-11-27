@@ -55,7 +55,7 @@ class RoleResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Rol')->icon(Heroicon::OutlinedShieldCheck)->description(__('ui.forms.role'))->aside()->columnSpanFull()->columns(3)->schema([
+            Section::make('Rol')->icon(Heroicon::OutlinedShieldCheck)->description(__('ui.forms.role'))->columnSpanFull()->columns(3)->schema([
                 TextInput::make('title')->label('Nombre visible')->required()->maxLength(255),
                 TextInput::make('name')->label('Clave')->required()->maxLength(255)
                     ->unique(Role::class, 'name', ignoreRecord: true)

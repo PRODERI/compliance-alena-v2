@@ -35,7 +35,8 @@ class MeetingPdf
             'withSignatures' => $withSignatures,
             'brand' => $brand,
             'logo' => is_file(public_path($brand['logo'])) ? public_path($brand['logo']) : null,
-            'evidences' => $meeting->evidences->map(fn (MeetingEvidence $e) => $this->image($e))->filter()->values(),
+            'evidences' => $meeting->evidences->filter(fn (MeetingEvidence $e) => self::isImage($e))->map(fn (MeetingEvidence $e) => $this->image($e))->filter()->values(),
+            'attachments' => $meeting->evidences->reject(fn (MeetingEvidence $e) => self::isImage($e))->pluck('original_name')->values(),
             'timezone' => config('compliance.display_timezone'),
         ])->setPaper('a4')->setOption(['defaultFont' => 'dejavu sans', 'isPhpEnabled' => true])->output();
     }
@@ -43,6 +44,12 @@ class MeetingPdf
     public function fileName(MeetingDocument $meeting): string
     {
         return "Acta_{$meeting->code}.pdf";
+    }
+
+    /** Solo las fotos se incrustan; PDF, Word y Excel se listan por nombre. */
+    private static function isImage(MeetingEvidence $evidence): bool
+    {
+        return in_array(strtolower(pathinfo($evidence->path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp', 'gif'], true);
     }
 
     /** Foto de evidencia en base64 para incrustarla en el PDF (si no se puede leer, se omite). */

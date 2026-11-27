@@ -77,12 +77,20 @@
     @endif
 @endforeach
 
-@if ($evidences->isNotEmpty())
+@if ($evidences->isNotEmpty() || $attachments->isNotEmpty())
     <div class="section">
         <div class="section-title">{{ __('meeting.evidences') }}</div>
         @foreach ($evidences as $image)
             <img class="evidence" src="{{ $image }}">
         @endforeach
+        @if ($attachments->isNotEmpty())
+            <div class="text">{{ __('meeting.attachments') }}</div>
+            <ul class="text">
+                @foreach ($attachments as $name)
+                    <li>{{ $name }}</li>
+                @endforeach
+            </ul>
+        @endif
     </div>
 @endif
 

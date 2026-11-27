@@ -230,6 +230,8 @@ return [
         'counterparty' => 'El nombre que ven los clientes y la clave que se guarda.',
         'meeting' => 'Cuándo fue, con qué cliente y cómo se hizo.',
         'meeting_content' => 'Lo que se habló y lo que se acordó.',
+        'evidences' => 'Evidencias y documentos',
+        'evidences_help' => 'Fotos, PDF, Word o Excel. Hasta :files archivos de máximo :mb MB cada uno. Las fotos se ven dentro del acta en PDF; los demás documentos se listan por su nombre.',
         'role' => 'El nombre del rol y si se asigna a usuarios de clientes.',
     ],
 
