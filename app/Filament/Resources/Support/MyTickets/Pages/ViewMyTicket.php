@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Support\MyTickets\Pages;
 
+use App\Filament\Resources\Support\Concerns\CollectsCaptures;
 use App\Filament\Resources\Support\MyTickets\MyTicketResource;
 use App\Filament\Resources\Support\SupportUi;
 use App\Models\Support\Ticket;
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\Gate;
 /** Detalle del ticket para quien lo abrió: conversación pública, responder, calificar y ticket relacionado. */
 class ViewMyTicket extends ViewRecord
 {
+    use CollectsCaptures;
+
     protected static string $resource = MyTicketResource::class;
 
     public function getTitle(): string
@@ -32,14 +35,16 @@ class ViewMyTicket extends ViewRecord
                 ->schema([
                     Textarea::make('body')->label('Mensaje')->required()->maxLength(10000)->rows(6),
                     SupportUi::attachments(),
+                    SupportUi::captureTools(),
                 ])
+                ->mountUsing(SupportUi::resetCaptures())
                 ->action(function (array $data, Action $action) {
                     if (! SupportUi::withinHourlyLimit('reply', 'hourly_reply_limit', 'hourly_replies')) {
                         $action->halt();
                     }
 
                     $ok = SupportUi::run(
-                        fn () => app(TicketService::class)->reply($this->ticket(), SupportUi::actor(), (string) $data['body'], SupportUi::files($data)),
+                        fn () => app(TicketService::class)->reply($this->ticket(), SupportUi::actor(), (string) $data['body'], SupportUi::files($data, $this)),
                         'Respuesta enviada',
                     );
                     $ok ? $this->refreshTicket() : $action->halt();

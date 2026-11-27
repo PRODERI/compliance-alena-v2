@@ -2,29 +2,30 @@
 
 namespace App\Filament\Resources\CatalogItems;
 
-use App\Enums\Catalog;
 use App\Filament\NavigationGroup;
 use App\Filament\Resources\CatalogItems\Pages\ManageCatalogItems;
 use App\Models\CatalogItem;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Validation\Rules\Unique;
+use Livewire\Component;
 use UnitEnum;
 
 /**
  * Catálogos de negocio. El valor guardado no se edita (está en los registros); para retirar un ítem se
- * desactiva. Solo lo usa quien tiene root.
+ * desactiva. Solo lo usa quien tiene root. Cada catálogo se ve en su propia pestaña (ManageCatalogItems).
  */
 class CatalogItemResource extends Resource
 {
@@ -50,19 +51,34 @@ class CatalogItemResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(2)->components([
-            Select::make('catalog')->label('Catálogo')->options(Catalog::class)->required()->disabledOn('edit'),
-            TextInput::make('value')->label('Valor guardado')->required()->maxLength(255)->disabledOn('edit')
-                ->helperText('Es lo que se guarda en cada registro. No se puede cambiar después.')
-                ->unique(CatalogItem::class, 'value', ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, callable $get) => $rule->where('catalog', $get('catalog'))),
-            TextInput::make('label')->label('Etiqueta')->required()->maxLength(255),
-            Select::make('color')->label('Color')->options(array_combine(self::COLORS, self::COLORS)),
-            TextInput::make('sort_order')->label('Orden')->numeric()->default(0)->minValue(0),
-            Toggle::make('is_active')->label('Activo')->default(true)->inline(false),
-            Toggle::make('is_default')->label('Valor por defecto')->inline(false)
-                ->helperText('Solo uno por catálogo.'),
-            KeyValue::make('settings')->label('Reglas')->columnSpanFull()
-                ->keyLabel('Regla')->valueLabel('Valor')
-                ->helperText('Por ejemplo min_length, max_length o numeric para los tipos de documento.'),
+            Hidden::make('catalog')->default(fn (Component $livewire) => $livewire instanceof ManageCatalogItems ? $livewire->activeCatalog()->value : null),
+            TextInput::make('label')->label(__('ui.catalogs.fields.label'))->required()->maxLength(255)
+                ->helperText(__('ui.catalogs.fields.label_help'))
+                ->live(onBlur: true)
+                ->afterStateUpdated(function (?string $state, callable $get, callable $set, string $operation) {
+                    if ($operation === 'create' && blank($get('value'))) {
+                        $set('value', $state);
+                    }
+                }),
+            Select::make('color')->label(__('ui.catalogs.fields.color'))->placeholder(__('ui.catalogs.colors.none'))
+                ->options(collect(self::COLORS)->mapWithKeys(fn (string $color) => [$color => __("ui.catalogs.colors.{$color}")])->all()),
+            TextInput::make('sort_order')->label(__('ui.catalogs.fields.sort_order'))->numeric()->default(0)->minValue(0)
+                ->helperText(__('ui.catalogs.fields.sort_order_help')),
+            Grid::make(1)->schema([
+                Toggle::make('is_active')->label(__('ui.catalogs.fields.is_active'))->default(true)
+                    ->helperText(__('ui.catalogs.fields.is_active_help')),
+                Toggle::make('is_default')->label(__('ui.catalogs.fields.is_default'))
+                    ->helperText(__('ui.catalogs.fields.is_default_help')),
+            ]),
+            Section::make(__('ui.catalogs.advanced'))->description(__('ui.catalogs.advanced_help'))
+                ->collapsed()->columnSpanFull()->schema([
+                    TextInput::make('value')->label(__('ui.catalogs.fields.value'))->required()->maxLength(255)->disabledOn('edit')
+                        ->helperText(__('ui.catalogs.fields.value_help'))
+                        ->unique(CatalogItem::class, 'value', ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, callable $get) => $rule->where('catalog', $get('catalog'))),
+                    KeyValue::make('settings')->label(__('ui.catalogs.fields.settings'))
+                        ->keyLabel(__('ui.catalogs.fields.settings_key'))->valueLabel(__('ui.catalogs.fields.settings_value'))
+                        ->helperText(__('ui.catalogs.fields.settings_help')),
+                ]),
         ]);
     }
 
@@ -70,17 +86,20 @@ class CatalogItemResource extends Resource
     {
         return $table
             ->defaultSort('sort_order')
-            ->defaultGroup('catalog')
+            ->reorderable('sort_order')
             ->columns([
-                TextColumn::make('label')->label('Etiqueta')->searchable()->badge()->color(fn (CatalogItem $record) => $record->color ?? 'gray'),
-                TextColumn::make('value')->label('Valor guardado')->searchable()->fontFamily('mono'),
-                TextColumn::make('sort_order')->label('Orden')->sortable(),
-                IconColumn::make('is_default')->label('Por defecto')->boolean(),
-                IconColumn::make('is_active')->label('Activo')->boolean(),
+                TextColumn::make('label')->label(__('ui.catalogs.fields.label'))->searchable()->badge()->color(fn (CatalogItem $record) => $record->color ?? 'gray'),
+                TextColumn::make('is_default')->label('')
+                    ->formatStateUsing(fn (bool $state) => $state ? __('ui.catalogs.default_badge') : '')
+                    ->badge(fn (bool $state) => $state)->color('info'),
+                TextColumn::make('is_active')->label(__('ui.catalogs.fields.state'))->badge()
+                    ->formatStateUsing(fn (bool $state) => $state ? __('ui.catalogs.fields.is_active') : __('ui.catalogs.unavailable'))
+                    ->color(fn (bool $state) => $state ? 'success' : 'gray')
+                    ->icon(fn (bool $state) => $state ? Heroicon::OutlinedCheckCircle : Heroicon::OutlinedNoSymbol),
+                TextColumn::make('value')->label(__('ui.catalogs.fields.value'))->searchable()->fontFamily('mono')
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->filters([
-                SelectFilter::make('catalog')->label('Catálogo')->options(Catalog::class),
-            ])
+            ->emptyStateHeading(__('ui.catalogs.empty'))
             ->recordActions([
                 EditAction::make(),
             ]);

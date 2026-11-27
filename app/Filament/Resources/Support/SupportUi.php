@@ -23,10 +23,13 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\RateLimiter;
+use Livewire\Component as LivewireComponent;
 
 /** Piezas compartidas por "Mis tickets" y la bandeja del equipo. */
 final class SupportUi
@@ -82,13 +85,38 @@ final class SupportUi
             ->maxSize((int) Setting::get('attachments_max_kb'));
     }
 
+    /** Capturar pantalla, grabar video o usar la cámara del celular (v1: herramientas de captura). */
+    public static function captureTools(): View
+    {
+        return View::make('filament.support.capture-tools')->columnSpanFull();
+    }
+
+    /** Al abrir el formulario se descartan capturas de una vez anterior que no se enviaron. */
+    public static function resetCaptures(): Closure
+    {
+        return function (?Schema $schema, LivewireComponent $livewire): void {
+            if (method_exists($livewire, 'pullCaptures')) {
+                $livewire->pullCaptures();
+            }
+            $schema?->fill();
+        };
+    }
+
     /**
+     * Adjuntos del formulario más las capturas tomadas en la página.
+     *
      * @param  array<string, mixed>  $data
      * @return list<UploadedFile>
      */
-    public static function files(array $data, string $name = 'files'): array
+    public static function files(array $data, ?LivewireComponent $livewire = null, string $name = 'files'): array
     {
-        return array_values(array_filter((array) ($data[$name] ?? []), fn ($file) => $file instanceof UploadedFile));
+        $files = array_values(array_filter((array) ($data[$name] ?? []), fn ($file) => $file instanceof UploadedFile));
+
+        if ($livewire !== null && method_exists($livewire, 'pullCaptures')) {
+            $files = [...$files, ...$livewire->pullCaptures()];
+        }
+
+        return $files;
     }
 
     /** Conversación a la izquierda e historial a la derecha (vistas compartidas). */
@@ -111,15 +139,16 @@ final class SupportUi
             ->modalHeading($related ? "Nuevo ticket relacionado con {$related->code}" : 'Nuevo ticket')
             ->modalSubmitActionLabel('Crear ticket')
             ->schema(fn () => self::ticketForm($related))
-            ->action(function (array $data, Action $action) use ($related) {
+            ->mountUsing(self::resetCaptures())
+            ->action(function (array $data, Action $action, LivewireComponent $livewire) use ($related) {
                 if (! self::withinHourlyLimit('create', 'hourly_ticket_limit', 'hourly_tickets')) {
                     $action->halt();
                 }
 
                 $data['related_ticket_id'] = $related?->getKey() ?? ($data['related_ticket_id'] ?? null);
                 $ticket = null;
-                $ok = self::run(function () use ($data, &$ticket) {
-                    $ticket = app(TicketService::class)->create(self::actor(), $data, self::files($data));
+                $ok = self::run(function () use ($data, $livewire, &$ticket) {
+                    $ticket = app(TicketService::class)->create(self::actor(), $data, self::files($data, $livewire));
                 }, 'Ticket creado correctamente');
 
                 if (! $ok || ! $ticket instanceof Ticket) {
@@ -150,6 +179,7 @@ final class SupportUi
             Select::make('related_ticket_id')->label('Ticket relacionado (opcional)')->placeholder('Ninguno')
                 ->options($relatedOptions)->visible($relatedOptions !== [])->helperText('Solo tus tickets cerrados.'),
             self::attachments(),
+            self::captureTools(),
         ];
     }
 

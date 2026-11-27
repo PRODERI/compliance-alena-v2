@@ -99,8 +99,8 @@ describe('catálogos', function () {
     it('crea un ítem, lo marca por defecto y desmarca el anterior', function () {
         actingAs(userWithRole('Root'));
 
-        livewire(ManageCatalogItems::class)
-            ->callAction('create', ['catalog' => 'results', 'value' => 'En estudio', 'label' => 'En estudio', 'is_default' => true])
+        livewire(ManageCatalogItems::class)->set('activeTab', 'results')
+            ->callAction('create', ['value' => 'En estudio', 'label' => 'En estudio', 'is_default' => true])
             ->assertHasNoFormErrors();
 
         expect(CatalogItem::defaultValue(Catalog::Results))->toBe('En estudio')
@@ -110,8 +110,8 @@ describe('catálogos', function () {
     it('no deja repetir un valor en el mismo catálogo', function () {
         actingAs(userWithRole('Root'));
 
-        livewire(ManageCatalogItems::class)
-            ->callAction('create', ['catalog' => 'results', 'value' => 'Favorable', 'label' => 'Otro'])
+        livewire(ManageCatalogItems::class)->set('activeTab', 'results')
+            ->callAction('create', ['value' => 'Favorable', 'label' => 'Otro'])
             ->assertHasFormErrors(['value' => 'unique']);
     });
 
@@ -119,8 +119,34 @@ describe('catálogos', function () {
         actingAs(userWithRole('Root'));
         $item = CatalogItem::query()->where('catalog', 'results')->where('value', 'Favorable')->sole();
 
-        livewire(ManageCatalogItems::class)
+        livewire(ManageCatalogItems::class)->set('activeTab', 'results')
             ->mountAction(TestAction::make('edit')->table($item))
             ->assertFormFieldDisabled('value');
+    });
+
+    it('muestra una pestaña por catálogo, cada una con solo sus ítems y su explicación', function () {
+        actingAs(userWithRole('Root'));
+        $result = CatalogItem::query()->where('catalog', 'results')->where('value', 'Favorable')->sole();
+        $service = CatalogItem::query()->where('catalog', 'service_types')->firstOrFail();
+
+        livewire(ManageCatalogItems::class)
+            ->assertSee(__('ui.catalogs.tabs.document_types'))
+            ->set('activeTab', 'results')
+            ->assertSee(__('ui.catalogs.help.results'))
+            ->assertCanSeeTableRecords([$result])
+            ->assertCanNotSeeTableRecords([$service]);
+    });
+
+    it('el nombre llena el código interno al crear', function () {
+        actingAs(userWithRole('Root'));
+
+        livewire(ManageCatalogItems::class)->set('activeTab', 'person_types')
+            ->mountAction('create')
+            ->fillForm(['label' => 'Patrimonio autónomo'])
+            ->assertSchemaStateSet(['value' => 'Patrimonio autónomo'])
+            ->callMountedAction()
+            ->assertHasNoFormErrors();
+
+        expect(CatalogItem::query()->where('catalog', 'person_types')->where('value', 'Patrimonio autónomo')->exists())->toBeTrue();
     });
 });
