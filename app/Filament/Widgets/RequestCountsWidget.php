@@ -36,8 +36,10 @@ class RequestCountsWidget extends StatsOverviewWidget
         return [
             Stat::make(__('ui.dashboard.open_total'), $this->count(ServiceRequestStatus::Pending, ServiceRequestStatus::InProcess, ServiceRequestStatus::Intensified))
                 ->description(__('ui.dashboard.open_total_help')),
-            Stat::make('Pendientes', $this->count(ServiceRequestStatus::Pending))->color('gray'),
-            Stat::make('En proceso', $this->count(ServiceRequestStatus::InProcess))->color('info'),
+            Stat::make(__('ui.dashboard.pending'), $this->count(ServiceRequestStatus::Pending))->color('gray')
+                ->description(__('ui.dashboard.pending_help')),
+            Stat::make(__('ui.dashboard.in_process'), $this->count(ServiceRequestStatus::InProcess))->color('info')
+                ->description(__('ui.dashboard.in_process_help')),
             Stat::make(__('ui.dashboard.ddi_current'), $this->count(ServiceRequestStatus::Intensified))->color('warning')
                 ->description(__('ui.dashboard.ddi_current_help')),
         ];

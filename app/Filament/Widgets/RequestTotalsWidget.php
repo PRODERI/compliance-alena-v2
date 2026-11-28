@@ -18,8 +18,10 @@ class RequestTotalsWidget extends RequestCountsWidget
     protected function getStats(): array
     {
         return [
-            Stat::make('Total', (int) $this->statusCounts()->sum()),
-            Stat::make('Realizadas', $this->count(ServiceRequestStatus::Done))->color('success'),
+            Stat::make(__('ui.dashboard.total'), (int) $this->statusCounts()->sum())
+                ->description(__('ui.dashboard.total_help')),
+            Stat::make(__('ui.dashboard.done'), $this->count(ServiceRequestStatus::Done))->color('success')
+                ->description(__('ui.dashboard.done_help')),
             Stat::make(__('ui.dashboard.closed_unfinished'), $this->count(ServiceRequestStatus::Rejected, ServiceRequestStatus::Cancelled, ServiceRequestStatus::CancelledByClient))
                 ->color('danger')
                 ->description(__('ui.dashboard.closed_unfinished_help', [
