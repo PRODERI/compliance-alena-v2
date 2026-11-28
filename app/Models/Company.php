@@ -10,10 +10,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['identification_type', 'nit', 'name', 'email', 'phone', 'address', 'country', 'city', 'billing_time', 'payment_days', 'contract', 'is_active', 'is_internal'])]
+#[Fillable(['identification_type', 'nit', 'name', 'email', 'phone', 'address', 'country', 'city', 'billing_time', 'payment_days', 'contract', 'is_active', 'is_internal', 'concept_signer_id'])]
 class Company extends Model
 {
     /** @use HasFactory<CompanyFactory> */
@@ -80,5 +81,15 @@ class Company extends Model
     public function complianceOfficers(): BelongsToMany
     {
         return $this->belongsToMany(User::class);
+    }
+
+    /**
+     * Oficial que firma los conceptos de la empresa.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function conceptSigner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'concept_signer_id');
     }
 }

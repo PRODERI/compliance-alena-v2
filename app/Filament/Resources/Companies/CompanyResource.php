@@ -24,6 +24,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -90,6 +92,22 @@ class CompanyResource extends Resource
                 TextInput::make('payment_days')->label('Días de pago')->maxLength(255),
                 Textarea::make('contract')->label('Contrato del servicio')->rows(3)->columnSpanFull(),
             ]),
+            Section::make(__('ui.forms.officers_title'))->icon(Heroicon::OutlinedShieldCheck)->description(__('ui.forms.officers'))->aside()->columnSpanFull()->columns(2)
+                ->visible(fn (?Company $record) => ! ($record->is_internal ?? false))
+                ->schema([
+                    Select::make('complianceOfficers')->label(__('ui.forms.officers_assigned'))->multiple()->searchable()->preload()->live()
+                        ->relationship('complianceOfficers', 'name', fn (Builder $query) => $query->where('is_active', true)
+                            ->whereHas('roles.permissions', fn (Builder $permissions) => $permissions->where('name', Permission::ScopeAssignedCompanies->value))
+                            ->orderBy('name'))
+                        ->getOptionLabelFromRecordUsing(fn (User $user) => $user->fullName())
+                        ->afterStateUpdated(fn (Get $get, Set $set) => in_array($get('concept_signer_id'), (array) $get('complianceOfficers'), true)
+                            ? null : $set('concept_signer_id', null)),
+                    Select::make('concept_signer_id')->label(__('ui.forms.officers_signer'))
+                        ->helperText(__('ui.forms.officers_signer_help'))
+                        ->options(fn (Get $get) => User::query()->whereIn('id', (array) $get('complianceOfficers'))->orderBy('name')->get()
+                            ->mapWithKeys(fn (User $user) => [$user->id => $user->fullName()])->all())
+                        ->disabled(fn (Get $get) => blank($get('complianceOfficers'))),
+                ]),
             Section::make('Servicios contratados')->icon(Heroicon::OutlinedClipboardDocumentCheck)->aside()->columnSpanFull()
                 ->description('Tipos de servicio que la empresa puede solicitar y su tarifa.')
                 ->schema([
