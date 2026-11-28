@@ -33,7 +33,8 @@ class Welcome extends Mailable implements ShouldQueue
         return new Content(markdown: 'mail.users.welcome', with: [
             'name' => $this->user->fullName(),
             'email' => $this->user->email,
-            'url' => Filament::getPanel('app')->getResetPasswordUrl($this->token, $this->user),
+            // ?bienvenida=1 va dentro de la firma: la página dice "Crea tu contraseña" (App\Filament\Auth\ResetPassword).
+            'url' => Filament::getPanel('app')->getResetPasswordUrl($this->token, $this->user, ['bienvenida' => 1]),
             'loginUrl' => Filament::getPanel('app')->getLoginUrl(),
             'hours' => intdiv((int) config('auth.passwords.users.expire'), 60),
         ]);
