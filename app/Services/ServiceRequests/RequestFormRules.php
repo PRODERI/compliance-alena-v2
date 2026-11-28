@@ -4,9 +4,12 @@ namespace App\Services\ServiceRequests;
 
 use App\Enums\Catalog;
 use App\Enums\DocumentRequirement;
+use App\Enums\ServiceRequestStatus;
 use App\Models\CatalogItem;
 use App\Models\CounterpartyType;
+use App\Models\ServiceRequest;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -15,6 +18,40 @@ use Illuminate\Support\Collection;
  */
 class RequestFormRules
 {
+    /**
+     * Solicitud que impide crear otra de la misma persona (mismo tipo y número de documento) en la empresa
+     * del usuario, o del propio usuario si no tiene empresa: una pendiente, en curso o rechazada se corrige
+     * o se espera en lugar de duplicarla.
+     */
+    public function openDuplicate(User $owner, ?string $typeDocument, ?string $number, ?string $exceptId = null): ?ServiceRequest
+    {
+        if (blank($typeDocument) || blank($number)) {
+            return null;
+        }
+
+        return ServiceRequest::query()
+            ->where('type_document', $typeDocument)
+            ->where('identification_number', trim($number))
+            ->whereIn('status', array_filter(ServiceRequestStatus::cases(), fn (ServiceRequestStatus $status) => $status->blocksNewRequest()))
+            ->when($exceptId, fn (Builder $query) => $query->whereKeyNot($exceptId))
+            ->when(
+                $owner->company_id,
+                fn (Builder $query) => $query->whereHas('user', fn (Builder $user) => $user->where('company_id', $owner->company_id)),
+                fn (Builder $query) => $query->where('user_id', $owner->id),
+            )
+            ->latest()
+            ->first();
+    }
+
+    /** Mensaje para quien intenta duplicar: corregir la rechazada o esperar la que está en curso. */
+    public function duplicateMessage(ServiceRequest $existing): string
+    {
+        return __($existing->status === ServiceRequestStatus::Rejected ? 'ui.correction.duplicate_rejected' : 'ui.correction.duplicate_open', [
+            'code' => $existing->code,
+            'status' => mb_strtolower($existing->status->getLabel()),
+        ]);
+    }
+
     /**
      * Tipos de servicio que el usuario puede pedir: los contratados por su empresa (company_services);
      * si la empresa no tiene ninguno registrado (p. ej. la empresa propia del Oficial), todos los activos.

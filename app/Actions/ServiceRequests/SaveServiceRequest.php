@@ -52,7 +52,12 @@ class SaveServiceRequest
         $owner = $request->user ?? $actor;
         $data = $this->validate($owner, $data, $request);
 
+        if ($existing = $this->rules->openDuplicate($owner, $data['type_document'], $data['identification_number'], $request?->id)) {
+            throw ValidationException::withMessages(['identification_number' => $this->rules->duplicateMessage($existing)]);
+        }
+
         $isNew = $request === null;
+        $corrected = $request?->status === ServiceRequestStatus::Rejected;
 
         $request = DB::transaction(function () use ($actor, $owner, $data, $request) {
             $request ??= new ServiceRequest([
@@ -75,8 +80,9 @@ class SaveServiceRequest
                 'counterparty_detail' => $this->rules->counterpartyRequiresDetail($data['counterparty']) ? ($data['counterparty_detail'] ?? null) : null,
             ])->save();
 
+            // Solo se reemplaza el tipo de documento en el que se subió un archivo nuevo; los demás se conservan.
             foreach ($data['documents'] ?? [] as $kind => $path) {
-                if (blank($path)) {
+                if (blank($path) || $request->documents()->where('kind', $kind)->where('path', $path)->exists()) {
                     continue;
                 }
 
@@ -109,6 +115,10 @@ class SaveServiceRequest
 
         if ($isNew) {
             $this->notify($request);
+        }
+
+        if ($corrected) {
+            activity(ServiceRequest::ACTIVITY_LOG)->performedOn($request)->causedBy($actor)->event('corrected')->log('Corrección');
         }
 
         return $request->refresh();

@@ -5,7 +5,6 @@ namespace App\Filament\Resources\ServiceRequests\Pages;
 use App\Actions\ServiceRequests\SaveServiceRequest;
 use App\Filament\Resources\ServiceRequests\ServiceRequestResource;
 use App\Models\ServiceRequest;
-use App\Models\ServiceRequestDocument;
 use App\Models\ServiceRequestMember;
 use App\Models\User;
 use Filament\Resources\Pages\EditRecord;
@@ -29,10 +28,9 @@ class EditServiceRequest extends EditRecord
         return [
             ...$data,
             'members' => $this->record->members->map(fn (ServiceRequestMember $member) => $member->only(['type_document', 'identification_number', 'name', 'role']))->all(),
-            'documents' => $this->record->documents
-                ->filter(fn (ServiceRequestDocument $document) => $document->systemKind() === null)
-                ->mapWithKeys(fn (ServiceRequestDocument $document) => [$document->kind => $document->path])
-                ->all(),
+            // Los documentos no se cargan en el formulario: se conservan y solo se reemplaza el tipo en el que se
+            // suba un archivo nuevo (un tipo puede tener varios archivos y el campo admite uno).
+            'documents' => [],
         ];
     }
 

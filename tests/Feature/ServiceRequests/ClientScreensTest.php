@@ -62,6 +62,24 @@ it('el formulario pide los documentos obligatorios', function () {
         ->assertHasFormErrors(['documents.rut_file' => 'required']);
 });
 
+it('el formulario avisa si ya hay una solicitud rechazada de esa persona en la empresa', function () {
+    $client = userWithRole('Standard');
+    $rejected = ServiceRequest::factory()->for(userWithRole('Standard', $client->company))->status(ServiceRequestStatus::Rejected)
+        ->create(['type_document' => 'Cedula de Ciudadania', 'identification_number' => '1032456789']);
+    actingAs($client);
+
+    livewire(CreateServiceRequest::class)
+        ->fillForm([
+            'type_service' => 'Debida Diligencia', 'type_document' => 'Cedula de Ciudadania', 'identification_number' => '1032456789',
+            'name_of_the_evaluated' => 'X', 'person_type' => 'Natural', 'counterparty' => 'Proveedor', 'city' => 'Cali',
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['identification_number'])
+        ->assertSee($rejected->code);
+
+    expect(ServiceRequest::query()->count())->toBe(1);
+});
+
 it('cada quien ve sus solicitudes y los contadores por estado', function () {
     $client = userWithRole('Standard');
     $mine = ServiceRequest::factory()->for($client)->count(2)->create();

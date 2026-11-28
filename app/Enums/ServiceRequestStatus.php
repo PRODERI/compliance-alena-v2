@@ -59,8 +59,18 @@ enum ServiceRequestStatus: string implements HasColor, HasIcon, HasLabel
             self::Pending => [self::InProcess, self::Rejected, self::Cancelled, self::CancelledByClient],
             self::InProcess => [self::Done, self::Intensified, self::Cancelled],
             self::Intensified => [self::Done, self::Cancelled],
-            self::Done, self::Cancelled, self::CancelledByClient, self::Rejected => [],
+            self::Rejected => [self::CancelledByClient],
+            self::Done, self::Cancelled, self::CancelledByClient => [],
         }, true);
+    }
+
+    /**
+     * Mientras la solicitud está en alguno de estos estados no se puede crear otra de la misma persona: se
+     * corrige o se espera. Realizada (consulta repetida, p. ej. anual) y cancelada sí dejan crear otra.
+     */
+    public function blocksNewRequest(): bool
+    {
+        return in_array($this, [self::Pending, self::InProcess, self::Intensified, self::Rejected], true);
     }
 
     public function isFinal(): bool

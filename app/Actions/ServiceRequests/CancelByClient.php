@@ -12,7 +12,7 @@ class CancelByClient
     public function handle(ServiceRequest $request): ServiceRequest
     {
         if (! $request->status->canTransitionTo(ServiceRequestStatus::CancelledByClient)) {
-            throw ValidationException::withMessages(['status' => 'Solo se cancelan solicitudes pendientes.']);
+            throw ValidationException::withMessages(['status' => 'Solo se cancelan solicitudes pendientes o rechazadas.']);
         }
 
         $request->update(['status' => ServiceRequestStatus::CancelledByClient]);

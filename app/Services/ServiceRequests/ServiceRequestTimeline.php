@@ -92,6 +92,10 @@ class ServiceRequestTimeline
             return [$event('created', 'Solicitud creada', $this->join([$new['type_service'] ?? null, isset($new['status']) ? 'Estado: '.$new['status'] : null]))];
         }
 
+        if ($activity->event === 'corrected') {
+            return [$event('client', 'El cliente corrigió la solicitud')];
+        }
+
         if ($activity->event === 'documents') {
             return [$event(...$this->documentEvent((string) $activity->getProperty('kind')))];
         }
