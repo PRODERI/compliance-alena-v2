@@ -209,6 +209,19 @@ return [
     ],
 
     // Perfil propio.
+    // Requisitos de la contraseña (App\Support\PasswordPolicy).
+    'password' => [
+        'title' => 'Tu contraseña debe tener:',
+        'min' => 'Al menos :count caracteres',
+        'upper' => 'Una letra mayúscula',
+        'lower' => 'Una letra minúscula',
+        'number' => 'Un número',
+        'symbol' => 'Un símbolo (! # $ % *)',
+        'match' => 'Las contraseñas coinciden',
+        'done' => 'cumplido',
+        'pending' => 'pendiente',
+    ],
+
     'profile' => [
         'personal' => 'Tus datos',
         'personal_help' => 'Así te verán los demás en la plataforma.',
