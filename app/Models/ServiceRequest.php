@@ -120,15 +120,31 @@ class ServiceRequest extends Model
      */
     public static function constrainToVisible(Builder $query, User $user): Builder
     {
-        self::applyVisibility($query, $user);
+        self::applyVisibility($query, $user, everything: true);
+
+        return $query;
+    }
+
+    /**
+     * "Mis solicitudes", como en v1: las de sus empresas asignadas (Oficial), las de su empresa (Admin de cliente)
+     * o las propias. Ver todas (service.scope.all) sirve para operar, reportes e historial, no para esta lista.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    public static function constrainToRequester(Builder $query, User $user): Builder
+    {
+        self::applyVisibility($query, $user, everything: false);
 
         return $query;
     }
 
     /** @param  Builder<covariant Model>  $query */
-    private static function applyVisibility(Builder $query, User $user): void
+    private static function applyVisibility(Builder $query, User $user, bool $everything): void
     {
-        if ($user->hasAnyPermission([Permission::Root->value, Permission::ScopeAllRequests->value])) {
+        if ($everything && $user->hasAnyPermission([Permission::Root->value, Permission::ScopeAllRequests->value])) {
             return;
         }
 
@@ -153,7 +169,7 @@ class ServiceRequest extends Model
             return;
         }
 
-        if ($user->checkPermissionTo(Permission::ServiceRequests->value)) {
+        if (! $everything || $user->checkPermissionTo(Permission::ServiceRequests->value)) {
             $query->where('user_id', $user->id);
 
             return;

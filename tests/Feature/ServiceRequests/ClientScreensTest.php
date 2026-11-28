@@ -3,6 +3,7 @@
 use App\Enums\ServiceRequestStatus;
 use App\Filament\Resources\ServiceRequests\Pages\CreateServiceRequest;
 use App\Filament\Resources\ServiceRequests\Pages\ListServiceRequests;
+use App\Models\Company;
 use App\Models\ServiceRequest;
 use App\Services\DocumentStorage;
 use Filament\Actions\Testing\TestAction;
@@ -78,6 +79,38 @@ it('el formulario avisa si ya hay una solicitud rechazada de esa persona en la e
         ->assertSee($rejected->code);
 
     expect(ServiceRequest::query()->count())->toBe(1);
+});
+
+it('Mis solicitudes muestra lo mismo que v1 para cada rol', function (string $role, string $sees) {
+    $company = Company::factory()->create();
+    $colleague = ServiceRequest::factory()->for(userWithRole('Standard', $company))->create();
+    $stranger = ServiceRequest::factory()->create();
+
+    $actor = userWithRole($role, $role === 'Admin' ? $company : null);
+    if ($role === 'Oficial de Cumplimiento') {
+        $actor->assignedCompanies()->attach($company);
+    }
+    $own = ServiceRequest::factory()->for($actor)->create();
+
+    actingAs($actor);
+    $list = livewire(ListServiceRequests::class)->assertCanNotSeeTableRecords([$stranger]);
+
+    // Soporte opera todo (bandejas, reportes), pero aquí solo ve lo que pidió, como en v1.
+    $sees === 'own'
+        ? $list->assertCanSeeTableRecords([$own])->assertCanNotSeeTableRecords([$colleague])
+        : $list->assertCanSeeTableRecords([$colleague]);
+})->with([
+    'soporte administrativo' => ['soporte_administrativo', 'own'],
+    'Standard' => ['Standard', 'own'],
+    'Admin de cliente' => ['Admin', 'company'],
+    'Oficial (empresas asignadas)' => ['Oficial de Cumplimiento', 'company'],
+]);
+
+it('quien opera todo sigue viendo todas las solicitudes fuera de Mis solicitudes', function () {
+    $support = userWithRole('soporte_administrativo');
+    $stranger = ServiceRequest::factory()->create();
+
+    expect(ServiceRequest::query()->visibleTo($support)->whereKey($stranger->id)->exists())->toBeTrue();
 });
 
 it('cada quien ve sus solicitudes y los contadores por estado', function () {

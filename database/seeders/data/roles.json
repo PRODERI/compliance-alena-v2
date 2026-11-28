@@ -77,7 +77,8 @@
       "users.index",
       "users.create",
       "users.edit",
-      "service.requests"
+      "service.requests",
+      "service.history"
     ],
     "is_client_role": false
   },

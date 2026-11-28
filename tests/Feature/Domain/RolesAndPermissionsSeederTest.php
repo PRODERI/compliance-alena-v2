@@ -25,7 +25,7 @@ it('replica la matriz rol → permiso de producción', function (string $role, a
     'Operador' => ['Operador', ['operador.service', 'service.notify.new', 'service.scope.all']],
     'Empleados' => ['Empleados', ['empleados.actas.create', 'empleados.actas.delete', 'empleados.actas.edit', 'empleados.actas.index']],
     'Admin' => ['Admin', ['admin', 'service.report', 'service.requests', 'service.scope.company', 'service.statistics', 'users.create', 'users.destroy', 'users.edit', 'users.index']],
-    'Oficial' => ['Oficial de Cumplimiento', ['Oficial de Cumplimiento', 'empleados.actas.create', 'empleados.actas.delete', 'empleados.actas.edit', 'empleados.actas.index', 'operador.client.index', 'operador.service', 'scope.assigned_companies', 'service.report', 'service.requests', 'service.statistics', 'users.create', 'users.edit', 'users.index']],
+    'Oficial' => ['Oficial de Cumplimiento', ['Oficial de Cumplimiento', 'empleados.actas.create', 'empleados.actas.delete', 'empleados.actas.edit', 'empleados.actas.index', 'operador.client.index', 'operador.service', 'scope.assigned_companies', 'service.history', 'service.report', 'service.requests', 'service.statistics', 'users.create', 'users.edit', 'users.index']],
 ]);
 
 it('no pisa los permisos editados desde la aplicación', function () {
