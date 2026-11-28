@@ -75,7 +75,7 @@ class RequestHistory extends Page implements HasTable
                 TextColumn::make('created_at')->label('Creada')->dateTime('d/m/Y h:i A'),
             ])
             ->recordActions([
-                RequestActions::tracking()->name('timeline')->label('Ver historial')->icon(Heroicon::OutlinedClock)->button(),
+                RequestActions::tracking(history: true)->name('timeline')->label('Ver historial')->icon(Heroicon::OutlinedClock)->button(),
             ]);
     }
 }

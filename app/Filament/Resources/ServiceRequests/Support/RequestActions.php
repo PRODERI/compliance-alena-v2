@@ -35,7 +35,8 @@ class RequestActions
     }
 
     /** Seguimiento: en qué paso va la solicitud y todo lo que le ha pasado, en orden. */
-    public static function tracking(): Action
+    /** Con $history (Historial de solicitudes) se ven también los eventos de gestión, como los recordatorios. */
+    public static function tracking(bool $history = false): Action
     {
         return Action::make('tracking')->label(__('ui.tracking.action'))->icon(Heroicon::OutlinedMapPin)->color('info')
             ->modalHeading(fn (ServiceRequest $record) => __('ui.tracking.heading', ['code' => $record->code, 'name' => $record->name_of_the_evaluated]))
@@ -43,7 +44,7 @@ class RequestActions
             ->modalWidth(Width::TwoExtraLarge)
             ->modalContent(fn (ServiceRequest $record) => view('filament.service-requests.tracking', [
                 'request' => $record,
-                'events' => app(ServiceRequestTimeline::class)->for($record, self::viewer()),
+                'events' => app(ServiceRequestTimeline::class)->for($record, self::viewer(), withHistoryOnly: $history),
             ]));
     }
 

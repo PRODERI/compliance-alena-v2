@@ -59,6 +59,17 @@ return [
     ],
 
     /*
+     * Recordatorio al cliente cuando una solicitud pasó a Intensificada, se le pidieron documentos y no los ha
+     * cargado: el primero a las `first_after_hours` de intensificarse, luego cada `repeat_every_hours`, hasta
+     * `max` recordatorios. Se detiene en cuanto carga los documentos.
+     */
+    'ddi_reminders' => [
+        'first_after_hours' => (int) env('DDI_REMINDER_FIRST_AFTER_HOURS', 24),
+        'repeat_every_hours' => (int) env('DDI_REMINDER_REPEAT_EVERY_HOURS', 24),
+        'max' => (int) env('DDI_REMINDER_MAX', 3),
+    ],
+
+    /*
      * Actas de reunión.
      */
     'meetings' => [

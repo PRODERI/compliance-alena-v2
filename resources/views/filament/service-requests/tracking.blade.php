@@ -28,6 +28,7 @@
         'result' => Heroicon::OutlinedCheckCircle,
         'documents' => Heroicon::OutlinedPaperClip,
         'closed' => Heroicon::OutlinedXCircle,
+        'reminder' => Heroicon::OutlinedBellAlert,
         'ai' => Heroicon::OutlinedCpuChip,
     ];
 @endphp

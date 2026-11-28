@@ -27,6 +27,8 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property bool|null $is_pep
  * @property Carbon|null $intensified_at
  * @property Carbon|null $ddi_docs_uploaded_at
+ * @property int $ddi_reminders_sent
+ * @property Carbon|null $ddi_last_reminder_at
  * @property Carbon|null $date_end_service
  */
 #[Fillable([
@@ -67,6 +69,8 @@ class ServiceRequest extends Model
             'is_pep' => 'boolean',
             'intensified_at' => 'datetime',
             'ddi_docs_uploaded_at' => 'datetime',
+            'ddi_reminders_sent' => 'integer',
+            'ddi_last_reminder_at' => 'datetime',
             'date_end_service' => 'datetime',
         ];
     }
@@ -89,6 +93,7 @@ class ServiceRequest extends Model
                 'intensified_at',
                 'intensified_reason',
                 'ddi_docs_uploaded_at',
+                'ddi_last_reminder_at',
                 'date_end_service',
             ])
             ->logOnlyDirty()
