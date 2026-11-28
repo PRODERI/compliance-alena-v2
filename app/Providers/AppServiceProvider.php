@@ -15,6 +15,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -46,6 +47,13 @@ class AppServiceProvider extends ServiceProvider
     /** Endurecimiento (P9): HTTPS, límites de intentos y contraseñas, según config/security.php. */
     private function hardening(): void
     {
+        // En producción el modo debug mostraría rutas, consultas y variables a cualquier visitante si algo falla.
+        // Si quedó activo por error en el .env, se apaga y queda una alerta en el log.
+        if ($this->app->isProduction() && config('app.debug')) {
+            config(['app.debug' => false]);
+            Log::critical('APP_DEBUG estaba activo en producción; se desactivó. Corrija el .env (APP_DEBUG=false).');
+        }
+
         if (config('security.force_https')) {
             URL::forceHttps();
         }

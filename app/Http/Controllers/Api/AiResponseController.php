@@ -20,6 +20,8 @@ class AiResponseController
         $token = (string) config('services.alena_diligence.token');
 
         if ($token === '' || ! hash_equals($token, (string) $request->header('X-Webhook-Token'))) {
+            Log::warning('Webhook de IA con token inválido.', ['ip' => $request->ip(), 'code' => $code]);
+
             return response()->json(['message' => 'No autorizado.'], 401);
         }
 
