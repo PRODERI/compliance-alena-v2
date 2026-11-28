@@ -78,14 +78,14 @@ it('el concepto lo firma el oficial del cliente si tiene firma; si no, el operad
         ->create(['result' => 'Favorable', 'user_operador_id' => $operator->id]);
 
     // Sin firmante elegido: firma el operador, como en v1.
-    expect(conceptData($request)['operator']?->id)->toBe($operator->id);
+    expect(conceptData($request)['signer']?->id)->toBe($operator->id);
 
     $company->update(['concept_signer_id' => $officer->id]);
     $data = conceptData($request->fresh());
-    expect($data['operator']?->id)->toBe($officer->id)
+    expect($data['signer']?->id)->toBe($officer->id)
         ->and($data['signature'])->toStartWith('data:image/');
 
     // Si el oficial no tiene firma cargada o está inactivo, vuelve a firmar el operador.
     $officer->profile()->update(['signature_path' => null]);
-    expect(conceptData($request->fresh())['operator']?->id)->toBe($operator->id);
+    expect(conceptData($request->fresh())['signer']?->id)->toBe($operator->id);
 });
