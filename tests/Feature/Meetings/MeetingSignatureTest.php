@@ -113,6 +113,33 @@ describe('firma pública', function () {
         expect($meeting->signatures()->whereNotNull('approved')->count())->toBe(0);
     });
 
+    it('al responder el último asistente, el acta firmada se envía sola a todos', function () {
+        Mail::fake();
+        $meeting = meetingWithAssistants();
+        [$first, $second] = $meeting->assistants->all();
+
+        post('/metting-documents/signature/process/'.v1Token($meeting, $first, 'approve'))->assertOk();
+        Mail::assertNotQueued(SignedMeeting::class);
+
+        post('/metting-documents/signature/process/'.v1Token($meeting, $second, 'approve'))->assertOk();
+        Mail::assertQueued(SignedMeeting::class, 2);
+        Mail::assertQueued(SignedMeeting::class, fn (SignedMeeting $mail) => $mail->hasTo($first->email));
+    });
+
+    it('el envío automático se puede apagar y el botón sigue sirviendo para reenviar', function () {
+        Mail::fake();
+        config(['compliance.meetings.auto_send_signed' => false]);
+        $meeting = meetingWithAssistants();
+
+        foreach ($meeting->assistants as $assistant) {
+            post('/metting-documents/signature/process/'.v1Token($meeting, $assistant, 'approve'))->assertOk();
+        }
+        Mail::assertNotQueued(SignedMeeting::class);
+
+        expect(app(SignatureFlow::class)->sendSigned($meeting->fresh()))->toBe(2);
+        Mail::assertQueued(SignedMeeting::class, 2);
+    });
+
     it('una firma registrada no se puede cambiar desde el enlace', function () {
         $meeting = meetingWithAssistants();
         $first = $meeting->assistants->first();
@@ -184,8 +211,10 @@ describe('envíos', function () {
             $flow->sign($flow->token($meeting, $assistant, 'approve'), null, null, null);
         }
 
-        expect($flow->sendSigned($meeting->fresh()))->toBe(2);
+        // Se envió sola al responder el último; el botón la reenvía.
         Mail::assertQueued(SignedMeeting::class, 2);
+        expect($flow->sendSigned($meeting->fresh()))->toBe(2);
+        Mail::assertQueued(SignedMeeting::class, 4);
     });
 
     it('genera el PDF del acta con y sin firmas', function () {
