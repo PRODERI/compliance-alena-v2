@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Login;
 use App\Filament\Pages\Auth\EditProfile;
+use App\Services\Assistant\AssistantService;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\Pages\PasswordReset\RequestPasswordReset;
 use Filament\Auth\Pages\PasswordReset\ResetPassword;
@@ -21,6 +22,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AppPanelProvider extends PanelProvider
@@ -54,6 +56,9 @@ class AppPanelProvider extends PanelProvider
                 'gray' => Color::Slate,
             ])
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.components.branding-vars'))
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): string => auth()->check() && AssistantService::enabled()
+                ? Blade::render('<livewire:assistant-widget />')
+                : '')
             ->renderHook(PanelsRenderHook::SIMPLE_LAYOUT_START, fn (): View => view('filament.auth.aside'),
                 scopes: [Login::class, RequestPasswordReset::class, ResetPassword::class])
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): View => self::help(__('ui.auth.login_help')))

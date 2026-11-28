@@ -18,3 +18,5 @@ Schedule::command('support:send-close-reminders')->hourly()->when($support)->wit
 Schedule::command('support:escalate-unassigned')->everyThirtyMinutes()->when($support)->withoutOverlapping()->onOneServer();
 Schedule::command('support:unassigned-digest')->hourly()->when($support)->withoutOverlapping()->onOneServer();
 Schedule::command('support:release-orphans')->daily()->when($support)->withoutOverlapping()->onOneServer();
+
+Schedule::command('assistant:prune')->dailyAt('03:30')->onOneServer();
