@@ -1,6 +1,11 @@
 <?php
 
 return [
+    // Pie de todos los correos.
+    'footer' => [
+        'automatic' => 'Este mensaje se generó automáticamente; por favor no lo responda.',
+        'tagline' => 'Plataforma de debida diligencia',
+    ],
     'welcome' => [
         'subject' => 'Bienvenido a :app',
         'title' => 'Bienvenido',
@@ -10,7 +15,6 @@ return [
         'action' => 'Crear mi contraseña',
         'expires' => '{1} El enlace vence en :hours hora.|[2,*] El enlace vence en :hours horas.',
         'expired' => 'Si el enlace ya venció, entre a :url y use «¿Olvidó su contraseña?».',
-        'footer' => 'Este mensaje se generó automáticamente; por favor no lo responda.',
     ],
     'request' => [
         'name' => 'Evaluado',

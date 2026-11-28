@@ -41,6 +41,7 @@ class ResultIssued extends Mailable implements ShouldQueue
         return new Content(markdown: 'mail.service-requests.result', with: [
             'request' => $this->serviceRequest,
             'result' => CatalogItem::labelFor(Catalog::Results, $this->serviceRequest->result),
+            'tone' => self::tone(CatalogItem::colorFor(Catalog::Results, $this->serviceRequest->result)),
             'url' => url('/'),
         ]);
     }
@@ -59,5 +60,22 @@ class ResultIssued extends Mailable implements ShouldQueue
         $pdf = app(ConceptPdf::class);
 
         return [Attachment::fromData(fn () => $pdf->render($this->serviceRequest), $pdf->fileName($this->serviceRequest))->withMime('application/pdf')];
+    }
+
+    /**
+     * Color del semáforo para el resultado (barra con el color del logo y fondo suave), como en la plataforma.
+     *
+     * @return array{bar: string, background: string}
+     */
+    private static function tone(string $color): array
+    {
+        $colors = (array) config('branding.colors');
+
+        return match ($color) {
+            'success' => ['bar' => (string) $colors['green'], 'background' => '#eef6dc'],
+            'warning' => ['bar' => (string) $colors['yellow'], 'background' => '#fff4cc'],
+            'danger' => ['bar' => (string) $colors['red'], 'background' => '#fde7e7'],
+            default => ['bar' => '#cbd2da', 'background' => (string) $colors['page']],
+        };
     }
 }

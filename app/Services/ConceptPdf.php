@@ -34,6 +34,9 @@ class ConceptPdf
             'consult' => filled($request->num_consult) ? config('compliance.concept.consult_prefix').trim($request->num_consult) : __('concept.undefined'),
             'operator' => $request->operator,
             'signature' => $this->signature($request),
+            'logo' => is_file($logo = public_path((string) config('mail-branding.header_logo'))) ? $logo : null,
+            'colors' => config('branding.colors'),
+            'generatedAt' => now()->timezone(config('compliance.display_timezone'))->format('d/m/Y h:i A'),
         ])->setPaper('A4')->setOption(['defaultFont' => 'dejavu sans', 'dpi' => 96])->output();
     }
 

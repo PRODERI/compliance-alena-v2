@@ -14,4 +14,6 @@ return [
     'yes' => 'Sí',
     'no' => 'No',
     'conclusion' => 'Por lo tanto, se emite el concepto',
+    'evaluated' => 'Persona o empresa consultada',
+    'footer' => 'Solicitud :code · Documento generado por :app el :date',
 ];
