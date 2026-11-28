@@ -44,6 +44,14 @@
  */
 .fi-sidebar-nav-groups {
     row-gap: 0.5rem;
+    flex-grow: 1;
+}
+
+/* Soporte y Configuración al fondo del menú; lo de trabajo diario queda arriba. */
+.fi-sidebar-nav-groups > .fi-sidebar-group[data-group-label="Soporte"],
+.fi-sidebar-nav-groups:not(:has(> [data-group-label="Soporte"])) > .fi-sidebar-group[data-group-label="Configuración"] {
+    margin-top: auto;
+    padding-top: 1rem;
 }
 
 .fi-sidebar-group-btn {
