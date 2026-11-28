@@ -49,11 +49,14 @@ class AssistantService
     }
 
     /**
-     * Responde la pregunta y guarda pregunta y respuesta en la conversación (nueva si no se pasa una).
+     * Responde la pregunta y guarda pregunta y respuesta en la conversación (nueva si no se pasa una). Con
+     * $onDelta, cada fragmento de la respuesta se entrega apenas llega, para mostrarla mientras se escribe.
+     *
+     * @param  (callable(string): void)|null  $onDelta
      *
      * @throws AssistantUnavailable
      */
-    public function ask(User $user, string $question, ?Conversation $conversation = null): Message
+    public function ask(User $user, string $question, ?Conversation $conversation = null, ?callable $onDelta = null): Message
     {
         $question = trim(mb_substr($question, 0, (int) config('assistant.max_question_length')));
         $limiterKey = 'assistant:'.$user->getKey();
@@ -72,7 +75,7 @@ class AssistantService
         $model = (string) Setting::get('model');
 
         try {
-            $answer = $this->provider($providerKey)->reply($this->instructionsFor($user), $turns, $model);
+            $answer = $this->provider($providerKey)->reply($this->instructionsFor($user), $turns, $model, $onDelta);
         } catch (AssistantUnavailable $e) {
             Log::warning('Asistente sin respuesta', ['provider' => $providerKey, 'error' => $e->getMessage()]);
 

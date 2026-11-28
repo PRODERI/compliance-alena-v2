@@ -21,19 +21,25 @@ class AssistantWidget extends Component
 {
     private const SESSION_KEY = 'assistant.conversation_id';
 
-    public string $question = '';
-
     public ?string $error = null;
 
-    public function send(AssistantService $assistant): void
+    /**
+     * Responde la pregunta mostrando el texto mientras se escribe (wire:stream="answer"). Cada fragmento va
+     * escapado porque Livewire lo inserta como HTML. Si falla, se devuelve el error y la pregunta no se guarda.
+     */
+    public function send(string $question): void
     {
-        $this->validate(['question' => ['required', 'string', 'max:'.(int) config('assistant.max_question_length')]]);
+        $question = trim($question);
         $this->error = null;
 
+        if ($question === '') {
+            return;
+        }
+
         try {
-            $message = $assistant->ask($this->user(), $this->question, $this->conversation());
+            $message = app(AssistantService::class)->ask($this->user(), mb_substr($question, 0, (int) config('assistant.max_question_length')), $this->conversation(),
+                fn (string $delta) => $this->stream(e($delta), name: 'answer'));
             session()->put(self::SESSION_KEY, $message->conversation_id);
-            $this->question = '';
         } catch (AssistantUnavailable $e) {
             $this->error = $e->getMessage();
         }
@@ -42,7 +48,7 @@ class AssistantWidget extends Component
     public function newChat(): void
     {
         session()->forget(self::SESSION_KEY);
-        $this->reset('question', 'error');
+        $this->reset('error');
     }
 
     /** Lleva a Mis tickets con el formulario del ticket ya lleno con la última pregunta y su respuesta. */

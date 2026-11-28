@@ -83,8 +83,9 @@ class AssistantSettings extends Page
                     Toggle::make('enabled')->label(__('assistant.settings.enabled'))->columnSpanFull(),
                     Select::make('provider')->label(__('assistant.settings.provider'))->required()->options($providers)->live()
                         ->afterStateUpdated(fn (?string $state, Set $set) => $set('model', (string) config("assistant.providers.{$state}.default_model"))),
-                    TextInput::make('model')->label(__('assistant.settings.model'))->required()->maxLength(100)
-                        ->helperText(fn (Get $get) => __('assistant.settings.model_help', ['default' => (string) config("assistant.providers.{$get('provider')}.default_model")])),
+                    Select::make('model')->label(__('assistant.settings.model'))->required()->native(false)->columnSpanFull()
+                        ->options(fn (Get $get, ?string $state) => self::modelOptions((string) $get('provider'), $state))
+                        ->helperText(__('assistant.settings.model_help')),
                     // La clave nunca se devuelve al formulario: solo se escribe una nueva. Se guarda cifrada con APP_KEY.
                     TextInput::make('api_key')->label(__('assistant.settings.api_key'))->password()->revealable()
                         ->autocomplete('new-password')->maxLength(500)->dehydrated(fn (?string $state) => filled($state))
@@ -147,6 +148,23 @@ class AssistantSettings extends Page
         $this->data['api_key'] = null;
 
         Notification::make()->title(__('assistant.settings.saved'))->success()->send();
+    }
+
+    /**
+     * Modelos sugeridos del proveedor (config/assistant.php). Si el guardado no está en la lista, se agrega para
+     * no perderlo.
+     *
+     * @return array<string, string>
+     */
+    private static function modelOptions(string $provider, ?string $current): array
+    {
+        $options = (array) config("assistant.providers.{$provider}.models", []);
+
+        if (filled($current) && ! array_key_exists($current, $options)) {
+            $options[$current] = $current;
+        }
+
+        return $options;
     }
 
     /** De dónde sale la clave del proveedor, sin mostrarla: guardada aquí (últimos 4), en el .env o ninguna. */
