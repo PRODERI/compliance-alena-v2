@@ -12,16 +12,6 @@ class CreateUser extends CreateRecord
 {
     protected static string $resource = UserResource::class;
 
-    /** Desde la ficha de un cliente se llega con ?empresa={id} para crear un usuario de esa empresa. */
-    protected function afterFill(): void
-    {
-        $company = request()->query('empresa');
-
-        if (is_string($company) && array_key_exists($company, UserResource::companyOptions())) {
-            $this->data['company_id'] = $company;
-        }
-    }
-
     /** @param  array<string, mixed>  $data */
     protected function handleRecordCreation(array $data): Model
     {

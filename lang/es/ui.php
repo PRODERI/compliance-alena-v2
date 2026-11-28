@@ -138,6 +138,8 @@ return [
 
     // Clientes.
     'companies' => [
+        'new_user' => 'Nuevo usuario de :company',
+        'edit_user' => 'Editar a :name',
         'view_users' => 'Ver usuarios',
         'users_title' => 'Usuarios de :name',
         'users_help' => 'Personas de este cliente que pueden entrar a la plataforma. Para cambiar los datos de la empresa usa “Editar datos del cliente”.',
