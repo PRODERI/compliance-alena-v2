@@ -37,6 +37,16 @@ return [
         'subheading' => 'Elige una opción. Si tienes dudas, en Soporte te ayudamos.',
         'semaforo_heading' => 'Tu semáforo de este mes',
         'semaforo_description' => 'Solicitudes de este mes según su resultado.',
+        'current_heading' => 'Solicitudes en curso ahora',
+        'totals_heading' => 'Acumulado desde el inicio',
+        'open_total' => 'En curso',
+        'open_total_help' => 'Todas las que aún no terminan',
+        'closed_unfinished' => 'Rechazadas o canceladas',
+        'closed_unfinished_help' => ':rejected rechazadas · :cancelled canceladas',
+        'ddi_current' => 'DDI en curso',
+        'ddi_current_help' => 'Intensificadas ahora mismo',
+        'ddi_total' => 'DDI en total',
+        'ddi_total_help' => 'Pedidas como DDI o intensificadas, desde el inicio',
     ],
 
     'actions' => [
