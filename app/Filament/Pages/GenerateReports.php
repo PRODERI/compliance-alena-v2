@@ -19,7 +19,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
-use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -99,7 +98,8 @@ class GenerateReports extends Page implements HasTable
                     ->getOptionLabelFromRecordUsing(fn (User $record) => $record->fullName())
                     ->searchable()->preload()
                     ->visible(fn () => self::withOperator()),
-            ], layout: FiltersLayout::AboveContentCollapsible)
+            ])
+            ->filtersFormColumns(2)
             ->toolbarActions([
                 Action::make('export')->label('Descargar Excel')->icon(Heroicon::OutlinedArrowDownTray)
                     ->action(fn () => $this->export()),

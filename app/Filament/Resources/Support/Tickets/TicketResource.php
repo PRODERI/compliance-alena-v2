@@ -174,7 +174,7 @@ class TicketResource extends Resource
             ])
             ->recordActions([
                 Action::make('selfAssign')->label('Tomar')->icon(Heroicon::OutlinedHandRaised)
-                    ->visible(fn (Ticket $record) => Gate::allows('selfAssign', $record))
+                    ->visible(fn (Ticket $record) => $record->assigned_to === null && Gate::allows('selfAssign', $record))
                     ->action(fn (Ticket $record) => SupportUi::run(
                         fn () => app(TicketAssignmentService::class)->selfAssign($record, SupportUi::actor()),
                         'Ticket asignado a ti',
