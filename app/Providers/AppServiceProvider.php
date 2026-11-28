@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\Permission;
+use App\Models\ServiceRequest;
 use App\Models\Support\CannedResponse;
 use App\Models\Support\Category;
 use App\Models\Support\Ticket;
@@ -39,7 +40,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Category::class, SupportSettingsPolicy::class);
         Gate::policy(CannedResponse::class, SupportSettingsPolicy::class);
 
-        Gate::before(fn (User $user): ?bool => $user->checkPermissionTo(Permission::Root->value) ? true : null);
+        // El Root tiene todos los permisos, pero las reglas de estado de una solicitud concreta (solo se toma si
+        // está pendiente, solo se corrige si está pendiente o rechazada...) valen también para él: las decide
+        // ServiceRequestPolicy.
+        Gate::before(fn (User $user, string $ability, array $arguments): ?bool => ! (($arguments[0] ?? null) instanceof ServiceRequest)
+            && $user->checkPermissionTo(Permission::Root->value) ? true : null);
 
         $this->hardening();
     }
