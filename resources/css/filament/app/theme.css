@@ -929,6 +929,17 @@
 }
 
 /* Asistente de ayuda: botón flotante, aviso y panel de chat en todas las pantallas. */
+
+/* Espacio al final de cada página para que el botón flotante nunca tape botones (Siguiente, Guardar, paginación). */
+body:has(.alena-assistant) .fi-main {
+    padding-bottom: 6.5rem;
+}
+
+/* Con un modal abierto el botón se oculta, para no tapar los botones del modal. */
+body:has(.fi-modal-open) .alena-assistant {
+    display: none;
+}
+
 [x-cloak] {
     display: none !important;
 }
