@@ -40,7 +40,7 @@ TXT,
     'widget' => [
         'open' => 'Abrir el asistente de ayuda',
         'title' => 'Asistente de ayuda',
-        'subtitle' => 'Te explico cómo usar la plataforma según tu usuario.',
+        'subtitle' => 'Resuelvo tus dudas sobre cómo usar la plataforma.',
         'welcome' => 'Hola, :name. ¿En qué te ayudo? Por ejemplo: "¿Cómo creo una solicitud?" o "¿Dónde descargo el informe?".',
         'placeholder' => 'Escribe tu pregunta…',
         'send' => 'Enviar',
