@@ -13,12 +13,12 @@ return [
     'font' => env('BRANDING_FONT', 'Montserrat'),
 
     'colors' => [
-        'navy' => env('BRANDING_COLOR_NAVY', '#17222E'),
-        'green' => env('BRANDING_COLOR_GREEN', '#95C11F'),
-        'yellow' => env('BRANDING_COLOR_YELLOW', '#FBBE12'),
-        'red' => env('BRANDING_COLOR_RED', '#E30613'),
+        'navy' => env('BRANDING_COLOR_NAVY') ?: '#17222E',
+        'green' => env('BRANDING_COLOR_GREEN') ?: '#95C11F',
+        'yellow' => env('BRANDING_COLOR_YELLOW') ?: '#FBBE12',
+        'red' => env('BRANDING_COLOR_RED') ?: '#E30613',
         // Fondo de las páginas y de las cajas de ayuda.
-        'page' => env('BRANDING_COLOR_PAGE', '#F5F6F8'),
-        'help' => env('BRANDING_COLOR_HELP', '#EAF0F7'),
+        'page' => env('BRANDING_COLOR_PAGE') ?: '#F5F6F8',
+        'help' => env('BRANDING_COLOR_HELP') ?: '#EAF0F7',
     ],
 ];
