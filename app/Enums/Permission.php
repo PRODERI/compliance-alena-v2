@@ -93,4 +93,10 @@ enum Permission: string implements HasLabel
             self::SupportSettings => 'Configurar soporte',
         };
     }
+
+    /** Qué permite, en palabras sencillas (lang/es/permissions.php). */
+    public function getDescription(): string
+    {
+        return __("permissions.{$this->name}");
+    }
 }
