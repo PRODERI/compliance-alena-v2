@@ -146,7 +146,13 @@ final class SupportUi
             ->modalHeading($related ? "Nuevo ticket relacionado con {$related->code}" : 'Nuevo ticket')
             ->modalSubmitActionLabel('Crear ticket')
             ->schema(fn () => self::ticketForm($related))
-            ->mountUsing(self::resetCaptures())
+            ->mountUsing(function (?Schema $schema, LivewireComponent $livewire) use ($related): void {
+                (self::resetCaptures())($schema, $livewire);
+                // Viniendo del asistente, el ticket ya trae la pregunta y la respuesta que no resolvió.
+                if (! $related && session()->has('assistant.ticket_draft')) {
+                    $schema?->fill((array) session()->pull('assistant.ticket_draft'));
+                }
+            })
             ->action(function (array $data, Action $action, LivewireComponent $livewire) use ($related) {
                 if (! self::withinHourlyLimit('create', 'hourly_ticket_limit', 'hourly_tickets')) {
                     $action->halt();

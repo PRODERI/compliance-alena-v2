@@ -69,7 +69,8 @@ class RoleResource extends Resource
                 CheckboxList::make('permissions')->hiddenLabel()
                     ->relationship('permissions', 'name')
                     ->getOptionLabelFromRecordUsing(fn (PermissionModel $record) => Permission::tryFrom($record->name)?->getLabel() ?? $record->name)
-                    ->descriptions(fn () => PermissionModel::query()->pluck('name', 'id')->all())
+                    ->descriptions(fn () => PermissionModel::query()->pluck('name', 'id')
+                        ->map(fn (string $name) => Permission::tryFrom($name)?->getDescription())->filter()->all())
                     ->columns(2)->searchable()->bulkToggleable(),
             ]),
         ]);

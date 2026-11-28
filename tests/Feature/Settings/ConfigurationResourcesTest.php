@@ -151,3 +151,14 @@ describe('catálogos', function () {
         expect(CatalogItem::query()->where('catalog', 'person_types')->where('value', 'Patrimonio autónomo')->exists())->toBeTrue();
     });
 });
+
+it('cada permiso se explica con una descripción sencilla, sin el nombre técnico', function () {
+    foreach (App\Enums\Permission::cases() as $permission) {
+        expect($permission->getDescription())->not->toBe("permissions.{$permission->name}");
+    }
+
+    actingAs(userWithRole('Root'));
+    livewire(EditRole::class, ['record' => role('Standard')->getKey()])
+        ->assertSee(App\Enums\Permission::ServiceReport->getDescription())
+        ->assertDontSee('service.report');
+});

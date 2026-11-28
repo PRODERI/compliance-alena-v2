@@ -1,0 +1,82 @@
+[
+  {
+    "title": "Moverse por la plataforma",
+    "permission": null,
+    "body": "- El menú de la izquierda agrupa las opciones; solo aparecen las que el usuario puede usar.\n- El Escritorio muestra un saludo, accesos rápidos y el semáforo de las consultas del mes.\n- En cada lista hay un buscador, filtros (ícono de embudo) y el botón para crear, en la barra de la tabla junto al buscador.\n- Las acciones de cada fila están en el botón de tres puntos al final de la fila.\n- Arriba a la derecha está el menú del usuario: Perfil y Cerrar sesión."
+  },
+  {
+    "title": "Mi perfil y la verificación en dos pasos",
+    "permission": null,
+    "body": "- Menú del usuario (arriba a la derecha) → Perfil.\n- Allí se cambian nombre, apellido, área, cargo, teléfono y la contraseña (dejarla en blanco si no se quiere cambiar).\n- El correo no se puede cambiar desde el perfil: es el usuario para entrar; lo cambia quien administra los usuarios.\n- Verificación en dos pasos: en el mismo Perfil, bloque \"Verificación en dos pasos\" → Configurar. Se escanea el código QR con una app de autenticación del celular y se escribe el código de 6 dígitos.\n- ¿Olvidaste la contraseña? En la pantalla de ingreso, \"¿Olvidaste tu contraseña?\" envía un enlace al correo."
+  },
+  {
+    "title": "Pedir una consulta (nueva solicitud)",
+    "permission": "service.requests",
+    "body": "1. Menú → Debida Diligencia → Solicitudes.\n2. Botón \"Nueva solicitud\" en la barra de la tabla.\n3. Completa los pasos del asistente: servicio (Debida Diligencia o Intensificada), datos del evaluado (tipo de persona, tipo y número de documento, nombre, relación con la empresa), miembros adicionales si es una empresa, documentos que se piden según la relación, y comentarios.\n4. Revisa el resumen y confirma.\nLa solicitud queda Pendiente hasta que un analista la tome. Llega un correo cuando cambia de estado."
+  },
+  {
+    "title": "Ver mis solicitudes, su seguimiento y descargar informes",
+    "permission": "service.requests",
+    "body": "- Menú → Debida Diligencia → Solicitudes. Las pestañas de arriba filtran por estado: Pendientes, En proceso, Intensificadas, Realizadas, Rechazadas y Canceladas.\n- En cada fila, botón de tres puntos:\n  - Información: los datos que se enviaron y los documentos cargados.\n  - Seguimiento: en qué paso va (Recibida, En análisis, Lista) y todo lo que ha pasado, en orden.\n  - Informes (cuando está Realizada): el resultado con su color, si la persona es PEP, las observaciones del analista y los botones para descargar el concepto en PDF y el informe de resultado.\n- Vigencia indica si el resultado sigue vigente o ya conviene volver a consultar."
+  },
+  {
+    "title": "Debida Diligencia Intensificada: documentos adicionales",
+    "permission": "service.requests",
+    "body": "- Si una solicitud pasa a Intensificada, el analista puede pedir documentos adicionales.\n- Llega un correo y en la solicitud aparece qué documentos se piden.\n- Para cargarlos: Solicitudes → la fila de la solicitud → botón de tres puntos → cargar documentos adicionales. Al cargarlos, el analista continúa."
+  },
+  {
+    "title": "Usuarios de mi empresa",
+    "permission": "users.index",
+    "body": "- Menú → Configuración → Usuarios muestra las personas de tu empresa.\n- \"Crear usuario\" (en la barra de la tabla): nombre, apellido, correo, rol y datos de contacto. Al crearlo le llega un correo para que elija su contraseña.\n- En cada fila: Editar (cambiar datos o rol) y Desactivar (para quien ya no trabaja con ustedes; deja de poder entrar)."
+  },
+  {
+    "title": "Generar informes en Excel",
+    "permission": "service.report",
+    "body": "1. Menú → Reportes → Generar informes.\n2. Usa los filtros (ícono de embudo) para elegir fechas, estados, servicio, etc.\n3. Botón \"Descargar Excel\" en la barra de la tabla: descarga las solicitudes que se ven con esos filtros."
+  },
+  {
+    "title": "Estadísticas",
+    "permission": "service.statistics",
+    "body": "- Menú → Reportes → Estadísticas.\n- Muestra cuántas consultas se hicieron y qué se encontró. Cambia el periodo y los filtros (servicio, estado, resultado, cliente, fechas) en la parte de arriba."
+  },
+  {
+    "title": "Historial de solicitudes",
+    "permission": "service.history",
+    "body": "- Menú → Reportes → Historial de solicitudes.\n- Busca por número de documento del evaluado (mínimo 3 dígitos) y pulsa \"Ver historial\" para ver la línea de tiempo completa de cada solicitud."
+  },
+  {
+    "title": "Atender solicitudes (bandejas del analista)",
+    "permission": "operador.service",
+    "body": "- Menú → Operación:\n  - Sin asignar: solicitudes nuevas o rechazadas sin analista. Botón \"Tomar\" para asignártela.\n  - En proceso: las que estás atendiendo. Desde el botón de tres puntos se gestiona: cargar el informe de resultado, registrar el resultado y si es PEP, escribir observaciones para el cliente, intensificar (pidiendo documentos adicionales), rechazar o cancelar.\n  - Finalizadas: las cerradas; se pueden ver los informes, corregirlos o devolver la solicitud al inicio.\n- Debajo del cliente se ve quién pidió la solicitud.\n- La columna Respuesta IA muestra el estado del análisis automático; el analista la revisa y la aprueba o la rechaza. Esta información es interna y el cliente no la ve."
+  },
+  {
+    "title": "Clientes",
+    "permission": "operador.client.index",
+    "body": "- Menú → Configuración → Clientes.\n- \"Crear cliente\": identificación, razón social, contacto, condiciones comerciales y servicios contratados con su tarifa.\n- En cada fila: \"Ver usuarios\" muestra y permite crear los usuarios de ese cliente; \"Editar\" cambia los datos de la empresa."
+  },
+  {
+    "title": "Actas de reunión",
+    "permission": "empleados.actas.index",
+    "body": "1. Menú → Actas → Actas de reunión → \"Crear acta\" (barra de la tabla).\n2. Completa reunión (nombre, cliente, fecha, horas, modalidad), contenido (objetivo, agenda, actividades, conclusiones), asistentes y evidencias.\n3. El organizador ya viene en la primera fila y su tipo no se cambia. Agrega a los demás asistentes con su correo.\n4. Evidencias y documentos: fotos, PDF, Word o Excel. Las fotos se ven dentro del acta en PDF; los demás documentos se listan por nombre.\n5. Al guardar, cada asistente recibe un correo para aprobar o rechazar el acta con su firma."
+  },
+  {
+    "title": "Soporte: pedir ayuda con un ticket",
+    "permission": null,
+    "body": "1. Menú → Soporte → Mis tickets → \"Nuevo ticket\" (barra de la tabla).\n2. Elige la categoría, escribe el asunto y describe el problema (mínimo 20 caracteres).\n3. Puedes adjuntar archivos, tomar una captura de pantalla, grabar un video corto de la pantalla o usar la cámara del celular.\n4. El equipo responde en el mismo ticket y llega un correo. Cuando lo marquen como resuelto, puedes responder para reabrirlo o calificar la atención."
+  },
+  {
+    "title": "Atender tickets de soporte",
+    "permission": "support.agent",
+    "body": "- Menú → Soporte → Bandeja de soporte. Pestañas: Sin asignar, Mis tickets activos y Todos. Empieza por los que tienen el SLA en rojo.\n- En el ticket: Tomar ticket, Responder (al cliente), Nota interna (solo la ve el equipo), Resolver y, en Más acciones, cambiar prioridad, reasignar o cerrar.\n- Respuestas predefinidas: Soporte → Respuestas predefinidas."
+  },
+  {
+    "title": "Gestionar el módulo de soporte",
+    "permission": "support.manage",
+    "body": "- Soporte → Categorías de soporte: categorías, tiempos de primera respuesta y campos adicionales de cada una.\n- Soporte → Reportes de soporte: tickets por agente, categoría y empresa en un rango de fechas, con descarga en Excel."
+  },
+  {
+    "title": "Configuración general (administración total)",
+    "permission": "root",
+    "body": "- Configuración → Roles y permisos: qué puede ver y hacer cada tipo de usuario.\n- Configuración → Catálogos: las listas de los formularios, una pestaña por lista (servicios, resultados, tipos de documento, etc.). Para retirar una opción se marca como no disponible.\n- Configuración → Tipos de contraparte: qué documentos se piden según la relación con la empresa.\n- Configuración → Asistente, Manual del asistente y Conversaciones del asistente: cómo responde este asistente, lo que sabe y lo que la gente le pregunta."
+  }
+]

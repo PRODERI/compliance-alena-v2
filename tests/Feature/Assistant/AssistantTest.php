@@ -1,0 +1,176 @@
+<?php
+
+use App\Filament\Pages\Assistant\AssistantSettings;
+use App\Filament\Resources\Assistant\Conversations\Pages\ViewConversation;
+use App\Filament\Resources\Support\MyTickets\Pages\ListMyTickets;
+use App\Livewire\AssistantWidget;
+use App\Models\Assistant\Conversation;
+use App\Models\Assistant\Message;
+use App\Models\Assistant\Section;
+use App\Models\Assistant\Setting;
+use App\Services\Assistant\AssistantService;
+use App\Services\Assistant\AssistantUnavailable;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\artisan;
+use function Pest\Laravel\get;
+use function Pest\Livewire\livewire;
+
+beforeEach(function () {
+    seedConfiguration();
+    config(['assistant.providers.openai.key' => 'test-key', 'assistant.providers.anthropic.key' => 'test-key']);
+});
+
+function fakeOpenAi(string $answer = 'Ve a Solicitudes y pulsa **Nueva solicitud**.'): void
+{
+    Http::fake(['api.openai.com/*' => Http::response([
+        'output' => [
+            ['type' => 'reasoning', 'summary' => []],
+            ['type' => 'message', 'role' => 'assistant', 'content' => [['type' => 'output_text', 'text' => $answer, 'annotations' => []]]],
+        ],
+    ])]);
+}
+
+it('a cada persona le da solo las secciones del manual que permiten sus permisos', function () {
+    $assistant = app(AssistantService::class);
+
+    $client = $assistant->instructionsFor(userWithRole('Standard'));
+    $operator = $assistant->instructionsFor(userWithRole('Operador'));
+
+    expect($client)->toContain('Pedir una consulta (nueva solicitud)', 'Soporte: pedir ayuda con un ticket', 'Es usuario de un cliente.')
+        ->and(str_contains($client, 'Atender solicitudes (bandejas del analista)'))->toBeFalse()
+        ->and(str_contains($client, 'Respuesta IA'))->toBeFalse()
+        ->and(str_contains($client, 'Configuración general'))->toBeFalse()
+        ->and($operator)->toContain('Atender solicitudes (bandejas del analista)')
+        ->and(str_contains($operator, 'Configuración general'))->toBeFalse();
+});
+
+it('responde con OpenAI enviando las instrucciones y la conversación, y guarda los mensajes', function () {
+    fakeOpenAi();
+    $user = userWithRole('Standard');
+
+    $answer = app(AssistantService::class)->ask($user, '¿Cómo creo una solicitud?');
+
+    expect($answer->content)->toBe('Ve a Solicitudes y pulsa **Nueva solicitud**.')
+        ->and($answer->provider)->toBe('openai')
+        ->and(Message::query()->where('conversation_id', $answer->conversation_id)->pluck('role')->all())->toBe(['user', 'assistant']);
+
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://api.openai.com/v1/responses'
+        && $request->hasHeader('Authorization', 'Bearer test-key')
+        && $request['model'] === Setting::get('model')
+        && $request['input'][0]['role'] === 'developer'
+        && str_contains($request['input'][0]['content'], 'Pedir una consulta')
+        && end($request->data()['input'])['content'] === '¿Cómo creo una solicitud?');
+});
+
+it('usa Anthropic si se elige ese proveedor en la configuración', function () {
+    Setting::set('provider', 'anthropic');
+    Setting::set('model', 'claude-sonnet-5-5');
+    Http::fake(['api.anthropic.com/*' => Http::response(['content' => [['type' => 'text', 'text' => 'Desde Perfil.']]])]);
+
+    $answer = app(AssistantService::class)->ask(userWithRole('Standard'), '¿Dónde cambio mi contraseña?');
+
+    expect($answer->content)->toBe('Desde Perfil.')->and($answer->provider)->toBe('anthropic');
+    Http::assertSent(fn (Request $request) => $request->hasHeader('x-api-key', 'test-key') && is_string($request['system']));
+});
+
+it('sin clave o con el proveedor caído responde con un mensaje amable', function () {
+    config(['assistant.providers.openai.key' => null]);
+
+    expect(fn () => app(AssistantService::class)->ask(userWithRole('Standard'), 'Hola'))
+        ->toThrow(AssistantUnavailable::class, __('assistant.errors.unavailable'));
+});
+
+it('respeta el límite de preguntas por hora', function () {
+    fakeOpenAi();
+    Setting::set('hourly_limit', 1);
+    $user = userWithRole('Standard');
+
+    app(AssistantService::class)->ask($user, 'Primera');
+
+    expect(fn () => app(AssistantService::class)->ask($user, 'Segunda'))
+        ->toThrow(AssistantUnavailable::class, __('assistant.errors.limit'));
+});
+
+it('el botón flotante está en toda la app y se oculta si se apaga', function () {
+    actingAs(userWithRole('Standard'));
+    get('/')->assertOk()->assertSee(__('assistant.widget.open'));
+
+    Setting::set('enabled', false);
+    get('/')->assertOk()->assertDontSee(__('assistant.widget.open'));
+});
+
+it('el chat responde y, si no se resolvió, abre el ticket con la pregunta ya escrita', function () {
+    fakeOpenAi();
+    actingAs(userWithRole('Standard'));
+
+    livewire(AssistantWidget::class)
+        ->set('question', '¿Cómo creo una solicitud?')
+        ->call('send')
+        ->assertSee('Nueva solicitud')
+        ->assertSet('question', '')
+        ->call('openTicket')
+        ->assertRedirect();
+
+    Livewire::withQueryParams(['asistente' => 1])->test(ListMyTickets::class)
+        ->call('mountDefaultActions')
+        ->assertSet('mountedActions.0.name', 'create')
+        ->assertSet('mountedActions.0.data.subject', __('assistant.ticket.subject', ['question' => '¿Cómo creo una solicitud?']));
+});
+
+it('la configuración, el manual y las conversaciones son solo para Root', function () {
+    actingAs(userWithRole('Admin'));
+    get(AssistantSettings::getUrl())->assertForbidden();
+    get('/asistente/manual')->assertForbidden();
+    get('/asistente/conversaciones')->assertForbidden();
+
+    actingAs(userWithRole('Root'));
+    get(AssistantSettings::getUrl())->assertOk()->assertSee(__('assistant.settings.system_prompt'));
+    get('/asistente/manual')->assertOk()->assertSee('Pedir una consulta (nueva solicitud)');
+    get('/asistente/conversaciones')->assertOk();
+});
+
+it('Root guarda los ajustes y convierte una buena respuesta en sección del manual', function () {
+    actingAs(userWithRole('Root'));
+
+    livewire(AssistantSettings::class)
+        ->fillForm(['provider' => 'openai', 'model' => 'gpt-6-luna', 'hourly_limit' => 10])
+        ->call('save')
+        ->assertHasNoFormErrors();
+    expect(Setting::get('model'))->toBe('gpt-6-luna')->and(Setting::int('hourly_limit'))->toBe(10);
+
+    $conversation = Conversation::create(['user_id' => userWithRole('Standard')->id]);
+    $conversation->messages()->create(['role' => Message::USER, 'content' => '¿Cómo descargo el Excel?']);
+    $conversation->messages()->create(['role' => Message::ASSISTANT, 'content' => 'Reportes → Generar informes → Descargar Excel.']);
+
+    livewire(ViewConversation::class, ['record' => $conversation->getKey()])
+        ->callAction('toManual', ['permission' => 'service.report'])
+        ->assertHasNoActionErrors();
+
+    $section = Section::query()->where('title', '¿Cómo descargo el Excel?')->sole();
+
+    expect($section->body)->toBe('Reportes → Generar informes → Descargar Excel.')
+        ->and($section->permission)->toBe('service.report');
+});
+
+it('borra las conversaciones más viejas que los días configurados', function () {
+    Setting::set('retention_days', 30);
+    $old = Conversation::create(['user_id' => userWithRole('Standard')->id]);
+    $old->forceFill(['updated_at' => now()->subDays(31)])->saveQuietly();
+    $recent = Conversation::create(['user_id' => userWithRole('Standard')->id]);
+
+    artisan('assistant:prune')->assertSuccessful();
+
+    expect(Conversation::query()->pluck('id')->all())->toBe([$recent->id]);
+});
+
+it('si el proveedor falla no guarda la pregunta suelta', function () {
+    Http::fake(['api.openai.com/*' => Http::response([], 500)]);
+
+    expect(fn () => app(AssistantService::class)->ask(userWithRole('Standard'), 'Hola'))->toThrow(AssistantUnavailable::class)
+        ->and(Message::query()->count())->toBe(0)
+        ->and(Conversation::query()->count())->toBe(0);
+});

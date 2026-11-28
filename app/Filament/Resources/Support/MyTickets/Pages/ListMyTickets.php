@@ -24,6 +24,16 @@ class ListMyTickets extends ListRecords
 
     protected static ?string $title = 'Mis tickets';
 
+    /** Viniendo del asistente ("¿No se resolvió?"), abre el formulario del ticket con la pregunta ya escrita. */
+    public function mount(): void
+    {
+        parent::mount();
+
+        if (request()->boolean('asistente')) {
+            $this->defaultTableAction = 'create';
+        }
+    }
+
     protected function tableCreateActions(): array
     {
         return [SupportUi::createTicketAction()];

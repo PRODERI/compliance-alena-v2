@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             CatalogSeeder::class,
             CounterpartyTypeSeeder::class,
             SupportCategorySeeder::class,
+            AssistantSectionSeeder::class,
         ]);
     }
 }
