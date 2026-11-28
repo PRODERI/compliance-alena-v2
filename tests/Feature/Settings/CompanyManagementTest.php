@@ -13,6 +13,14 @@ use function Pest\Livewire\livewire;
 
 beforeEach(fn () => seedConfiguration());
 
+it('los usuarios del cliente se ven en Ver usuarios y no al editar los datos del cliente', function () {
+    $company = Company::factory()->create();
+    actingAs(userWithRole('Root'));
+
+    expect(UsersRelationManager::canViewForRecord($company, ViewCompany::class))->toBeTrue()
+        ->and(UsersRelationManager::canViewForRecord($company, EditCompany::class))->toBeFalse();
+});
+
 it('el Oficial ve solo sus clientes asignados, sin editarlos', function () {
     $officer = userWithRole('Oficial de Cumplimiento');
     $assigned = Company::factory()->create();

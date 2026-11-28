@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Companies\RelationManagers;
 
+use App\Filament\Resources\Companies\Pages\EditCompany;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\Company;
 use App\Models\User;
@@ -13,7 +14,10 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 
-/** Usuarios del cliente. Se crean y editan con el mismo formulario y las mismas reglas de Usuarios. */
+/**
+ * Usuarios del cliente (Clientes → Ver usuarios). Se crean y editan con el mismo formulario y las mismas reglas de
+ * Usuarios. No se muestran al editar los datos del cliente: allí solo van los datos de la empresa.
+ */
 class UsersRelationManager extends RelationManager
 {
     protected static string $relationship = 'users';
@@ -23,7 +27,8 @@ class UsersRelationManager extends RelationManager
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
         /** @var Company $ownerRecord */
-        return Gate::allows('viewAny', User::class) && (auth()->user()?->managesCompany($ownerRecord->id) ?? false);
+        return $pageClass !== EditCompany::class
+            && Gate::allows('viewAny', User::class) && (auth()->user()?->managesCompany($ownerRecord->id) ?? false);
     }
 
     public function table(Table $table): Table
