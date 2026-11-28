@@ -40,7 +40,7 @@ class UnattendedRequestResource extends OperatorInbox
 
     public static function table(Table $table): Table
     {
-        return self::baseTable($table)
+        return self::baseTable($table, withOutcome: false)
             ->recordActions([
                 OperatorActions::take(),
                 ActionGroup::make([

@@ -67,7 +67,8 @@ abstract class OperatorInbox extends Resource
         return $count > 0 ? (string) $count : null;
     }
 
-    protected static function baseTable(Table $table): Table
+    /** $withOutcome: muestra la respuesta de la IA y el resultado (no aplica a lo que nadie ha tomado). */
+    protected static function baseTable(Table $table, bool $withOutcome = true): Table
     {
         return $table
             ->defaultSort('created_at')
@@ -82,11 +83,13 @@ abstract class OperatorInbox extends Resource
                 TextColumn::make('identification_number')->label('Identificación')->searchable(),
                 TextColumn::make('counterparty')->label('Contraparte')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')->label('Estado')->badge(),
-                TextColumn::make('ai_response_status')->label('Respuesta IA')->badge()->placeholder('—')->toggleable(),
-                TextColumn::make('result')->label('Resultado')->badge()->placeholder('—')->toggleable()
-                    ->formatStateUsing(fn (?string $state) => CatalogItem::labelFor(Catalog::Results, $state))
-                    ->color(fn (?string $state) => CatalogItem::colorFor(Catalog::Results, $state))
-                    ->icon(fn (?string $state) => Semaforo::icon(CatalogItem::colorFor(Catalog::Results, $state))),
+                ...$withOutcome ? [
+                    TextColumn::make('ai_response_status')->label('Respuesta IA')->badge()->placeholder('—')->toggleable(),
+                    TextColumn::make('result')->label('Resultado')->badge()->placeholder('—')->toggleable()
+                        ->formatStateUsing(fn (?string $state) => CatalogItem::labelFor(Catalog::Results, $state))
+                        ->color(fn (?string $state) => CatalogItem::colorFor(Catalog::Results, $state))
+                        ->icon(fn (?string $state) => Semaforo::icon(CatalogItem::colorFor(Catalog::Results, $state))),
+                ] : [],
                 TextColumn::make('created_at')->label('Solicitada')->dateTime('d/m/Y h:i A')->sortable(),
                 TextColumn::make('validity')->label('Vigencia')->badge()->toggleable(isToggledHiddenByDefault: true)
                     ->state(fn (ServiceRequest $record) => $record->created_at ? RequestValidity::for($record->created_at) : null),
