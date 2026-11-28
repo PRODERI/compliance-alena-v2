@@ -43,7 +43,7 @@ use UnitEnum;
 
 /**
  * "Mis solicitudes": el lado del cliente (v1: ListServiceRequestLivewire). Cada quien ve lo que su alcance
- * le permite (ServiceRequest::visibleTo). La operación (bandejas del operador) es el P5.
+ * le permite como solicitante (ServiceRequest::constrainToRequester). La operación (bandejas del operador) es el P5.
  */
 class ServiceRequestResource extends Resource
 {
@@ -82,7 +82,7 @@ class ServiceRequestResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return ServiceRequest::constrainToVisible(parent::getEloquentQuery()->with(['user.company']), self::actor());
+        return ServiceRequest::constrainToRequester(parent::getEloquentQuery()->with(['user.company']), self::actor());
     }
 
     public static function form(Schema $schema): Schema
