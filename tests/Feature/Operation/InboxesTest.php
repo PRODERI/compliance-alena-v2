@@ -83,6 +83,23 @@ it('las canceladas se ven: en Sin asignar las que nadie tomó y en Finalizadas s
         ->assertCanSeeTableRecords([$mineCancelled])->assertCanNotSeeTableRecords([$mineDone]);
 
     expect(UnattendedRequestResource::getNavigationBadge())->toBeNull();
+
+it('el Root también respeta el estado: no puede tomar una solicitud que no está pendiente', function () {
+    $root = userWithRole('Root');
+    $pending = ServiceRequest::factory()->create();
+    $cancelled = ServiceRequest::factory()->status(ServiceRequestStatus::CancelledByClient)->create();
+    $rejected = ServiceRequest::factory()->status(ServiceRequestStatus::Rejected)->create();
+
+    expect($root->can('take', $pending))->toBeTrue()
+        ->and($root->can('take', $cancelled))->toBeFalse()
+        ->and($root->can('take', $rejected))->toBeFalse()
+        ->and($root->can('operate', $cancelled))->toBeTrue();
+
+    actingAs($root);
+    livewire(ListUnattendedRequests::class)
+        ->assertActionVisible(TestAction::make('take')->table($pending))
+        ->set('activeTab', 'rejected')
+        ->assertActionHidden(TestAction::make('take')->table($rejected));
 });
 
 it('En proceso y Finalizadas muestran solo las del operador', function () {
