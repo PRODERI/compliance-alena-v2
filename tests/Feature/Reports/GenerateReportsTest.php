@@ -5,6 +5,7 @@ use App\Exports\ServiceRequestsReport;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\GenerateReports;
 use App\Filament\Widgets\RequestCountsWidget;
+use App\Filament\Widgets\RequestTotalsWidget;
 use App\Models\ServiceRequest;
 use Filament\Actions\Testing\TestAction;
 use Maatwebsite\Excel\Facades\Excel;
@@ -86,13 +87,28 @@ it('Generar informes exige su permiso', function () {
     actingAs(userWithRole('Standard'))->get('/generar-informes')->assertOk();
 });
 
+it('la tarjeta de DDI separa las que están en curso del total desde el inicio', function () {
+    $client = userWithRole('Standard');
+    ServiceRequest::factory()->for($client)->status(ServiceRequestStatus::Intensified)->create(['intensified_at' => now()]);
+    ServiceRequest::factory()->for($client)->status(ServiceRequestStatus::Done)->create(['type_service' => 'Debida Diligencia Intensificada']);
+    ServiceRequest::factory()->for($client)->status(ServiceRequestStatus::Done)->create(['intensified_at' => now()->subMonth()]);
+    ServiceRequest::factory()->for($client)->create();
+
+    actingAs($client);
+    livewire(RequestCountsWidget::class)->assertSee(__('ui.dashboard.current_heading'))
+        ->assertSeeInOrder([__('ui.dashboard.ddi_current'), '1'])->assertDontSee(__('ui.dashboard.ddi_total'));
+    livewire(RequestTotalsWidget::class)->assertSee(__('ui.dashboard.totals_heading'))
+        ->assertSeeInOrder(['Total', '4', __('ui.dashboard.ddi_total'), '3']);
+});
+
 it('el escritorio muestra las solicitudes por estado de quien las puede ver', function () {
     $client = userWithRole('Standard');
     ServiceRequest::factory()->for($client)->count(2)->create();
     ServiceRequest::factory()->for($client)->status(ServiceRequestStatus::Rejected)->create();
 
     actingAs($client)->get('/')->assertOk();
-    livewire(RequestCountsWidget::class)->assertSee('Pendientes')->assertSee('Rechazadas');
+    livewire(RequestCountsWidget::class)->assertSee('Pendientes');
+    livewire(RequestTotalsWidget::class)->assertSee(__('ui.dashboard.closed_unfinished_help', ['rejected' => 1, 'cancelled' => 0]));
     livewire(Dashboard::class)->assertOk();
 
     actingAs(userWithRole('Empleados'));

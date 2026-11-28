@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Widgets\QuickActionsWidget;
 use App\Filament\Widgets\RequestCountsWidget;
+use App\Filament\Widgets\RequestTotalsWidget;
 use App\Filament\Widgets\SemaforoWidget;
 use App\Models\User;
 use Filament\Pages\Dashboard as BaseDashboard;
@@ -36,6 +37,7 @@ class Dashboard extends BaseDashboard
             QuickActionsWidget::class,
             SemaforoWidget::class,
             RequestCountsWidget::class,
+            RequestTotalsWidget::class,
         ];
     }
 
