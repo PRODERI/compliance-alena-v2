@@ -23,13 +23,13 @@ enum ServiceRequestStatus: string implements HasColor, HasIcon, HasLabel
         return $this->value;
     }
 
-    /** Semáforo: en curso = amarillo, realizada = verde; rechazada o cancelada en gris (el rojo es para alertas). */
+    /** Semáforo de la marca: realizada = verde, en curso = amarillo, rechazada o cancelada = rojo. */
     public function getColor(): string
     {
         return match ($this) {
             self::Pending, self::InProcess, self::Intensified => 'warning',
             self::Done => 'success',
-            self::Cancelled, self::CancelledByClient, self::Rejected => 'gray',
+            self::Cancelled, self::CancelledByClient, self::Rejected => 'danger',
         };
     }
 

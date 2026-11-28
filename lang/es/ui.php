@@ -57,6 +57,11 @@ return [
         'ddi_total_help' => 'Pedidas como DDI o intensificadas',
     ],
 
+    'unattended_tabs' => [
+        'pending' => 'Pendientes',
+        'rejected' => 'Rechazadas',
+    ],
+
     'actions' => [
         'new_request' => ['Consultar a alguien', 'Pide una debida diligencia de una persona o empresa antes de hacer negocios.'],
         'my_requests' => ['Ver mis resultados', 'Revisa cómo van tus solicitudes y descarga los informes listos.'],

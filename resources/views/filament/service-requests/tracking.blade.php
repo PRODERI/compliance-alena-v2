@@ -7,7 +7,7 @@
     $status = $request->status;
     $stopped = in_array($status, [Status::Rejected, Status::Cancelled, Status::CancelledByClient], true);
 
-    // Paso alcanzado: 1 recibida, 2 en análisis, 3 lista. Una solicitud detenida marca el último paso en gris.
+    // Paso alcanzado: 1 recibida, 2 en análisis, 3 lista. Una solicitud detenida marca el último paso en rojo.
     $reached = match ($status) {
         Status::Pending => 1,
         Status::InProcess, Status::Intensified => 2,

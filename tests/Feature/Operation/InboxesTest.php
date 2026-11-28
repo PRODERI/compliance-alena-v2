@@ -4,6 +4,7 @@ use App\Enums\ServiceRequestStatus;
 use App\Filament\Resources\Operation\FinishedRequests\Pages\ListFinishedRequests;
 use App\Filament\Resources\Operation\InProcessRequests\Pages\ListInProcessRequests;
 use App\Filament\Resources\Operation\UnattendedRequests\Pages\ListUnattendedRequests;
+use App\Filament\Resources\Operation\UnattendedRequests\UnattendedRequestResource;
 use App\Models\Company;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -26,12 +27,27 @@ it('Sin asignar muestra pendientes y rechazadas sin operador, y deja tomarlas', 
 
     actingAs($operator);
     livewire(ListUnattendedRequests::class)
-        ->assertCanSeeTableRecords([$pending, $rejected])
+        ->assertCanSeeTableRecords([$pending])
         ->assertCanNotSeeTableRecords([$taken])
-        ->assertActionHidden(TestAction::make('take')->table($rejected))
-        ->callAction(TestAction::make('take')->table($pending));
+        ->callAction(TestAction::make('take')->table($pending))
+        ->set('activeTab', 'rejected')
+        ->assertCanSeeTableRecords([$rejected])
+        ->assertActionHidden(TestAction::make('take')->table($rejected));
 
     expect($pending->fresh()?->user_operador_id)->toBe($operator->id);
+});
+
+it('Sin asignar separa pendientes y rechazadas en pestañas, y el menú cuenta solo las pendientes', function () {
+    $pending = ServiceRequest::factory()->count(2)->create();
+    $rejected = ServiceRequest::factory()->status(ServiceRequestStatus::Rejected)->create();
+
+    actingAs(userWithRole('Operador'));
+    livewire(ListUnattendedRequests::class)
+        ->assertCanSeeTableRecords($pending)->assertCanNotSeeTableRecords([$rejected])
+        ->set('activeTab', 'rejected')
+        ->assertCanSeeTableRecords([$rejected])->assertCanNotSeeTableRecords($pending);
+
+    expect(UnattendedRequestResource::getNavigationBadge())->toBe('2');
 });
 
 it('En proceso y Finalizadas muestran solo las del operador', function () {

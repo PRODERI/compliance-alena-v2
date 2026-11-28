@@ -77,7 +77,7 @@ it('los estados llevan ícono además del color', function () {
         expect($status->getIcon())->not->toBeNull();
     }
 
-    expect(ServiceRequestStatus::Rejected->getColor())->toBe('gray')
+    expect(ServiceRequestStatus::Rejected->getColor())->toBe('danger')
         ->and(ServiceRequestStatus::InProcess->getColor())->toBe('warning');
 });
 
