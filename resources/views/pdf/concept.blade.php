@@ -159,7 +159,7 @@
                 <div class="line"></div>
                 <div class="name">{{ mb_strtoupper($signer->fullName()) }}</div>
                 <div class="role">{{ __('concept.signer_role') }}</div>
-                <div class="signed">{{ __('concept.signed_electronically', ['date' => $signedAt, 'code' => $verification->code]) }}</div>
+                <div class="signed">{{ __('concept.signed_electronically', ['date' => $signedAt]) }}</div>
             @endif
         </td>
         <td class="verify">
