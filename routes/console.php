@@ -8,8 +8,6 @@ use Illuminate\Support\Facades\Schedule;
  * para no enviar correos dobles: en v2 se apagan con SUPPORT_SCHEDULER_ENABLED=false (ver docs/despliegue.md).
  */
 Schedule::command('backup:run --only-db')->dailyAt('20:00')->onOneServer();
-Schedule::command('backup:clean')->dailyAt('20:05')->onOneServer();
-Schedule::command('backup:monitor')->dailyAt('20:30')->onOneServer();
 
 $support = fn () => (bool) config('support.scheduler_enabled');
 

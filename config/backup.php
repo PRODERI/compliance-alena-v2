@@ -164,7 +164,7 @@ return [
              * The disk names on which the backups will be stored.
              */
             // Discos de destino separados por coma (BACKUP_DISKS). En producción: un disco fuera del servidor (s3).
-            'disks' => array_filter(explode(',', (string) env('BACKUP_DISKS', 'local'))),
+            'disks' => ['s3'],
 
             /*
              * Determines whether to allow backups to continue when some targets fail instead of failing completely.
@@ -236,7 +236,7 @@ return [
         'notifiable' => Notifiable::class,
 
         'mail' => [
-            'to' => env('BACKUP_NOTIFICATION_EMAIL') ?: (env('MAIL_FROM_ADDRESS') ?: 'hello@example.com'),
+            'to' => 'directorti@proderi.com',
 
             'from' => [
                 'address' => env('MAIL_FROM_ADDRESS') ?: 'hello@example.com',
