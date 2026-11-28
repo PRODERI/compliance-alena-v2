@@ -43,7 +43,7 @@ return [
     'no_notes' => 'Sin observaciones adicionales.',
     'signer_role' => 'Oficial de Cumplimiento',
     // Firma electrónica (Decreto 2364 de 2012), no "digital": la firma digital exige certificado de una entidad acreditada.
-    'signed_electronically' => 'Firmado electrónicamente el :date · Código :code',
+    'signed_electronically' => 'Firmado electrónicamente el :date',
 
     'verification' => 'Código de verificación',
     'verification_hint' => 'Escanee el código o ingrese en',
