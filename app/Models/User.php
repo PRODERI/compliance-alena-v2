@@ -86,6 +86,12 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     }
 
     /** Gestiona usuarios de cualquier empresa, incluida la propia (root o root.user.*). */
+    /** Equipo interno: su empresa es la propia. Los usuarios de cliente se gestionan desde su cliente. */
+    public function isStaff(): bool
+    {
+        return (bool) $this->loadMissing('company')->company?->is_internal;
+    }
+
     public function managesAllUsers(): bool
     {
         return $this->hasAnyPermissionOf(Permission::Root, Permission::RootUserIndex, Permission::RootUserCreate, Permission::RootUserEdit);

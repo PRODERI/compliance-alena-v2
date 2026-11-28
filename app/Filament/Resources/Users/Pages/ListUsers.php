@@ -12,8 +12,8 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Quien gestiona todas las empresas ve aquí solo al equipo interno: los usuarios de cada cliente están en
- * Clientes → Ver usuarios. Quien gestiona solo algunas empresas (Admin de cliente, Oficial) ve las suyas.
+ * El equipo interno ve aquí solo al equipo interno: los usuarios de cada cliente se ven y se gestionan en
+ * Clientes → Ver usuarios. Un usuario de cliente con permiso (Admin de cliente) ve los de su empresa.
  */
 class ListUsers extends ListRecords
 {
@@ -41,7 +41,7 @@ class ListUsers extends ListRecords
         /** @var User $user */
         $user = auth()->user();
 
-        return $user->managedCompanyIds() === null;
+        return $user->managesAllUsers() || $user->isStaff();
     }
 
     protected function tableCreateActions(): array
