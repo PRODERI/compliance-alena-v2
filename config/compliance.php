@@ -77,6 +77,9 @@ return [
         'code_prefix' => env('COMPLIANCE_MEETING_CODE_PREFIX', 'AR'),
         // Días de validez del enlace de firma enviado por correo (v1: 30).
         'signature_link_days' => (int) env('COMPLIANCE_MEETING_SIGNATURE_DAYS', 30),
+        // Al responder el último asistente, el acta firmada se envía sola a todos. El botón "Enviar acta
+        // firmada" sigue disponible para reenviarla.
+        'auto_send_signed' => (bool) env('COMPLIANCE_MEETING_AUTO_SEND_SIGNED', true),
         'evidences' => [
             'disk' => env('COMPLIANCE_MEETING_EVIDENCES_DISK', 's3'),
             'directory' => 'metting-documents/{code}/evidences',

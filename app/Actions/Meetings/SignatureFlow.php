@@ -69,7 +69,13 @@ class SignatureFlow
             'comment' => filled($comment) ? trim((string) $comment) : $signature->comment,
         ]);
 
+        $wasComplete = $meeting->signature_status === MeetingSignatureStatus::AllSigned;
         $this->refreshStatus($meeting);
+
+        // La última respuesta completa el acta: se envía firmada a todos sin esperar el botón.
+        if (! $wasComplete && $meeting->signature_status === MeetingSignatureStatus::AllSigned && config('compliance.meetings.auto_send_signed')) {
+            $this->sendSigned($meeting);
+        }
 
         return ['meeting' => $meeting, 'assistant' => $signature->assistant, 'approved' => $approved];
     }
