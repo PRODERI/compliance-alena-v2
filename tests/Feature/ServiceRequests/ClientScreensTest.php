@@ -51,6 +51,25 @@ it('crea una solicitud desde el formulario, con los archivos en la carpeta de v1
     Storage::disk('documents_test')->assertExists($rut->path);
 });
 
+it('el último paso resume todo lo que se va a enviar', function () {
+    actingAs(userWithRole('Standard'));
+
+    livewire(CreateServiceRequest::class)
+        ->fillForm([
+            'type_service' => 'Debida Diligencia', 'type_document' => 'Cedula de Ciudadania', 'identification_number' => '1032456789',
+            'name_of_the_evaluated' => 'pedro pérez', 'person_type' => 'Natural', 'counterparty' => 'Proveedor', 'city' => 'Cali',
+            'documents.rut_file' => UploadedFile::fake()->create('rut-pedro.pdf', 10, 'application/pdf'),
+            'customer_comment' => 'Es un proveedor nuevo',
+        ])
+        ->assertSee(__('ui.steps.review.evaluated'))
+        ->assertSee('PEDRO PÉREZ')
+        ->assertSee('1032456789')
+        ->assertSee(__('ui.steps.review.documents', ['count' => 1]))
+        ->assertSee('rut-pedro.pdf')
+        ->assertSee('Es un proveedor nuevo')
+        ->assertSee(__('ui.steps.review.submit'));
+});
+
 it('el formulario pide los documentos obligatorios', function () {
     actingAs(userWithRole('Standard'));
 
