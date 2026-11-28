@@ -50,6 +50,16 @@ return [
         'attachment' => 'Adjuntamos el concepto en PDF. Los informes están disponibles en la plataforma.',
         'action' => 'Ver informes',
     ],
+    'ddi_reminder' => [
+        'subject' => 'Documentos pendientes: Debida Diligencia Intensificada de :name',
+        'title' => 'Faltan documentos para continuar',
+        'intro' => 'Hola, :name. La Debida Diligencia Intensificada de :evaluated (identificación :identification) está esperando los documentos adicionales que se le pidieron.',
+        'requested' => 'Documentos que se necesitan:',
+        'blocked' => 'No podemos continuar con la consulta hasta que se envíen estos documentos.',
+        'how' => 'Para enviarlos, entre a Solicitudes, busque la solicitud en la pestaña Intensificadas y use "Adjuntar documentos DDI" en el menú de tres puntos.',
+        'action' => 'Ir a mis solicitudes',
+        'since' => 'Intensificada desde',
+    ],
     'ddi_uploaded' => [
         'subject' => 'El cliente adjuntó documentos adicionales (DDI) - :name',
         'title' => 'Documentos adicionales recibidos',

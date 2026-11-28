@@ -22,13 +22,17 @@ class ServiceRequestTimeline
     /** Eventos de uso interno: el agente de IA no se le menciona a quien no es del equipo de operación. */
     private const INTERNAL_KINDS = ['ai'];
 
+    /** Eventos de gestión que solo se ven en Historial de solicitudes, no en el Seguimiento de cada solicitud. */
+    private const HISTORY_ONLY_KINDS = ['reminder'];
+
     /**
      * Con $viewer, si no tiene el permiso de operador quita los eventos internos y cambia el nombre de quien
-     * actuó por "Equipo de análisis" cuando no es de su empresa.
+     * actuó por "Equipo de análisis" cuando no es de su empresa. Sin $withHistoryOnly se quitan además los eventos
+     * que solo se muestran en Historial de solicitudes (p. ej. los recordatorios enviados al cliente).
      *
      * @return list<array{date: CarbonInterface, title: string, detail: ?string, user: ?string, kind: string, inferred: bool, approximate: bool, company_id: ?string}>
      */
-    public function for(ServiceRequest $request, ?User $viewer = null): array
+    public function for(ServiceRequest $request, ?User $viewer = null, bool $withHistoryOnly = false): array
     {
         $activities = Activity::query()
             ->inLog(ServiceRequest::ACTIVITY_LOG)
@@ -38,6 +42,10 @@ class ServiceRequestTimeline
             ->get();
 
         $events = $this->build($request, $activities);
+
+        if (! $withHistoryOnly) {
+            $events = array_values(array_filter($events, fn (array $event) => ! in_array($event['kind'], self::HISTORY_ONLY_KINDS, true)));
+        }
 
         if ($viewer !== null && ! $viewer->checkPermissionTo(Permission::OperatorService->value)) {
             $events = array_values(array_filter($events, fn (array $event) => ! in_array($event['kind'], self::INTERNAL_KINDS, true)));
@@ -98,6 +106,9 @@ class ServiceRequestTimeline
         }
         if (! empty($new['ddi_docs_uploaded_at'])) {
             $events[] = $event('client', 'El cliente cargó los documentos solicitados');
+        }
+        if (! empty($new['ddi_last_reminder_at'])) {
+            $events[] = $event('reminder', 'Se le recordó al cliente cargar los documentos pendientes');
         }
         if (array_key_exists('ai_response_status', $new) && $new['ai_response_status'] !== null) {
             $events[] = $event('ai', match ($new['ai_response_status']) {
