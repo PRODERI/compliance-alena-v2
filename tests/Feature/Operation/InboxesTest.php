@@ -50,6 +50,18 @@ it('Sin asignar separa pendientes y rechazadas en pestañas, y el menú cuenta s
     expect(UnattendedRequestResource::getNavigationBadge())->toBe('2');
 });
 
+it('Sin asignar no muestra la respuesta de la IA ni el resultado; En proceso sí', function () {
+    actingAs(userWithRole('Operador'));
+
+    livewire(ListUnattendedRequests::class)
+        ->assertTableColumnDoesNotExist('ai_response_status')
+        ->assertTableColumnDoesNotExist('result');
+
+    livewire(ListInProcessRequests::class)
+        ->assertTableColumnExists('ai_response_status')
+        ->assertTableColumnExists('result');
+});
+
 it('En proceso y Finalizadas muestran solo las del operador', function () {
     $operator = userWithRole('Operador');
     $mine = ServiceRequest::factory()->status(ServiceRequestStatus::InProcess)->create(['user_operador_id' => $operator->id]);
