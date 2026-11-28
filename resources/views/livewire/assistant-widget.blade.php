@@ -13,6 +13,7 @@
         init() {
             const cfg = @js($nudge);
             new MutationObserver(() => this.scroll()).observe(this.$refs.messages, { childList: true, subtree: true, characterData: true });
+            new MutationObserver(() => this.receive()).observe(this.$refs.incoming, { childList: true, subtree: true, characterData: true });
             if (! cfg.enabled || sessionStorage.getItem('alena-assistant-nudge-off')) return;
             setInterval(() => {
                 if (this.open || sessionStorage.getItem('alena-assistant-nudge-off')) return;
@@ -33,18 +34,53 @@
             const box = this.$refs.messages;
             if (box) box.scrollTop = box.scrollHeight;
         },
-        send() {
+        // Texto en vivo: los fragmentos llegan a un contenedor oculto (wire:stream) y se muestran poco a poco,
+        // a ritmo parejo y con un fundido suave. Si se acumula texto, el ritmo sube para no quedarse atrás.
+        queue: '',
+        consumed: 0,
+        revealing: false,
+        receive() {
+            const text = this.$refs.incoming.textContent;
+            this.queue += text.slice(this.consumed);
+            this.consumed = text.length;
+            if (! this.revealing) this.reveal();
+        },
+        reveal() {
+            if (! this.queue) { this.revealing = false; return; }
+            this.revealing = true;
+            const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const take = calm ? this.queue.length : Math.min(6, Math.max(1, Math.ceil(this.queue.length / 24)));
+            const piece = document.createElement('span');
+            piece.className = calm ? '' : 'alena-fade';
+            piece.textContent = this.queue.slice(0, take);
+            this.$refs.stream.appendChild(piece);
+            this.queue = this.queue.slice(take);
+            requestAnimationFrame(() => this.reveal());
+        },
+        async drained() {
+            while (this.queue || this.revealing) await new Promise((r) => setTimeout(r, 30));
+        },
+        async send() {
             const question = this.draft.trim();
             if (! question || this.pending) return;
             this.pending = question;
             this.draft = '';
+            this.$refs.incoming.innerHTML = '';
             this.$refs.stream.innerHTML = '';
+            this.queue = '';
+            this.consumed = 0;
             this.$nextTick(() => this.scroll());
-            $wire.send(question).then(() => {
-                if ($wire.error) this.draft = question;
-                this.pending = null;
-                this.$nextTick(() => { this.$refs.input?.focus(); this.scroll(); });
-            });
+
+            await $wire.send(question);
+            if ($wire.error) {
+                this.draft = question;
+            } else {
+                await this.drained();
+                await new Promise((r) => setTimeout(r, 250));
+                await $wire.$refresh();
+            }
+            this.pending = null;
+            this.$nextTick(() => { this.$refs.input?.focus(); this.scroll(); });
         },
     }"
     x-on:keydown.escape.window="open = false"
@@ -102,7 +138,8 @@
                 <article class="alena-chat-message">
                     <div class="alena-chat-bubble alena-assistant-answer">
                         <span class="alena-typing" aria-label="{{ __('assistant.widget.thinking') }}"><i></i><i></i><i></i></span>
-                        <p class="alena-assistant-stream" x-ref="stream" wire:stream="answer"></p>
+                        <p class="alena-assistant-stream" x-ref="stream"></p>
+                        <span class="alena-assistant-incoming" x-ref="incoming" wire:stream="answer" hidden></span>
                     </div>
                 </article>
             </div>

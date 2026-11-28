@@ -40,6 +40,8 @@ class AssistantWidget extends Component
             $message = app(AssistantService::class)->ask($this->user(), mb_substr($question, 0, (int) config('assistant.max_question_length')), $this->conversation(),
                 fn (string $delta) => $this->stream(e($delta), name: 'answer'));
             session()->put(self::SESSION_KEY, $message->conversation_id);
+            // El navegador termina de mostrar el texto con suavidad y luego pide el render final ($refresh).
+            $this->skipRender();
         } catch (AssistantUnavailable $e) {
             $this->error = $e->getMessage();
         }
