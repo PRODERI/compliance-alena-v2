@@ -11,6 +11,7 @@ use App\Models\Assistant\Setting;
 use App\Services\Assistant\AssistantService;
 use App\Services\Assistant\AssistantUnavailable;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 
@@ -173,4 +174,37 @@ it('si el proveedor falla no guarda la pregunta suelta', function () {
     expect(fn () => app(AssistantService::class)->ask(userWithRole('Standard'), 'Hola'))->toThrow(AssistantUnavailable::class)
         ->and(Message::query()->count())->toBe(0)
         ->and(Conversation::query()->count())->toBe(0);
+});
+
+it('Root guarda la clave del proveedor cifrada, nunca se vuelve a mostrar y se usa al responder', function () {
+    config(['assistant.providers.openai.key' => null]);
+    actingAs(userWithRole('Root'));
+
+    livewire(AssistantSettings::class)
+        ->fillForm(['provider' => 'openai', 'api_key' => 'sk-prueba-1234'])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertSet('data.api_key', null)
+        ->assertDontSee('sk-prueba-1234')
+        ->assertSee('••••1234');
+
+    $raw = (string) Setting::query()->where('key', 'api_key_openai')->value('value');
+    expect($raw)->not->toContain('sk-prueba')
+        ->and(Crypt::decryptString($raw))->toBe('sk-prueba-1234');
+
+    fakeOpenAi();
+    app(AssistantService::class)->ask(userWithRole('Standard'), 'Hola');
+    Http::assertSent(fn (Request $request) => $request->hasHeader('Authorization', 'Bearer sk-prueba-1234'));
+
+    // Guardar sin escribir la clave la conserva.
+    livewire(AssistantSettings::class)->fillForm(['hourly_limit' => 5])->call('save');
+    expect(Setting::storedApiKey('openai'))->toBe('sk-prueba-1234');
+});
+
+it('una clave guardada que no se puede descifrar se trata como faltante', function () {
+    config(['assistant.providers.openai.key' => null]);
+    Setting::set('api_key_openai', 'no-es-un-texto-cifrado');
+
+    expect(Setting::apiKey('openai'))->toBeNull()
+        ->and(fn () => app(AssistantService::class)->ask(userWithRole('Standard'), 'Hola'))->toThrow(AssistantUnavailable::class);
 });

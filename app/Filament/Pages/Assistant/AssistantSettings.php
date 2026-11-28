@@ -19,7 +19,6 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -86,9 +85,18 @@ class AssistantSettings extends Page
                         ->afterStateUpdated(fn (?string $state, Set $set) => $set('model', (string) config("assistant.providers.{$state}.default_model"))),
                     TextInput::make('model')->label(__('assistant.settings.model'))->required()->maxLength(100)
                         ->helperText(fn (Get $get) => __('assistant.settings.model_help', ['default' => (string) config("assistant.providers.{$get('provider')}.default_model")])),
-                    Text::make(fn (Get $get) => filled(config("assistant.providers.{$get('provider')}.key"))
-                        ? __('assistant.settings.provider_key_ok')
-                        : __('assistant.settings.provider_key_missing', ['env' => strtoupper((string) $get('provider')).'_API_KEY']))
+                    // La clave nunca se devuelve al formulario: solo se escribe una nueva. Se guarda cifrada con APP_KEY.
+                    TextInput::make('api_key')->label(__('assistant.settings.api_key'))->password()->revealable()
+                        ->autocomplete('new-password')->maxLength(500)->dehydrated(fn (?string $state) => filled($state))
+                        ->placeholder(fn (Get $get) => filled(Setting::storedApiKey((string) $get('provider'))) ? __('assistant.settings.api_key_keep') : null)
+                        ->helperText(fn (Get $get) => self::keyStatus((string) $get('provider')))
+                        ->hintAction(Action::make('removeApiKey')->label(__('assistant.settings.api_key_remove'))->color('danger')
+                            ->requiresConfirmation()->modalDescription(__('assistant.settings.api_key_remove_confirm'))
+                            ->visible(fn (Get $get) => filled(Setting::storedApiKey((string) $get('provider'))))
+                            ->action(function (Get $get) {
+                                Setting::setApiKey((string) $get('provider'), null);
+                                Notification::make()->title(__('assistant.settings.api_key_removed'))->success()->send();
+                            }))
                         ->columnSpanFull(),
                 ]),
             Section::make(__('assistant.settings.prompt'))->description(__('assistant.settings.prompt_help'))
@@ -127,10 +135,29 @@ class AssistantSettings extends Page
     {
         abort_unless(self::canAccess(), 403);
 
-        foreach (array_intersect_key($this->form->getState(), Setting::defaults()) as $key => $value) {
+        $state = $this->form->getState();
+
+        foreach (array_intersect_key($state, Setting::defaults()) as $key => $value) {
             Setting::set($key, $value);
         }
 
+        if (filled($state['api_key'] ?? null)) {
+            Setting::setApiKey((string) $state['provider'], (string) $state['api_key']);
+        }
+        $this->data['api_key'] = null;
+
         Notification::make()->title(__('assistant.settings.saved'))->success()->send();
+    }
+
+    /** De dónde sale la clave del proveedor, sin mostrarla: guardada aquí (últimos 4), en el .env o ninguna. */
+    private static function keyStatus(string $provider): string
+    {
+        $stored = Setting::storedApiKey($provider);
+
+        return match (true) {
+            filled($stored) => __('assistant.settings.api_key_stored', ['last' => mb_substr((string) $stored, -4)]),
+            filled(config("assistant.providers.{$provider}.key")) => __('assistant.settings.api_key_env'),
+            default => __('assistant.settings.api_key_missing'),
+        };
     }
 }

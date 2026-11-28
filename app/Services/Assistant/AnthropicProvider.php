@@ -2,6 +2,7 @@
 
 namespace App\Services\Assistant;
 
+use App\Models\Assistant\Setting;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -11,14 +12,11 @@ class AnthropicProvider implements ChatProvider
     public function reply(string $instructions, array $turns, string $model): string
     {
         $config = (array) config('assistant.providers.anthropic');
-
-        if (blank($config['key'] ?? null)) {
-            throw new AssistantUnavailable('Falta ANTHROPIC_API_KEY.');
-        }
+        $key = Setting::apiKey('anthropic') ?? throw new AssistantUnavailable('Falta la clave de Anthropic.');
 
         try {
             $response = Http::withHeaders([
-                'x-api-key' => (string) $config['key'],
+                'x-api-key' => $key,
                 'anthropic-version' => (string) $config['version'],
             ])
                 ->acceptJson()

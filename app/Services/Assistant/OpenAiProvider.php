@@ -2,6 +2,7 @@
 
 namespace App\Services\Assistant;
 
+use App\Models\Assistant\Setting;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -15,13 +16,10 @@ class OpenAiProvider implements ChatProvider
     public function reply(string $instructions, array $turns, string $model): string
     {
         $config = (array) config('assistant.providers.openai');
-
-        if (blank($config['key'] ?? null)) {
-            throw new AssistantUnavailable('Falta OPENAI_API_KEY.');
-        }
+        $key = Setting::apiKey('openai') ?? throw new AssistantUnavailable('Falta la clave de OpenAI.');
 
         try {
-            $response = Http::withToken((string) $config['key'])
+            $response = Http::withToken($key)
                 ->acceptJson()
                 ->timeout((int) config('assistant.timeout'))
                 ->post((string) $config['url'], [
