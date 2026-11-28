@@ -75,7 +75,7 @@
             <td class="doc">
                 <div class="kind">{{ __('concept.confidential') }}</div>
                 <div class="title">{{ $title }}</div>
-                <div class="meta">{{ __('concept.code', ['code' => $request->code]) }} &nbsp;·&nbsp; {{ __('concept.issued', ['date' => $issuedAt]) }}</div>
+                <div class="meta">{{ __('concept.code', ['code' => $request->code]) }} &nbsp;·&nbsp; {{ __('concept.issued', ['date' => $issuedAt]) }} &nbsp;·&nbsp; <strong>{{ __('concept.valid_until', ['date' => $expiresAt]) }}</strong></div>
             </td>
         </tr>
     </table>
@@ -88,6 +88,7 @@
 
 <div class="footer">
     {!! __('concept.legal.scope') !!}
+    {!! __('concept.legal.validity', ['months' => (int) config('compliance.requests.validity_months'), 'date' => e($expiresAt)]) !!}
     {!! __('concept.legal.confidential', ['company' => e($company)]) !!}
     {!! __('concept.legal.data', ['company' => e($company)]) !!}
     {!! __('concept.legal.signature') !!}
@@ -167,6 +168,7 @@
                 <td>
                     <div class="label">{{ __('concept.verification') }}</div>
                     <div class="code">{{ $verification->code }}</div>
+                    <div class="hint">{{ __('concept.valid_until', ['date' => $expiresAt]) }}</div>
                     <div class="hint">{{ __('concept.verification_hint') }}<br>{{ $verifyHost }}</div>
                 </td>
                 <td><img src="{{ $qr }}" alt=""></td>

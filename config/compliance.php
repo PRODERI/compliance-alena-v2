@@ -15,7 +15,8 @@ return [
     'requests' => [
         // Prefijo del código único de cada solicitud (v1: uniqid('OSR')).
         'code_prefix' => env('COMPLIANCE_REQUEST_CODE_PREFIX', 'OSR'),
-        // Vigencia de una debida diligencia: "Próximo a vencer" desde warning_months y "Vencido" desde months.
+        // Vigencia del concepto desde su emisión (cierre de la solicitud): "Próximo a vencer" desde warning_months y
+        // "Vencido" desde months. La usan el PDF, la página /verificar y la columna Vigencia.
         'validity_months' => (int) env('COMPLIANCE_VALIDITY_MONTHS', 12),
         'validity_warning_months' => (int) env('COMPLIANCE_VALIDITY_WARNING_MONTHS', 9),
     ],

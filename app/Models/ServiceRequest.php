@@ -186,6 +186,18 @@ class ServiceRequest extends Model
         $query->whereRaw('1 = 0');
     }
 
+    /** Fecha de emisión del concepto: el cierre de la solicitud realizada. Sin concepto, null. */
+    public function conceptIssuedAt(): ?Carbon
+    {
+        return $this->status === ServiceRequestStatus::Done ? $this->date_end_service : null;
+    }
+
+    /** El concepto vale config('compliance.requests.validity_months') meses desde su emisión. */
+    public function conceptExpiresAt(): ?Carbon
+    {
+        return $this->conceptIssuedAt()?->copy()->addMonthsNoOverflow((int) config('compliance.requests.validity_months'));
+    }
+
     /** @return HasMany<ConceptVerification, $this> */
     public function conceptVerifications(): HasMany
     {
