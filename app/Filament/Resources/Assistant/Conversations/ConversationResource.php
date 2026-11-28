@@ -90,6 +90,9 @@ class ConversationResource extends Resource
                     ->formatStateUsing(fn (Conversation $record) => $record->user?->fullName())
                     ->description(fn (Conversation $record) => $record->user?->company?->name),
                 TextColumn::make('messages_count')->label(__('assistant.conversations.messages')),
+                TextColumn::make('closed_at')->label(__('assistant.conversations.status'))->badge()
+                    ->state(fn (Conversation $record) => $record->isClosed() ? __('assistant.conversations.closed') : __('assistant.conversations.open'))
+                    ->color(fn (Conversation $record) => $record->isClosed() ? 'gray' : 'success'),
                 TextColumn::make('updated_at')->label(__('assistant.conversations.updated'))->since()->sortable(),
             ])
             ->recordActions([

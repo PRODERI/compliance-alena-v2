@@ -61,6 +61,10 @@ class AssistantService
         $question = trim(mb_substr($question, 0, (int) config('assistant.max_question_length')));
         $limiterKey = 'assistant:'.$user->getKey();
 
+        if ($conversation?->isClosed()) {
+            $conversation = null;
+        }
+
         if (RateLimiter::tooManyAttempts($limiterKey, max(1, Setting::int('hourly_limit')))) {
             throw new AssistantUnavailable(__('assistant.errors.limit'));
         }

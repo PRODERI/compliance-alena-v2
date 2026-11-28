@@ -20,3 +20,4 @@ Schedule::command('support:unassigned-digest')->hourly()->when($support)->withou
 Schedule::command('support:release-orphans')->daily()->when($support)->withoutOverlapping()->onOneServer();
 
 Schedule::command('assistant:prune')->dailyAt('03:30')->onOneServer();
+Schedule::command('assistant:close-idle')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

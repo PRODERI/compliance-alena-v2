@@ -32,6 +32,8 @@ class Setting extends Model
             'nudge_text' => __('assistant.default_nudge'),
             'hourly_limit' => 30,
             'retention_days' => 180,
+            'auto_close_minutes' => 10,
+            'closing_text' => __('assistant.default_closing'),
         ];
     }
 

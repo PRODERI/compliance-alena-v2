@@ -23,6 +23,16 @@ class AssistantWidget extends Component
 
     public ?string $error = null;
 
+    /** Al cargar la página, una conversación que quedó sin actividad se cierra con su despedida. */
+    public function mount(): void
+    {
+        $conversation = $this->conversation();
+
+        if ($conversation?->isIdle()) {
+            $conversation->close();
+        }
+    }
+
     /**
      * Responde la pregunta mostrando el texto mientras se escribe (wire:stream="answer"). Cada fragmento va
      * escapado porque Livewire lo inserta como HTML. Si falla, se devuelve el error y la pregunta no se guarda.
@@ -40,11 +50,36 @@ class AssistantWidget extends Component
             $message = app(AssistantService::class)->ask($this->user(), mb_substr($question, 0, (int) config('assistant.max_question_length')), $this->conversation(),
                 fn (string $delta) => $this->stream(e($delta), name: 'answer'));
             session()->put(self::SESSION_KEY, $message->conversation_id);
+            $this->dispatch('assistant-activity', closesInMs: $this->closesInMs());
             // El navegador termina de mostrar el texto con suavidad y luego pide el render final ($refresh).
             $this->skipRender();
         } catch (AssistantUnavailable $e) {
             $this->error = $e->getMessage();
         }
+    }
+
+    /**
+     * El navegador avisa que pasó el tiempo sin actividad: se cierra con la despedida. Si el reloj del navegador
+     * se adelantó, solo se le devuelve cuánto falta.
+     */
+    public function closeIdle(): void
+    {
+        $conversation = $this->conversation();
+
+        if ($conversation === null || $conversation->isClosed()) {
+            $this->skipRender();
+
+            return;
+        }
+
+        if ($conversation->isIdle()) {
+            $conversation->close();
+
+            return;
+        }
+
+        $this->dispatch('assistant-activity', closesInMs: $this->closesInMs());
+        $this->skipRender();
     }
 
     public function newChat(): void
@@ -72,8 +107,12 @@ class AssistantWidget extends Component
 
     public function render(): View
     {
+        $conversation = $this->conversation();
+
         return view('livewire.assistant-widget', [
-            'messages' => $this->conversation()?->messages()->get() ?? collect(),
+            'messages' => $conversation?->messages()->get() ?? collect(),
+            'ended' => $conversation?->isClosed() ?? false,
+            'closesInMs' => $this->closesInMs(),
             'firstName' => Str::title(Str::before($this->user()->name, ' ')),
             'nudge' => [
                 'enabled' => Setting::bool('nudge_enabled'),
@@ -87,6 +126,20 @@ class AssistantWidget extends Component
     public static function format(string $text): string
     {
         return Str::markdown($text, ['html_input' => 'escape', 'allow_unsafe_links' => false]);
+    }
+
+    /** Cuánto falta para el cierre automático de la conversación abierta (null si no hay una abierta). */
+    private function closesInMs(): ?int
+    {
+        $conversation = $this->conversation();
+
+        if ($conversation === null || $conversation->isClosed() || $conversation->updated_at === null) {
+            return null;
+        }
+
+        $closesAt = $conversation->updated_at->copy()->addMinutes(max(1, Setting::int('auto_close_minutes')));
+
+        return max(0, (int) now()->diffInMilliseconds($closesAt, false)) + 1000;
     }
 
     private function conversation(): ?Conversation
