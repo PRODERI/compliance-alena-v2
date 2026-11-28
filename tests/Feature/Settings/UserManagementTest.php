@@ -66,6 +66,21 @@ describe('listado', function () {
             ->assertCanNotSeeTableRecords([$stranger]);
     });
 
+    it('el equipo interno que solo gestiona clientes no ve sus usuarios en Usuarios: los gestiona desde Clientes', function (string $role) {
+        $internal = Company::factory()->create(['is_internal' => true]);
+        $actor = userWithRole($role, $internal);
+        $staff = User::factory()->for($internal)->create();
+        $client = User::factory()->for(Company::factory()->create(['is_internal' => false]))->create();
+
+        actingAs($actor);
+        livewire(ListUsers::class)
+            ->assertCanNotSeeTableRecords([$client])
+            ->assertSee(__('ui.pages.users_staff'));
+
+        expect(UserResource::shouldRegisterNavigation())->toBeFalse()
+            ->and($actor->can('update', $staff))->toBeFalse();
+    })->with(['soporte_administrativo', 'Oficial de Cumplimiento']);
+
     it('un usuario Standard no entra a Usuarios', function () {
         actingAs(userWithRole('Standard'))->get('/users')->assertForbidden();
     });

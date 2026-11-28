@@ -54,6 +54,15 @@ class UserResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'email';
 
+    /**
+     * Para el equipo interno el menú solo tiene sentido si puede gestionar al equipo interno (Root): quien solo
+     * gestiona clientes (Oficial, soporte administrativo) lo hace desde Clientes → Ver usuarios.
+     */
+    public static function shouldRegisterNavigation(): bool
+    {
+        return parent::shouldRegisterNavigation() && (! self::actor()->isStaff() || self::actor()->managesAllUsers());
+    }
+
     public static function getEloquentQuery(): Builder
     {
         $ids = self::actor()->managedCompanyIds();
