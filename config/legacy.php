@@ -16,6 +16,14 @@ return [
     // Filas por lote.
     'chunk' => (int) env('LEGACY_CHUNK', 500),
 
+    /*
+     * Zona horaria de las columnas DATETIME de v1. Las TIMESTAMP de MySQL ya vienen en UTC, pero las DATETIME
+     * guardan la hora local del servidor de v1 tal cual (hallado en el ensayo: date_end_service se concentra
+     * entre 8:00 y 17:00 y en un tercio de las solicitudes quedaba "antes" de su creación). v2 guarda todo en
+     * UTC, así que esas columnas se convierten al importar.
+     */
+    'local_timezone' => env('LEGACY_LOCAL_TIMEZONE', 'America/Bogota'),
+
     // Disco donde están los archivos de v1 (mismo bucket y mismas rutas; no se copian archivos).
     'documents_disk' => env('LEGACY_DOCUMENTS_DISK', env('COMPLIANCE_DOCUMENTS_DISK', env('FILESYSTEM_DISK', 'local'))),
 

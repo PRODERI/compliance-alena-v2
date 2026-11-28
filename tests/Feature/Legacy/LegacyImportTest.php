@@ -84,6 +84,16 @@ it('normaliza las contrapartes y los valores vacíos', function () {
         ->and(DB::table('user_counterparties')->value('counterparty'))->toBe('Cliente DDI');
 });
 
+it('pasa a UTC la fecha de cierre, que v1 guardaba en hora de Colombia', function () {
+    import();
+
+    // created_at es TIMESTAMP (ya en UTC) y queda igual; date_end_service es DATETIME local: 10:00 en Bogotá = 15:00 UTC.
+    $request = DB::table('service_requests')->where('id', 'sr-1')->first();
+
+    expect($request->date_end_service)->toBe('2026-05-03 15:00:00')
+        ->and($request->created_at)->toBe('2026-05-01 14:00:00');
+});
+
 it('normaliza todas las formas de formats, informes y miembros', function () {
     import();
 

@@ -266,7 +266,7 @@ class LegacyImporter
                     'intensified_reason' => $r->intensified_reason,
                     'ddi_requested_docs' => $r->ddi_requested_docs,
                     'ddi_docs_uploaded_at' => $r->ddi_docs_uploaded_at,
-                    'date_end_service' => $r->date_end_service,
+                    'date_end_service' => $this->json->localToUtc($r->date_end_service),
                     'contact_person_name' => $r->contact_person_name,
                     'contact_person_position' => $r->contact_person_position,
                     'contact_person_email' => $r->contact_person_email,

@@ -3,6 +3,7 @@
 namespace App\Legacy;
 
 use App\Enums\ServiceRequestDocumentKind;
+use Illuminate\Support\Carbon;
 
 /**
  * Interpreta los JSON de v1 con todas las formas que hay en producción (inventario P1):
@@ -13,6 +14,19 @@ use App\Enums\ServiceRequestDocumentKind;
  */
 class LegacyJson
 {
+    /**
+     * Una fecha de una columna DATETIME de v1 (hora local de su servidor) pasada a UTC, como guarda v2. Las
+     * columnas TIMESTAMP no pasan por aquí: ya vienen en UTC.
+     */
+    public function localToUtc(?string $value): ?string
+    {
+        if (blank($value)) {
+            return null;
+        }
+
+        return Carbon::parse($value, (string) config('legacy.local_timezone'))->utc()->format('Y-m-d H:i:s');
+    }
+
     /**
      * Archivos de una solicitud de v1, en el orden en que estaban guardados.
      *
