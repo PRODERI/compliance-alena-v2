@@ -19,8 +19,8 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -60,13 +60,60 @@ class ServiceRequestForm
             Step::make(__('ui.steps.review.label'))->icon(Heroicon::OutlinedPaperAirplane)->description(__('ui.steps.review.description'))
                 ->schema([
                     self::help('review'),
-                    Section::make(__('ui.steps.review.summary'))->columnSpanFull()->columns(2)->schema([
-                        Text::make(fn (Get $get) => __('ui.steps.review.service', ['value' => CatalogItem::labelFor(Catalog::ServiceTypes, $get('type_service')) ?? '—'])),
-                        Text::make(fn (Get $get) => __('ui.steps.review.evaluated', ['value' => $get('name_of_the_evaluated') ?: '—'])),
-                        Text::make(fn (Get $get) => __('ui.steps.review.document', ['value' => trim((CatalogItem::labelFor(Catalog::DocumentTypes, $get('type_document')) ?? '').' '.$get('identification_number')) ?: '—'])),
-                        Text::make(fn (Get $get) => __('ui.steps.review.counterparty', ['value' => $get('counterparty') ?: '—'])),
-                    ]),
+                    View::make('filament.service-requests.review-summary')->columnSpanFull()
+                        ->viewData(fn (Get $get) => self::reviewSummary($get)),
                 ]),
+        ];
+    }
+
+    /**
+     * Lo que se va a enviar, como lo guardará SaveServiceRequest (nombre en mayúsculas, etiquetas del catálogo).
+     *
+     * @return array<string, mixed>
+     */
+    private static function reviewSummary(Get $get): array
+    {
+        $files = fn (mixed $value) => collect(is_array($value) ? $value : [$value])->filter()
+            ->map(fn (mixed $file) => $file instanceof TemporaryUploadedFile ? $file->getClientOriginalName() : basename((string) $file))
+            ->values()->all();
+
+        $documents = CatalogItem::active(Catalog::DocumentKinds)
+            ->map(fn (CatalogItem $kind) => ['label' => $kind->label, 'files' => $files($get("documents.{$kind->value}"))])
+            ->filter(fn (array $document) => $document['files'] !== [])
+            ->values()->all();
+
+        $members = collect((array) $get('members'))
+            ->filter(fn (mixed $member) => is_array($member) && filled($member['name'] ?? null))
+            ->map(fn (array $member) => [
+                'name' => mb_strtoupper(trim((string) $member['name'])),
+                'detail' => implode(' · ', array_filter([
+                    trim((CatalogItem::labelFor(Catalog::DocumentTypes, $member['type_document'] ?? null) ?? '').' '.($member['identification_number'] ?? '')),
+                    CatalogItem::labelFor(Catalog::MemberRoles, $member['role'] ?? null),
+                ])),
+            ])
+            ->values()->all();
+
+        $counterparty = $get('counterparty');
+        if (filled($counterparty) && filled($get('counterparty_detail'))) {
+            $counterparty .= ' ('.$get('counterparty_detail').')';
+        }
+
+        return [
+            'evaluated' => filled($get('name_of_the_evaluated')) ? mb_strtoupper(trim((string) $get('name_of_the_evaluated'))) : null,
+            'documentType' => CatalogItem::labelFor(Catalog::DocumentTypes, $get('type_document')),
+            'identification' => $get('identification_number'),
+            'service' => CatalogItem::labelFor(Catalog::ServiceTypes, $get('type_service')),
+            'personType' => CatalogItem::labelFor(Catalog::PersonTypes, $get('person_type')),
+            'counterparty' => $counterparty,
+            'contact' => [
+                __('ui.steps.review.city') => $get('city'),
+                __('ui.steps.review.workstation') => $get('workstation'),
+                __('ui.steps.review.phones') => implode(' · ', array_filter([$get('phone_1'), $get('phone_2')])),
+                __('ui.steps.review.address') => $get('address'),
+            ],
+            'documents' => $documents,
+            'members' => $members,
+            'comment' => $get('customer_comment'),
         ];
     }
 

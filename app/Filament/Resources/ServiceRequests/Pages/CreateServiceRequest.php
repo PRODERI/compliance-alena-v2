@@ -7,6 +7,7 @@ use App\Filament\Resources\ServiceRequests\Schemas\ServiceRequestForm;
 use App\Filament\Resources\ServiceRequests\ServiceRequestResource;
 use App\Filament\Support\HasHelpText;
 use App\Models\User;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Resources\Pages\CreateRecord\Concerns\HasWizard;
 use Filament\Schemas\Components\Wizard\Step;
@@ -36,6 +37,11 @@ class CreateServiceRequest extends CreateRecord
         $actor = auth()->user();
 
         return app(SaveServiceRequest::class)->handle($actor, $data);
+    }
+
+    protected function getCreateFormAction(): Action
+    {
+        return parent::getCreateFormAction()->label(__('ui.steps.review.submit'));
     }
 
     protected function getRedirectUrl(): string
