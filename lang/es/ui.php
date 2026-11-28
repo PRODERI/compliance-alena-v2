@@ -68,6 +68,8 @@ return [
     'unattended_tabs' => [
         'pending' => 'Pendientes',
         'rejected' => 'Rechazadas',
+        'cancelled' => 'Canceladas',
+        'done' => 'Realizadas',
     ],
 
     'actions' => [
