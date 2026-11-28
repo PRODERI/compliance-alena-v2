@@ -25,14 +25,23 @@ beforeEach(function () {
     config(['assistant.providers.openai.key' => 'test-key', 'assistant.providers.anthropic.key' => 'test-key']);
 });
 
+/** Respuesta de OpenAI en streaming (server-sent events), partida en fragmentos como llega de verdad. */
 function fakeOpenAi(string $answer = 'Ve a Solicitudes y pulsa **Nueva solicitud**.'): void
 {
-    Http::fake(['api.openai.com/*' => Http::response([
-        'output' => [
-            ['type' => 'reasoning', 'summary' => []],
-            ['type' => 'message', 'role' => 'assistant', 'content' => [['type' => 'output_text', 'text' => $answer, 'annotations' => []]]],
-        ],
-    ])]);
+    $events = [['type' => 'response.created']];
+    foreach (mb_str_split($answer, 7) as $piece) {
+        $events[] = ['type' => 'response.output_text.delta', 'delta' => $piece];
+    }
+    $events[] = ['type' => 'response.completed'];
+
+    Http::fake(['api.openai.com/*' => Http::response(
+        collect($events)->map(fn (array $e) => "event: {$e['type']}
+data: ".json_encode($e, JSON_UNESCAPED_UNICODE).'
+
+')->implode(''),
+        200,
+        ['Content-Type' => 'text/event-stream'],
+    )]);
 }
 
 it('a cada persona le da solo las secciones del manual que permiten sus permisos', function () {
@@ -60,6 +69,7 @@ it('responde con OpenAI enviando las instrucciones y la conversación, y guarda 
         ->and(Message::query()->where('conversation_id', $answer->conversation_id)->pluck('role')->all())->toBe(['user', 'assistant']);
 
     Http::assertSent(fn (Request $request) => $request->url() === 'https://api.openai.com/v1/responses'
+        && $request['stream'] === true
         && $request->hasHeader('Authorization', 'Bearer test-key')
         && $request['model'] === Setting::get('model')
         && $request['input'][0]['role'] === 'developer'
@@ -70,7 +80,24 @@ it('responde con OpenAI enviando las instrucciones y la conversación, y guarda 
 it('usa Anthropic si se elige ese proveedor en la configuración', function () {
     Setting::set('provider', 'anthropic');
     Setting::set('model', 'claude-sonnet-5-5');
-    Http::fake(['api.anthropic.com/*' => Http::response(['content' => [['type' => 'text', 'text' => 'Desde Perfil.']]])]);
+    Http::fake(['api.anthropic.com/*' => Http::response(implode('', [
+        'event: message_start
+data: '.json_encode(['type' => 'message_start']).'
+
+',
+        'event: content_block_delta
+data: '.json_encode(['type' => 'content_block_delta', 'delta' => ['type' => 'text_delta', 'text' => 'Desde ']]).'
+
+',
+        'event: content_block_delta
+data: '.json_encode(['type' => 'content_block_delta', 'delta' => ['type' => 'text_delta', 'text' => 'Perfil.']]).'
+
+',
+        'event: message_stop
+data: '.json_encode(['type' => 'message_stop']).'
+
+',
+    ]), 200, ['Content-Type' => 'text/event-stream'])]);
 
     $answer = app(AssistantService::class)->ask(userWithRole('Standard'), '¿Dónde cambio mi contraseña?');
 
@@ -109,10 +136,9 @@ it('el chat responde y, si no se resolvió, abre el ticket con la pregunta ya es
     actingAs(userWithRole('Standard'));
 
     livewire(AssistantWidget::class)
-        ->set('question', '¿Cómo creo una solicitud?')
-        ->call('send')
+        ->call('send', '¿Cómo creo una solicitud?')
         ->assertSee('Nueva solicitud')
-        ->assertSet('question', '')
+        ->assertSet('error', null)
         ->call('openTicket')
         ->assertRedirect();
 
@@ -207,4 +233,43 @@ it('una clave guardada que no se puede descifrar se trata como faltante', functi
 
     expect(Setting::apiKey('openai'))->toBeNull()
         ->and(fn () => app(AssistantService::class)->ask(userWithRole('Standard'), 'Hola'))->toThrow(AssistantUnavailable::class);
+});
+
+it('entrega la respuesta por partes mientras se escribe y la guarda completa', function () {
+    fakeOpenAi('Primero abre Solicitudes. Luego pulsa Nueva solicitud.');
+    $pieces = [];
+
+    $answer = app(AssistantService::class)->ask(userWithRole('Standard'), '¿Cómo pido una consulta?', null, function (string $delta) use (&$pieces) {
+        $pieces[] = $delta;
+    });
+
+    expect(count($pieces))->toBeGreaterThan(3)
+        ->and(implode('', $pieces))->toBe('Primero abre Solicitudes. Luego pulsa Nueva solicitud.')
+        ->and($answer->content)->toBe('Primero abre Solicitudes. Luego pulsa Nueva solicitud.');
+});
+
+it('un error dentro del streaming se muestra amable y no guarda nada', function () {
+    Http::fake(['api.openai.com/*' => Http::response(
+        'data: '.json_encode(['type' => 'response.output_text.delta', 'delta' => 'Hola']).'
+
+data: '.json_encode(['type' => 'error', 'message' => 'rate limit']).'
+
+',
+        200,
+        ['Content-Type' => 'text/event-stream'],
+    )]);
+
+    expect(fn () => app(AssistantService::class)->ask(userWithRole('Standard'), 'Hola'))
+        ->toThrow(AssistantUnavailable::class, __('assistant.errors.unavailable'))
+        ->and(Message::query()->count())->toBe(0);
+});
+
+it('el modelo se elige de una lista de recomendados por proveedor', function () {
+    actingAs(userWithRole('Root'));
+
+    livewire(AssistantSettings::class)
+        ->assertFormFieldExists('model', fn ($field) => array_key_exists('gpt-6-luna', $field->getOptions()))
+        ->fillForm(['provider' => 'anthropic'])
+        ->assertSchemaStateSet(['model' => 'claude-sonnet-5-5'])
+        ->assertFormFieldExists('model', fn ($field) => array_key_exists('claude-haiku-5-5', $field->getOptions()));
 });

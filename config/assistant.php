@@ -13,6 +13,12 @@ return [
             'url' => env('OPENAI_RESPONSES_URL', 'https://api.openai.com/v1/responses'),
             'key' => env('OPENAI_API_KEY'),
             'default_model' => env('OPENAI_MODEL', 'gpt-6.2-sol'),
+            // Modelos que se ofrecen en Configuración → Asistente (id exacto → cómo se muestra).
+            'models' => [
+                'gpt-6.2-sol' => 'GPT-6.2 Sol · equilibrado entre calidad y costo (recomendado)',
+                'gpt-6-luna' => 'GPT-6 Luna · el más económico y rápido',
+                'gpt-6.2-astra' => 'GPT-6.2 Astra · el más capaz, más costoso',
+            ],
         ],
         'anthropic' => [
             'label' => 'Anthropic (Claude)',
@@ -20,6 +26,11 @@ return [
             'key' => env('ANTHROPIC_API_KEY'),
             'version' => env('ANTHROPIC_VERSION', '2023-06-01'),
             'default_model' => env('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
+            'models' => [
+                'claude-sonnet-5-5' => 'Claude Sonnet 5.5 · equilibrado entre calidad y costo (recomendado)',
+                'claude-haiku-5-5' => 'Claude Haiku 5.5 · el más económico y rápido',
+                'claude-opus-5-5' => 'Claude Opus 5.5 · el más capaz, más costoso',
+            ],
         ],
     ],
 

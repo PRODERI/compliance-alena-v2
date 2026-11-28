@@ -1098,9 +1098,64 @@
     list-style: disc;
 }
 
-.alena-assistant-thinking {
-    color: #6b7682;
-    font-style: italic;
+.alena-assistant-live {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.alena-assistant-stream {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Tres puntos de "escribiendo" mientras no ha llegado ningún texto. */
+.alena-typing {
+    display: inline-flex;
+    gap: 0.25rem;
+    align-items: center;
+    padding: 0.25rem 0;
+}
+
+.alena-typing i {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 9999px;
+    background-color: #8a95a1;
+    animation: alena-typing 1.2s infinite ease-in-out;
+}
+
+.alena-typing i:nth-child(2) {
+    animation-delay: 0.15s;
+}
+
+.alena-typing i:nth-child(3) {
+    animation-delay: 0.3s;
+}
+
+.alena-assistant-answer:has(.alena-assistant-stream:not(:empty)) .alena-typing {
+    display: none;
+}
+
+@keyframes alena-typing {
+    0%,
+    60%,
+    100% {
+        opacity: 0.35;
+        transform: translateY(0);
+    }
+
+    30% {
+        opacity: 1;
+        transform: translateY(-0.2rem);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .alena-typing i {
+        animation: none;
+    }
 }
 
 .alena-assistant-ticket {

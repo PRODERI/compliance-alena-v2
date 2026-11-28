@@ -7,38 +7,55 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * OpenAI, Responses API: POST /v1/responses con `input` (primer mensaje de rol developer con las
- * instrucciones y luego la conversación). El texto viene en output[] → type "message" → content[] →
- * type "output_text".
+ * OpenAI, Responses API en streaming: POST /v1/responses con `stream: true` e `input` (primer mensaje de rol
+ * developer con las instrucciones y luego la conversación). El texto llega en eventos
+ * `response.output_text.delta` (campo `delta`); `error` y `response.failed` cortan la respuesta.
  */
 class OpenAiProvider implements ChatProvider
 {
-    public function reply(string $instructions, array $turns, string $model): string
+    use ReadsServerSentEvents;
+
+    public function reply(string $instructions, array $turns, string $model, ?callable $onDelta = null): string
     {
         $config = (array) config('assistant.providers.openai');
         $key = Setting::apiKey('openai') ?? throw new AssistantUnavailable('Falta la clave de OpenAI.');
+        $text = '';
 
         try {
-            $response = Http::withToken($key)
-                ->acceptJson()
+            $body = Http::withToken($key)
+                ->withOptions(['stream' => true])
                 ->timeout((int) config('assistant.timeout'))
                 ->post((string) $config['url'], [
                     'model' => $model,
                     'input' => [['role' => 'developer', 'content' => $instructions], ...$turns],
                     'max_output_tokens' => (int) config('assistant.max_output_tokens'),
+                    'stream' => true,
                 ])
                 ->throw()
-                ->json();
+                ->toPsrResponse()
+                ->getBody();
+
+            foreach ($this->events($body) as $event) {
+                $type = $event['type'] ?? null;
+
+                if ($type === 'error' || $type === 'response.failed') {
+                    throw new AssistantUnavailable('OpenAI devolvió un error: '.json_encode($event['error'] ?? $event['message'] ?? $type));
+                }
+
+                if ($type === 'response.output_text.delta') {
+                    $delta = (string) ($event['delta'] ?? '');
+                    $text .= $delta;
+
+                    if ($delta !== '' && $onDelta !== null) {
+                        $onDelta($delta);
+                    }
+                }
+            }
+        } catch (AssistantUnavailable $e) {
+            throw $e;
         } catch (Throwable $e) {
             throw new AssistantUnavailable('OpenAI no respondió: '.$e->getMessage(), previous: $e);
         }
-
-        $text = collect((array) ($response['output'] ?? []))
-            ->where('type', 'message')
-            ->flatMap(fn (array $item) => (array) ($item['content'] ?? []))
-            ->where('type', 'output_text')
-            ->pluck('text')
-            ->implode("\n");
 
         if (trim($text) === '') {
             throw new AssistantUnavailable('OpenAI respondió sin texto.');

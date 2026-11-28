@@ -8,8 +8,11 @@
     x-data="{
         open: false,
         nudge: false,
+        draft: '',
+        pending: null,
         init() {
             const cfg = @js($nudge);
+            new MutationObserver(() => this.scroll()).observe(this.$refs.messages, { childList: true, subtree: true, characterData: true });
             if (! cfg.enabled || sessionStorage.getItem('alena-assistant-nudge-off')) return;
             setInterval(() => {
                 if (this.open || sessionStorage.getItem('alena-assistant-nudge-off')) return;
@@ -30,6 +33,19 @@
             const box = this.$refs.messages;
             if (box) box.scrollTop = box.scrollHeight;
         },
+        send() {
+            const question = this.draft.trim();
+            if (! question || this.pending) return;
+            this.pending = question;
+            this.draft = '';
+            this.$refs.stream.innerHTML = '';
+            this.$nextTick(() => this.scroll());
+            $wire.send(question).then(() => {
+                if ($wire.error) this.draft = question;
+                this.pending = null;
+                this.$nextTick(() => { this.$refs.input?.focus(); this.scroll(); });
+            });
+        },
     }"
     x-on:keydown.escape.window="open = false"
 >
@@ -48,7 +64,7 @@
                 <p class="alena-assistant-subtitle">{{ __('assistant.widget.subtitle') }}</p>
             </div>
             @if ($messages->isNotEmpty())
-                <button type="button" class="alena-assistant-icon-btn" wire:click="newChat" title="{{ __('assistant.widget.new_chat') }}" aria-label="{{ __('assistant.widget.new_chat') }}">
+                <button type="button" class="alena-assistant-icon-btn" wire:click="newChat" x-bind:disabled="pending" title="{{ __('assistant.widget.new_chat') }}" aria-label="{{ __('assistant.widget.new_chat') }}">
                     <x-filament::icon :icon="Heroicon::OutlinedArrowPath" />
                 </button>
             @endif
@@ -57,53 +73,61 @@
             </button>
         </header>
 
-        <div class="alena-assistant-messages" x-ref="messages" x-init="$watch('open', () => scroll())" x-effect="$wire.question; $nextTick(() => scroll())">
+        <div class="alena-assistant-messages" x-ref="messages" aria-live="polite">
             <article class="alena-chat-message">
                 <div class="alena-chat-bubble"><p class="alena-chat-body">{{ __('assistant.widget.welcome', ['name' => $firstName]) }}</p></div>
             </article>
 
             @foreach ($messages as $message)
                 @if ($message->role === \App\Models\Assistant\Message::USER)
-                    <article class="alena-chat-message alena-chat-mine">
+                    <article class="alena-chat-message alena-chat-mine" wire:key="m-{{ $message->id }}">
                         <div class="alena-chat-bubble"><p class="alena-chat-body">{{ $message->content }}</p></div>
                     </article>
                 @else
-                    <article class="alena-chat-message">
+                    <article class="alena-chat-message" wire:key="m-{{ $message->id }}">
                         <div class="alena-chat-bubble alena-assistant-answer">{!! AssistantWidget::format($message->content) !!}</div>
                     </article>
                 @endif
             @endforeach
 
-            <article class="alena-chat-message" wire:loading.flex wire:target="send">
-                <div class="alena-chat-bubble"><p class="alena-chat-body alena-assistant-thinking">{{ __('assistant.widget.thinking') }}</p></div>
-            </article>
-
             @if ($error)
                 <p class="alena-chat-notice alena-chat-notice-warn">{{ $error }}</p>
             @endif
+
+            {{-- Mientras responde: la pregunta al instante, los puntos de "escribiendo" y el texto a medida que llega. --}}
+            <div class="alena-assistant-live" x-show="pending" x-cloak wire:ignore>
+                <article class="alena-chat-message alena-chat-mine">
+                    <div class="alena-chat-bubble"><p class="alena-chat-body" x-text="pending"></p></div>
+                </article>
+                <article class="alena-chat-message">
+                    <div class="alena-chat-bubble alena-assistant-answer">
+                        <span class="alena-typing" aria-label="{{ __('assistant.widget.thinking') }}"><i></i><i></i><i></i></span>
+                        <p class="alena-assistant-stream" x-ref="stream" wire:stream="answer"></p>
+                    </div>
+                </article>
+            </div>
         </div>
 
         @if ($messages->isNotEmpty())
-            <button type="button" class="alena-assistant-ticket" wire:click="openTicket">
+            <button type="button" class="alena-assistant-ticket" wire:click="openTicket" x-show="! pending">
                 <x-filament::icon :icon="Heroicon::OutlinedLifebuoy" class="alena-report-chip-icon" />
                 {{ __('assistant.widget.ticket') }}
             </button>
         @endif
 
-        <form class="alena-assistant-form" wire:submit="send">
+        <form class="alena-assistant-form" x-on:submit.prevent="send()">
             <textarea
                 x-ref="input"
-                wire:model="question"
+                x-model="draft"
                 rows="2"
                 maxlength="{{ config('assistant.max_question_length') }}"
                 placeholder="{{ __('assistant.widget.placeholder') }}"
-                x-on:keydown.enter="if (! $event.shiftKey) { $event.preventDefault(); $wire.send(); }"
+                x-on:keydown.enter="if (! $event.shiftKey) { $event.preventDefault(); send(); }"
             ></textarea>
-            <button type="submit" class="alena-assistant-send" wire:loading.attr="disabled" wire:target="send" aria-label="{{ __('assistant.widget.send') }}">
+            <button type="submit" class="alena-assistant-send" x-bind:disabled="pending || ! draft.trim()" aria-label="{{ __('assistant.widget.send') }}">
                 <x-filament::icon :icon="Heroicon::OutlinedPaperAirplane" />
             </button>
         </form>
-        @error('question') <p class="alena-assistant-error">{{ $message }}</p> @enderror
         <p class="alena-assistant-disclaimer">{{ __('assistant.widget.disclaimer') }}</p>
     </section>
 
