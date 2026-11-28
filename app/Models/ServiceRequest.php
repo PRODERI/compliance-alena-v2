@@ -186,6 +186,12 @@ class ServiceRequest extends Model
         $query->whereRaw('1 = 0');
     }
 
+    /** @return HasMany<ConceptVerification, $this> */
+    public function conceptVerifications(): HasMany
+    {
+        return $this->hasMany(ConceptVerification::class);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {

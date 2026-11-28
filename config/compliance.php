@@ -54,8 +54,9 @@ return [
      * resultados (settings.concept_text / concept_color); los textos fijos, en lang/es/concept.php.
      */
     'concept' => [
-        'city' => env('COMPLIANCE_CONCEPT_CITY', 'Barranquilla'),
         'consult_prefix' => env('COMPLIANCE_CONCEPT_CONSULT_PREFIX') ?: '#C',
+        // Prefijo del código de verificación del concepto (AC-XXXX-XXXX).
+        'verification_prefix' => env('COMPLIANCE_CONCEPT_VERIFICATION_PREFIX') ?: 'AC',
     ],
 
     /*

@@ -66,6 +66,7 @@ class AppServiceProvider extends ServiceProvider
         $perMinute = fn (string $key) => Limit::perMinute((int) config("security.rate_limits.{$key}"));
         RateLimiter::for('meeting-signature-view', fn (Request $request) => $perMinute('meeting_signature_view')->by((string) $request->ip()));
         RateLimiter::for('meeting-signature-submit', fn (Request $request) => $perMinute('meeting_signature_submit')->by((string) $request->ip()));
+        RateLimiter::for('concept-verify', fn (Request $request) => $perMinute('concept_verify')->by((string) $request->ip()));
         RateLimiter::for('ai-webhook', fn (Request $request) => $perMinute('ai_webhook')->by((string) $request->ip()));
         RateLimiter::for('downloads', fn (Request $request) => $perMinute('downloads')->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
 

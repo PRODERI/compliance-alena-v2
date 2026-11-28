@@ -4,6 +4,7 @@
 // Aquí solo van las rutas públicas firmadas (firma de actas, documentos enviados por correo).
 
 use App\Http\Controllers\ConceptController;
+use App\Http\Controllers\ConceptVerificationController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\LegacyLinkController;
 use App\Http\Controllers\MeetingSignatureController;
@@ -17,6 +18,12 @@ Route::get('/documentos/{document}', DocumentController::class)
 Route::get('/concepto/{serviceRequest}', ConceptController::class)
     ->middleware(['auth', 'signed', 'throttle:downloads'])
     ->name('concepts.show');
+
+// Verificación pública de conceptos: el QR del PDF lleva a /verificar/{código}.
+Route::middleware('throttle:concept-verify')->group(function () {
+    Route::get('/verificar', [ConceptVerificationController::class, 'form'])->name('concepts.verify');
+    Route::get('/verificar/{code}', [ConceptVerificationController::class, 'show'])->name('concepts.verify.show');
+});
 
 // Firma pública de actas desde el correo. Misma ruta que v1: los enlaces ya enviados siguen sirviendo.
 Route::get('/metting-documents/signature/process/{token}', [MeetingSignatureController::class, 'show'])

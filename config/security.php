@@ -26,6 +26,8 @@ return [
     'rate_limits' => [
         'meeting_signature_view' => (int) env('RATE_LIMIT_MEETING_SIGNATURE_VIEW', 30),
         'meeting_signature_submit' => (int) env('RATE_LIMIT_MEETING_SIGNATURE_SUBMIT', 10),
+        // Página pública /verificar: pocos intentos por minuto para que no se puedan probar códigos al azar.
+        'concept_verify' => (int) env('RATE_LIMIT_CONCEPT_VERIFY', 20),
         'ai_webhook' => (int) env('RATE_LIMIT_AI_WEBHOOK', 60),
         'downloads' => (int) env('RATE_LIMIT_DOWNLOADS', 120),
     ],
