@@ -49,7 +49,7 @@ TXT,
         'ticket' => '¿No se resolvió? Abrir un ticket',
         'close' => 'Cerrar',
         'nudge_close' => 'Ocultar aviso',
-        'disclaimer' => 'Respuestas generadas con IA. Revisa los pasos antes de confirmar algo importante.',
+        'disclaimer' => 'Revisa los pasos antes de confirmar algo importante.',
         'ended' => 'Conversación terminada · escribe para empezar una nueva',
     ],
 
