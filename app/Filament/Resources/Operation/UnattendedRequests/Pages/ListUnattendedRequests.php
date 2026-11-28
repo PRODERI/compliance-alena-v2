@@ -28,7 +28,8 @@ class ListUnattendedRequests extends ListRecords
 
         $tab = fn (string $label, ServiceRequestStatus $status) => Tab::make($label)
             ->badge((int) ($counts[$status->value] ?? 0))
-            ->badgeColor($status === ServiceRequestStatus::Pending ? 'warning' : 'gray')
+            ->badgeColor($status->getColor())
+            ->extraAttributes(['class' => 'alena-tab-'.$status->getColor()])
             ->modifyQueryUsing(fn (Builder $query) => $query->where('status', $status));
 
         return [
