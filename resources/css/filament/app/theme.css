@@ -1110,6 +1110,28 @@
     overflow-wrap: anywhere;
 }
 
+/* Cada trozo de texto entra con un fundido corto, así la respuesta "se escribe" sin saltos. */
+.alena-fade {
+    animation: alena-fade-in 0.35s ease-out both;
+}
+
+@keyframes alena-fade-in {
+    from {
+        opacity: 0;
+        filter: blur(1.5px);
+    }
+
+    to {
+        opacity: 1;
+        filter: blur(0);
+    }
+}
+
+/* La respuesta final (con formato) aparece con el mismo fundido al reemplazar el texto en vivo. */
+.alena-assistant-messages > article:last-of-type .alena-assistant-answer {
+    animation: alena-fade-in 0.3s ease-out both;
+}
+
 /* Tres puntos de "escribiendo" mientras no ha llegado ningún texto. */
 .alena-typing {
     display: inline-flex;
@@ -1153,7 +1175,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .alena-typing i {
+    .alena-typing i,
+    .alena-fade,
+    .alena-assistant-messages > article:last-of-type .alena-assistant-answer {
         animation: none;
     }
 }

@@ -137,6 +137,7 @@ it('el chat responde y, si no se resolvió, abre el ticket con la pregunta ya es
 
     livewire(AssistantWidget::class)
         ->call('send', '¿Cómo creo una solicitud?')
+        ->call('$refresh')
         ->assertSee('Nueva solicitud')
         ->assertSet('error', null)
         ->call('openTicket')
