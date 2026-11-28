@@ -30,7 +30,7 @@ class MeetingPdf
         $meeting->loadMissing(['company', 'user', 'assistants', 'evidences']);
         $brand = self::brand($meeting);
 
-        return Pdf::loadView('pdf.meeting', [
+        $pdf = Pdf::loadView('pdf.meeting', [
             'meeting' => $meeting,
             'withSignatures' => $withSignatures,
             'brand' => $brand,
@@ -38,7 +38,19 @@ class MeetingPdf
             'evidences' => $meeting->evidences->filter(fn (MeetingEvidence $e) => self::isImage($e))->map(fn (MeetingEvidence $e) => $this->image($e))->filter()->values(),
             'attachments' => $meeting->evidences->reject(fn (MeetingEvidence $e) => self::isImage($e))->pluck('original_name')->values(),
             'timezone' => config('compliance.display_timezone'),
-        ])->setPaper('a4')->setOption(['defaultFont' => 'dejavu sans', 'isPhpEnabled' => true])->output();
+        ])->setPaper('a4')->setOption(['defaultFont' => 'dejavu sans']);
+
+        // "Página X de Y" en todas las páginas: se pone después de armar el documento, cuando ya se sabe cuántas
+        // páginas tiene (dentro de la plantilla solo salía en la primera y con el total equivocado).
+        $pdf->render();
+        $dompdf = $pdf->getDomPDF();
+        $canvas = $dompdf->getCanvas();
+        $font = $dompdf->getFontMetrics()->getFont('DejaVu Sans');
+        $text = (string) __('meeting.page');
+        $width = $dompdf->getFontMetrics()->getTextWidth(str_replace(['{PAGE_NUM}', '{PAGE_COUNT}'], '0', $text), $font, 7);
+        $canvas->page_text(($canvas->get_width() - $width) / 2, $canvas->get_height() - 105, $text, $font, 7, [0.4, 0.45, 0.53]);
+
+        return (string) $dompdf->output();
     }
 
     public function fileName(MeetingDocument $meeting): string

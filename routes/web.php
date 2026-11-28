@@ -25,6 +25,9 @@ Route::get('/metting-documents/signature/process/{token}', [MeetingSignatureCont
 Route::post('/metting-documents/signature/process/{token}', [MeetingSignatureController::class, 'store'])
     ->middleware('throttle:meeting-signature-submit')
     ->name('meetings.signature.store');
+Route::get('/metting-documents/signature/process/{token}/pdf', [MeetingSignatureController::class, 'pdf'])
+    ->middleware('throttle:meeting-signature-view')
+    ->name('meetings.signature.pdf');
 
 // Enlaces de v1 en correos ya enviados (§5.4): con sesión, redirigen a los enlaces firmados nuevos (que
 // además revisan el permiso). Vencen con COMPLIANCE_LEGACY_LINKS_UNTIL.

@@ -95,6 +95,24 @@ describe('firma pública', function () {
         expect($meeting->fresh()?->signature_status)->toBe(MeetingSignatureStatus::AllSigned);
     });
 
+    it('la página de firma muestra a quién firma, el resumen del acta y el enlace al PDF completo', function () {
+        $meeting = meetingWithAssistants();
+        $meeting->update(['objective' => 'Revisar los compromisos del trimestre']);
+        $first = $meeting->assistants->first();
+        $token = v1Token($meeting, $first, 'approve');
+
+        get("/metting-documents/signature/process/{$token}")->assertOk()
+            ->assertSee(__('meeting.signature.greeting', ['name' => $first->fullname]))
+            ->assertSee(__('meeting.signature.summary'))
+            ->assertSee('Revisar los compromisos del trimestre')
+            ->assertSee($meeting->company->name)
+            ->assertSee(route('meetings.signature.pdf', ['token' => $token]), false);
+
+        get(route('meetings.signature.pdf', ['token' => $token]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        get(route('meetings.signature.pdf', ['token' => base64_encode('nada|approve')]))->assertForbidden();
+        expect($meeting->signatures()->whereNotNull('approved')->count())->toBe(0);
+    });
+
     it('una firma registrada no se puede cambiar desde el enlace', function () {
         $meeting = meetingWithAssistants();
         $first = $meeting->assistants->first();
@@ -151,6 +169,7 @@ describe('envíos', function () {
 
         expect($mail->envelope()->from?->address)->toBe('actas@acoficum.test')
             ->and($html)->toContain('/metting-documents/signature/process/')
+            ->and($html)->toContain(__('meeting.mail.summary'), __('meeting.mail.your_role'), 'Participante', __('meeting.mail.full_pdf'))
             ->and($mail->attachments())->toHaveCount(1);
     });
 
