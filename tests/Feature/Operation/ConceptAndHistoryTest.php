@@ -113,3 +113,30 @@ describe('historial', function () {
             ->assertActionMounted(TestAction::make('timeline')->table($request));
     });
 });
+
+it('el correo de resultado lleva la identidad de Alena: franja del semáforo, resultado en su color y pie común', function () {
+    $request = ServiceRequest::factory()->status(ServiceRequestStatus::Done)->create(['result' => 'Favorable', 'is_pep' => false]);
+
+    $html = (new ResultIssued($request))->render();
+
+    expect($html)
+        ->toContain((string) config('branding.colors.green'), (string) config('branding.colors.yellow'), (string) config('branding.colors.red'))
+        ->toContain('border-left: 6px solid '.config('branding.colors.green'))
+        ->toContain('Favorable')
+        ->toContain(__('mail.footer.automatic'))
+        ->toContain('#17222e');
+});
+
+it('el concepto en PDF se genera con la nueva presentación sin cambiar su texto', function () {
+    $request = ServiceRequest::factory()->status(ServiceRequestStatus::Done)->create(['result' => 'Favorable', 'is_pep' => true]);
+
+    $html = view('pdf.concept', [
+        'request' => $request, 'date' => '1 de enero de 2026', 'city' => 'Barranquilla', 'documentType' => 'Cédula',
+        'resultLabel' => 'Favorable', 'resultText' => 'no presenta reportes.', 'resultColor' => '#008000',
+        'consult' => 'No definido', 'operator' => null, 'signature' => null, 'logo' => null,
+        'colors' => config('branding.colors'), 'generatedAt' => '01/01/2026 10:00 AM',
+    ])->render();
+
+    expect($html)->toContain(__('concept.intro'), __('concept.conclusion'), 'chip-yes', __('concept.footer', ['code' => $request->code, 'app' => config('branding.name'), 'date' => '01/01/2026 10:00 AM']))
+        ->and(strlen(app(ConceptPdf::class)->render($request)))->toBeGreaterThan(1000);
+});

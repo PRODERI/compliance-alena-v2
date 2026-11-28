@@ -14,6 +14,4 @@
 {{ trans_choice('mail.welcome.expires', $hours, ['hours' => $hours]) }}
 
 {{ __('mail.welcome.expired', ['url' => $loginUrl]) }}
-
-{{ __('mail.welcome.footer') }}
 </x-mail::message>

@@ -2,6 +2,9 @@
     $assistants = $meeting->assistants;
     $answered = $assistants->filter(fn ($a) => $a->signature?->approved !== null)->count();
     $complete = $meeting->signature_status === \App\Enums\MeetingSignatureStatus::AllSigned;
+    $colors = config('branding.colors');
+    // Las secciones se numeran solas: si una no aplica (p. ej. sin evidencias), no queda un salto.
+    $section = 0;
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -11,24 +14,26 @@
     <style>
         @page { margin: 120px 50px 90px 50px; }
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 10px; color: #1f2937; }
-        .header { position: fixed; top: -100px; left: 0; right: 0; height: 80px; border-bottom: 2px solid #003E72; }
+        .header { position: fixed; top: -100px; left: 0; right: 0; height: 80px; }
+        .stripe { width: 100%; border-collapse: collapse; margin-top: 8px; clear: both; }
+        .stripe td { height: 4px; padding: 0; border: 0; font-size: 0; line-height: 0; }
         .header img { height: 50px; float: left; }
         .header .title { text-align: right; }
-        .header h1 { margin: 0; font-size: 14px; color: #003E72; }
+        .header h1 { margin: 0; font-size: 14px; color: {{ $colors['navy'] }}; }
         .header h2 { margin: 2px 0; font-size: 11px; }
         .footer { position: fixed; bottom: -70px; left: 0; right: 0; text-align: center; font-size: 7px; color: #64748b; border-top: 1px solid #cbd5e1; padding-top: 6px; }
         .badge { padding: 6px; text-align: center; font-weight: bold; margin-bottom: 12px; border-radius: 4px; }
         .badge-ok { background: #dcfce7; color: #166534; }
         .badge-draft { background: #fef3c7; color: #92400e; }
         .section { margin-bottom: 12px; }
-        .section-title { font-weight: bold; color: #003E72; border-bottom: 1px solid #003E72; margin-bottom: 6px; padding-bottom: 2px; }
+        .section-title { font-weight: bold; color: {{ $colors['navy'] }}; border-bottom: 1px solid {{ $colors['navy'] }}; margin-bottom: 6px; padding-bottom: 2px; }
         .text { white-space: pre-line; text-align: justify; line-height: 1.5; }
         table { width: 100%; border-collapse: collapse; }
         th, td { border: 1px solid #cbd5e1; padding: 4px; text-align: left; vertical-align: top; }
-        th { background: #e2e8f0; }
+        th { background: {{ $colors['page'] }}; color: {{ $colors['navy'] }}; }
         .ok { color: #166534; font-weight: bold; }
         .no { color: #b91c1c; font-weight: bold; }
-        .evidence { width: 48%; max-height: 220px; margin: 1%; border: 1px solid #003E72; }
+        .evidence { width: 48%; max-height: 220px; margin: 1%; border: 1px solid {{ $colors['navy'] }}; }
     </style>
 </head>
 <body>
@@ -41,12 +46,19 @@
         <h2>{{ $meeting->name }}</h2>
         <div>{{ __('meeting.code') }}: {{ $meeting->code }}</div>
     </div>
+    <table class="stripe">
+        <tr>
+            <td style="background-color: {{ $colors['green'] }};"></td>
+            <td style="background-color: {{ $colors['yellow'] }};"></td>
+            <td style="background-color: {{ $colors['red'] }};"></td>
+        </tr>
+    </table>
 </div>
 <div class="footer">{{ __('meeting.footer', ['year' => now()->format('Y'), 'company' => $brand['company']]) }}</div>
 <script type="text/php">
     if (isset($pdf)) {
         $font = $fontMetrics->getFont('DejaVu Sans');
-        $text = @json(__('meeting.page'));
+        $text = @json(__('meeting.page'), JSON_UNESCAPED_UNICODE);
         $pdf->page_text(($pdf->get_width() - $fontMetrics->get_text_width($text, $font, 7)) / 2, $pdf->get_height() - 40, $text, $font, 7, [0.4, 0.45, 0.53]);
     }
 </script>
@@ -60,7 +72,7 @@
 @endif
 
 <div class="section">
-    <div class="section-title">{{ __('meeting.general') }}</div>
+    <div class="section-title">{{ ++$section }}. {{ __('meeting.general') }}</div>
     <table>
         <tr><th>{{ __('meeting.client') }}</th><td>{{ $meeting->company->name ?? '—' }}</td><th>{{ __('meeting.date') }}</th><td>{{ $meeting->date?->format('d/m/Y') ?? '—' }}</td></tr>
         <tr><th>{{ __('meeting.start') }}</th><td>{{ $meeting->date_start ?? '—' }}</td><th>{{ __('meeting.end') }}</th><td>{{ $meeting->date_end ?? '—' }}</td></tr>
@@ -71,7 +83,7 @@
 @foreach (['objective' => 'objective', 'schedule' => 'work_schedule', 'activities' => 'performed_activities', 'conclusions' => 'conclusions_and_commitments'] as $title => $field)
     @if (filled($meeting->{$field}))
         <div class="section">
-            <div class="section-title">{{ __("meeting.{$title}") }}</div>
+            <div class="section-title">{{ ++$section }}. {{ __("meeting.{$title}") }}</div>
             <div class="text">{{ $meeting->{$field} }}</div>
         </div>
     @endif
@@ -79,7 +91,7 @@
 
 @if ($evidences->isNotEmpty() || $attachments->isNotEmpty())
     <div class="section">
-        <div class="section-title">{{ __('meeting.evidences') }}</div>
+        <div class="section-title">{{ ++$section }}. {{ __('meeting.evidences') }}</div>
         @foreach ($evidences as $image)
             <img class="evidence" src="{{ $image }}">
         @endforeach
@@ -95,7 +107,7 @@
 @endif
 
 <div class="section">
-    <div class="section-title">{{ __('meeting.participants') }}</div>
+    <div class="section-title">{{ ++$section }}. {{ __('meeting.participants') }}</div>
     <p>{{ __('meeting.participants_intro') }}</p>
     <table>
         <tr>

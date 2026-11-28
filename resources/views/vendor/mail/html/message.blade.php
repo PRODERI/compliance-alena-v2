@@ -23,7 +23,8 @@
 {{-- Footer --}}
 <x-slot:footer>
 <x-mail::footer>
-© {{ date('Y') }} {{ config('app.name') }}. {{ __('All rights reserved.') }}
+{{ __('mail.footer.automatic') }}<br>
+© {{ date('Y') }} {{ config('branding.name') }} · {{ __('mail.footer.tagline') }}
 </x-mail::footer>
 </x-slot:footer>
 </x-mail::layout>
