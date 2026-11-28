@@ -2,8 +2,9 @@
 
 /*
  * Asistente de ayuda con IA. Lo que el negocio cambia sin desplegar (proveedor, modelo, instrucciones,
- * avisos, límites) se edita en Configuración → Asistente y vive en assistant_settings. Aquí quedan las
- * claves y direcciones de cada proveedor, que van solo en el .env del servidor.
+ * avisos, límites y la clave de API, cifrada) se edita en Configuración → Asistente y vive en
+ * assistant_settings. Aquí quedan las direcciones de cada proveedor y, como respaldo, su clave en el .env:
+ * se usa solo si no hay una guardada desde la aplicación.
  */
 return [
     'providers' => [

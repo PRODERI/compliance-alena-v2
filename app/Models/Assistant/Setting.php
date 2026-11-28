@@ -4,6 +4,7 @@ namespace App\Models\Assistant;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 
 /**
  * Ajustes del asistente (clave/valor) que cambia Root desde Configuración → Asistente. Lo que no esté
@@ -53,6 +54,34 @@ class Setting extends Model
     {
         static::updateOrCreate(['key' => $key], ['value' => is_bool($value) ? ($value ? '1' : '0') : (string) $value]);
         Cache::forget(self::CACHE_KEY);
+    }
+
+    /**
+     * Clave de API del proveedor: la guardada aquí (cifrada con APP_KEY) o, si no hay, la del .env. Si la guardada
+     * no se puede descifrar (por ejemplo, cambió APP_KEY), se trata como si no existiera.
+     */
+    public static function apiKey(string $provider): ?string
+    {
+        return self::storedApiKey($provider) ?? (filled($env = config("assistant.providers.{$provider}.key")) ? (string) $env : null);
+    }
+
+    public static function storedApiKey(string $provider): ?string
+    {
+        $encrypted = self::loadAll()["api_key_{$provider}"] ?? null;
+
+        return filled($encrypted) ? rescue(fn () => Crypt::decryptString((string) $encrypted), null, report: false) : null;
+    }
+
+    public static function setApiKey(string $provider, ?string $key): void
+    {
+        if (blank($key)) {
+            static::query()->where('key', "api_key_{$provider}")->delete();
+            Cache::forget(self::CACHE_KEY);
+
+            return;
+        }
+
+        self::set("api_key_{$provider}", Crypt::encryptString(trim($key)));
     }
 
     /** @return array<string, mixed> */
