@@ -37,6 +37,7 @@ class ListServiceRequests extends ListRecords
 
         $tab = fn (string $label, ServiceRequestStatus ...$statuses) => Tab::make($label)
             ->badge((int) collect($statuses)->sum(fn (ServiceRequestStatus $status) => $counts[$status->value] ?? 0))
+            ->badgeColor($statuses[0]->getColor())
             ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('status', $statuses));
 
         return [
