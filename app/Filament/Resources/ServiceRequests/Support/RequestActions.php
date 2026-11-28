@@ -23,7 +23,7 @@ class RequestActions
     {
         return ViewAction::make('info')->label('Información')->icon(Heroicon::OutlinedInformationCircle)
             ->modalHeading(fn (ServiceRequest $record) => "Solicitud {$record->code}")
-            ->modalWidth(Width::TwoExtraLarge)
+            ->modalWidth(Width::SixExtraLarge)
             ->schema([])
             ->modalContent(fn (ServiceRequest $record) => view('filament.service-requests.info', [
                 'request' => $record->loadMissing('members'),
@@ -110,7 +110,13 @@ class RequestActions
         foreach ($documents as $document) {
             $label = $document->systemKind()?->getLabel() ?? CatalogItem::labelFor(Catalog::DocumentKinds, $document->kind);
             $suffix = $document->position > 0 ? ' '.($document->position + 1) : '';
-            $items[] = ['label' => $label.$suffix, 'url' => $storage->signedUrl($document), 'kind' => $document->kind];
+            $items[] = [
+                'label' => $label.$suffix,
+                'url' => $storage->signedUrl($document),
+                'kind' => $document->kind,
+                'file' => $document->original_name ?: basename((string) $document->path),
+                'uploaded' => $document->created_at?->timezone(config('compliance.display_timezone'))->format('d/m/Y h:i A'),
+            ];
         }
 
         return $items;

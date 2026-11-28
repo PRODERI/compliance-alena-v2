@@ -1323,3 +1323,138 @@ body:has(.fi-modal-open) .alena-assistant {
     color: inherit;
     --tw-ring-color: transparent;
 }
+
+/* Ver información en horizontal, como en v1: pensado para pantallas de portátil. */
+.alena-info-wide .alena-info-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.alena-info-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+}
+
+.alena-info-card {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.75rem 1rem;
+    border: 1px solid #e2e6eb;
+    border-radius: 0.875rem;
+    background-color: #f8fafc;
+}
+
+.alena-info-card-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.625rem;
+    background-color: var(--alena-help, #eaf0f7);
+    color: var(--alena-navy, #17222e);
+}
+
+.alena-info-card-icon svg {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.alena-info-card dt {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #6b7682;
+}
+
+.alena-info-card dd {
+    margin: 0.125rem 0 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--alena-navy, #17222e);
+    overflow-wrap: anywhere;
+}
+
+.alena-info-comments-wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 2rem;
+}
+
+.alena-info-comments-full {
+    grid-column: 1 / -1;
+}
+
+.alena-info-title-row {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.alena-info-docs-wrap {
+    overflow-x: auto;
+    border: 1px solid #e2e6eb;
+    border-radius: 0.875rem;
+}
+
+.alena-info-docs {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.alena-info-docs th {
+    padding: 0.625rem 1rem;
+    background-color: #f3f6f9;
+    color: #4e5a67;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: left;
+}
+
+.alena-info-docs td {
+    padding: 0.625rem 1rem;
+    border-top: 1px solid #e2e6eb;
+    color: var(--alena-navy, #17222e);
+    vertical-align: middle;
+}
+
+.alena-info-doc-type {
+    display: inline-flex;
+    gap: 0.75rem;
+    align-items: center;
+    font-weight: 600;
+}
+
+.alena-info-doc-file,
+.alena-info-doc-date {
+    color: #4e5a67;
+    overflow-wrap: anywhere;
+}
+
+.alena-info-doc-date {
+    white-space: nowrap;
+}
+
+.alena-info-doc-action {
+    text-align: right;
+}
+
+@media (max-width: 64rem) {
+    .alena-info-cards,
+    .alena-info-wide .alena-info-facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 40rem) {
+    .alena-info-cards,
+    .alena-info-wide .alena-info-facts,
+    .alena-info-comments-wide {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

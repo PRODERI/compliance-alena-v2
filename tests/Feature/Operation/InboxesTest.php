@@ -165,6 +165,7 @@ it('la ventana de información muestra al evaluado, su contacto, los comentarios
             __('ui.info_modal.contact'), __('ui.info_modal.no_documents'),
         ])
         ->assertMountedActionModalSeeHtml('alena-report-green')
+        ->assertMountedActionModalSeeHtml('alena-info-cards')
         ->assertMountedActionModalDontSeeHtml('<script>alert(1)</script>');
 });
 
