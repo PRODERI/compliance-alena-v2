@@ -153,6 +153,21 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $roles->where('is_client_role', true)->values();
     }
 
+    /**
+     * Roles que puede asignar a un usuario de esa empresa: en la empresa propia solo roles internos; en un cliente,
+     * solo roles de cliente (is_client_role).
+     *
+     * @return Collection<int, Role>
+     */
+    public function assignableRolesFor(?Company $company): Collection
+    {
+        if ($company === null) {
+            return $this->assignableRoles();
+        }
+
+        return $this->assignableRoles()->filter(fn (Role $role) => $role->is_client_role === ! $company->is_internal)->values();
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         return $this->is_active;

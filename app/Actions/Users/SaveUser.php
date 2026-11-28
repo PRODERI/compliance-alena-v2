@@ -4,6 +4,7 @@ namespace App\Actions\Users;
 
 use App\Enums\Permission;
 use App\Mail\Users\Welcome;
+use App\Models\Company;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Crea o actualiza un usuario con su perfil, rol, contrapartes y empresas asignadas (v1:
@@ -40,6 +42,10 @@ class SaveUser
 
         if (! $actor->managesCompany($companyId)) {
             throw new AuthorizationException('No puede gestionar usuarios de esa empresa.');
+        }
+
+        if (! $actor->assignableRolesFor(Company::query()->find($companyId))->contains('id', $role->id)) {
+            throw ValidationException::withMessages(['role_id' => 'Ese rol no corresponde a la empresa: los usuarios de un cliente llevan roles de cliente y los del equipo interno, roles internos.']);
         }
 
         $isNew = $user === null;

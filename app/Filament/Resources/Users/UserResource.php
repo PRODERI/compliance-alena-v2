@@ -23,6 +23,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -74,18 +75,32 @@ class UserResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        return $schema->components([
+        return $schema->components(self::formComponents());
+    }
+
+    /**
+     * Campos del usuario. Con $company (Clientes → Ver usuarios) la empresa queda fija y no se muestra. Los roles que
+     * se ofrecen dependen de la empresa: propia → roles internos; cliente → roles de cliente.
+     *
+     * @return list<Section>
+     */
+    public static function formComponents(?Company $company = null): array
+    {
+        $companyOf = fn (Get $get) => $company ?? Company::query()->find($get('company_id'));
+
+        return [
             Section::make('Datos del usuario')->icon(Heroicon::OutlinedUserCircle)->description(__('ui.forms.user'))->aside()->columnSpanFull()->columns(2)->schema([
                 TextInput::make('name')->label('Nombre')->required()->maxLength(100),
                 TextInput::make('lastname')->label('Apellido')->required()->maxLength(100),
                 TextInput::make('email')->label('Correo electrónico')->email()->required()->maxLength(255)
                     ->unique(User::class, 'email', ignoreRecord: true),
-                Select::make('company_id')->label('Empresa')->required()->searchable()
+                Select::make('company_id')->label('Empresa')->required()->searchable()->live()
                     ->options(fn () => static::companyOptions())
-                    ->default(fn () => self::actor()->company_id)
-                    ->visible(fn () => self::actor()->managedCompanyIds() !== [self::actor()->company_id]),
+                    ->default(fn () => array_key_exists((string) self::actor()->company_id, static::companyOptions()) ? self::actor()->company_id : null)
+                    ->afterStateUpdated(fn (Set $set) => $set('role_id', null))
+                    ->visible(fn () => $company === null && count(static::companyOptions()) > 1),
                 Select::make('role_id')->label('Rol')->required()->live()
-                    ->options(fn () => self::actor()->assignableRoles()->mapWithKeys(fn (Role $role) => [$role->id => $role->displayName()])->all()),
+                    ->options(fn (Get $get) => self::actor()->assignableRolesFor($companyOf($get))->mapWithKeys(fn (Role $role) => [$role->id => $role->displayName()])->all()),
                 Toggle::make('is_active')->label('Activo')->default(true)->inline(false),
                 Toggle::make('can_view_all_actas')->label('Ver todas las actas')->inline(false)
                     ->helperText('Si no, solo ve las actas que creó.')
@@ -114,7 +129,7 @@ class UserResource extends Resource
                     Select::make('assigned_companies')->hiddenLabel()->multiple()->searchable()
                         ->options(fn () => Company::query()->where('is_internal', false)->orderBy('name')->pluck('name', 'id')->all()),
                 ]),
-        ]);
+        ];
     }
 
     public static function table(Table $table): Table
@@ -160,13 +175,19 @@ class UserResource extends Resource
         ];
     }
 
-    /** @return array<string, string> */
+    /**
+     * Empresas que se pueden elegir aquí (Usuarios). El equipo interno solo crea usuarios del equipo interno: los de
+     * cada cliente se crean en Clientes → Ver usuarios. Un usuario de cliente (Admin) solo ve su empresa.
+     *
+     * @return array<string, string>
+     */
     public static function companyOptions(): array
     {
         $ids = self::actor()->managedCompanyIds();
 
         return Company::query()
             ->when($ids !== null, fn (Builder $query) => $query->whereIn('id', $ids))
+            ->when(self::actor()->isStaff() || self::actor()->managesAllUsers(), fn (Builder $query) => $query->where('is_internal', true))
             ->orderBy('name')->pluck('name', 'id')->all();
     }
 

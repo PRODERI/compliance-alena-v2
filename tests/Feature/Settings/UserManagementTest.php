@@ -1,6 +1,8 @@
 <?php
 
 use App\Actions\Users\SaveUser;
+use App\Filament\Resources\Companies\Pages\ViewCompany;
+use App\Filament\Resources\Companies\RelationManagers\UsersRelationManager;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
@@ -10,8 +12,10 @@ use App\Models\Company;
 use App\Models\Role;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Select;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -152,8 +156,10 @@ describe('crear', function () {
         $root = userWithRole('Root');
         $company = Company::factory()->create();
 
-        $officer = app(SaveUser::class)->handle($root, userData(role('Oficial de Cumplimiento'), ['assigned_companies' => [$company->id]]));
-        $standard = app(SaveUser::class)->handle($root, userData(role('Standard'), ['email' => 's@example.test', 'assigned_companies' => [$company->id]]));
+        $internal = Company::factory()->create(['is_internal' => true]);
+
+        $officer = app(SaveUser::class)->handle($root, userData(role('Oficial de Cumplimiento'), ['company_id' => $internal->id, 'assigned_companies' => [$company->id]]));
+        $standard = app(SaveUser::class)->handle($root, userData(role('Standard'), ['email' => 's@example.test', 'company_id' => $company->id, 'assigned_companies' => [$company->id]]));
 
         expect($officer->assignedCompanies()->count())->toBe(1)
             ->and($standard->assignedCompanies()->count())->toBe(0);
@@ -169,14 +175,60 @@ describe('crear', function () {
     });
 });
 
+describe('usuarios de cliente: su propio proceso', function () {
+    it('cada empresa solo acepta sus roles: la propia, internos; un cliente, de cliente', function () {
+        $root = userWithRole('Root', Company::factory()->create(['is_internal' => true]));
+        $client = Company::factory()->create(['is_internal' => false]);
+
+        expect($root->assignableRolesFor($client)->pluck('name')->sort()->values()->all())->toBe(['Admin', 'Standard'])
+            ->and($root->assignableRolesFor($root->company)->pluck('name')->all())->not->toContain('Admin', 'Standard');
+
+        expect(fn () => app(SaveUser::class)->handle($root, userData(role('Operador'), ['company_id' => $client->id])))
+            ->toThrow(ValidationException::class);
+    });
+
+    it('en Usuarios el equipo interno solo crea usuarios de la empresa propia', function () {
+        $internal = Company::factory()->create(['is_internal' => true]);
+        $client = Company::factory()->create(['is_internal' => false]);
+        actingAs(userWithRole('Root', $internal));
+
+        $options = UserResource::companyOptions();
+
+        expect(array_key_exists($internal->id, $options))->toBeTrue()
+            ->and(array_key_exists($client->id, $options))->toBeFalse();
+    });
+
+    it('desde Ver usuarios del cliente se crea y se edita ahí mismo, con la empresa fija y solo roles de cliente', function () {
+        $client = Company::factory()->create(['is_internal' => false]);
+        actingAs(userWithRole('Root', Company::factory()->create(['is_internal' => true])));
+
+        livewire(UsersRelationManager::class, ['ownerRecord' => $client, 'pageClass' => ViewCompany::class])
+            ->mountAction(TestAction::make('create')->table())
+            ->assertFormFieldDoesNotExist('company_id')
+            ->assertFormFieldExists('role_id', fn (Select $field) => array_values($field->getOptions()) === [role('Admin')->displayName(), role('Standard')->displayName()])
+            ->fillForm(userData(role('Standard'), ['counterparties' => ['Proveedor']]))
+            ->callMountedAction()
+            ->assertHasNoFormErrors();
+
+        $user = User::where('email', 'nuevo@example.test')->sole();
+        expect($user->company_id)->toBe($client->id)->and($user->hasRole('Standard'))->toBeTrue();
+
+        livewire(UsersRelationManager::class, ['ownerRecord' => $client, 'pageClass' => ViewCompany::class])
+            ->callAction(TestAction::make('edit')->table($user), ['role_id' => role('Admin')->id])
+            ->assertHasNoFormErrors();
+
+        expect($user->fresh()?->hasRole('Admin'))->toBeTrue();
+    });
+});
+
 describe('editar y desactivar', function () {
     it('edita el rol y quita las contrapartes si el nuevo rol no crea solicitudes', function () {
-        $root = userWithRole('Root');
-        $user = app(SaveUser::class)->handle($root, userData(role('Standard'), ['counterparties' => ['Proveedor']]));
+        $root = userWithRole('Root', Company::factory()->create(['is_internal' => true]));
+        $user = app(SaveUser::class)->handle($root, userData(role('Oficial de Cumplimiento'), ['company_id' => $root->company_id, 'counterparties' => ['Proveedor']]));
 
         actingAs($root);
         livewire(EditUser::class, ['record' => $user->getKey()])
-            ->assertSchemaStateSet(['role_id' => role('Standard')->id, 'counterparties' => ['Proveedor']])
+            ->assertSchemaStateSet(['role_id' => role('Oficial de Cumplimiento')->id, 'counterparties' => ['Proveedor']])
             ->fillForm(['role_id' => role('Empleados')->id])
             ->call('save')
             ->assertHasNoFormErrors();
