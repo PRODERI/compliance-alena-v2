@@ -52,6 +52,12 @@ class SignatureFlow
             throw ValidationException::withMessages(['token' => __('meeting.signature.invalid')]);
         }
 
+        // Una respuesta registrada no se cambia desde el enlace: si no, un acta completa y enviada podría
+        // pasar de aprobada a rechazada (o al revés) con el mismo correo mientras el enlace siga vigente.
+        if ($signature->approved !== null) {
+            throw ValidationException::withMessages(['token' => __('meeting.signature.already')]);
+        }
+
         $approved = $data['action'] === SignatureToken::APPROVE;
 
         $signature->update([

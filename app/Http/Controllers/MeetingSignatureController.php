@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Actions\Meetings\SignatureFlow;
 use App\Models\MeetingDocument;
+use App\Models\MeetingSignature;
 use App\Services\Meetings\MeetingPdf;
 use App\Services\Meetings\SignatureToken;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -24,12 +26,28 @@ class MeetingSignatureController
 
         abort_if($meeting === null, 403, __('meeting.signature.invalid'));
 
+        $signature = MeetingSignature::query()->where('meeting_document_id', $meeting->id)
+            ->where('meeting_assistant_id', $data['assistant_id'])->first();
+        abort_if($signature === null, 403, __('meeting.signature.invalid'));
+
+        if ($signature->approved !== null) {
+            return view('meetings.signature', [
+                'meeting' => $meeting,
+                'brand' => MeetingPdf::brand($meeting),
+                'approve' => (bool) $signature->approved,
+                'token' => $token,
+                'done' => true,
+                'already' => filled($signature->approval_date) ? Carbon::parse($signature->approval_date)->timezone(config('compliance.display_timezone'))->format('d/m/Y h:i A') : '—',
+            ]);
+        }
+
         return view('meetings.signature', [
             'meeting' => $meeting,
             'brand' => MeetingPdf::brand($meeting),
             'approve' => $data['action'] === SignatureToken::APPROVE,
             'token' => $token,
             'done' => false,
+            'already' => null,
         ]);
     }
 
@@ -39,8 +57,8 @@ class MeetingSignatureController
 
         try {
             $result = $flow->sign($token, $request->input('comment'), $request->ip(), $request->userAgent());
-        } catch (ValidationException) {
-            abort(403, __('meeting.signature.invalid'));
+        } catch (ValidationException $e) {
+            abort(403, (string) collect($e->errors())->flatten()->first());
         }
 
         return view('meetings.signature', [
@@ -49,6 +67,7 @@ class MeetingSignatureController
             'approve' => $result['approved'],
             'token' => $token,
             'done' => true,
+            'already' => null,
         ]);
     }
 }

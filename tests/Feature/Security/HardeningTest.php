@@ -6,6 +6,7 @@ use App\Models\ServiceRequest;
 use App\Models\ServiceRequestDocument;
 use App\Services\DocumentStorage;
 use App\Support\SpreadsheetCell;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
@@ -23,7 +24,8 @@ it('agrega las cabeceras de seguridad a las páginas y al API', function () {
     foreach ([$page, $api] as $response) {
         $response->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
-            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertHeader('Cross-Origin-Opener-Policy', 'same-origin');
         expect($response->headers->get('Content-Security-Policy'))->toContain("frame-ancestors 'self'");
     }
 
@@ -74,4 +76,13 @@ it('las contraseñas nuevas cumplen la política configurada', function () {
     expect(Validator::make(['password' => 'corta1'], $rules)->fails())->toBeTrue()
         ->and(Validator::make(['password' => 'solamenteletras'], $rules)->fails())->toBeTrue()
         ->and(Validator::make(['password' => 'clave-segura-2026'], $rules)->passes())->toBeTrue();
+});
+
+it('un webhook de IA con token inválido se rechaza y queda registrado con la IP', function () {
+    config(['services.alena_diligence.token' => 'secreto-correcto']);
+    $log = Log::spy();
+
+    postJson('/api/operaciones/service-request/ai-response/ABC', [], ['X-Webhook-Token' => 'otro'])->assertUnauthorized();
+
+    $log->shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => str_contains($message, 'token inválido') && array_key_exists('ip', $context))->once();
 });

@@ -30,6 +30,9 @@
             {{ $approve ? __('meeting.signature.done_approve') : __('meeting.signature.done_reject') }}
         </div>
         <p style="text-align:center">{{ $meeting->name }} · {{ $meeting->code }}</p>
+        @if ($already)
+            <p style="text-align:center">{{ __('meeting.signature.already_on', ['date' => $already]) }}</p>
+        @endif
     @else
         <p>{{ __('meeting.signature.intro', [
             'action' => $approve ? __('meeting.signature.approve') : __('meeting.signature.reject'),

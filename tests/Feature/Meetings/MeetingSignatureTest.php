@@ -95,6 +95,22 @@ describe('firma pública', function () {
         expect($meeting->fresh()?->signature_status)->toBe(MeetingSignatureStatus::AllSigned);
     });
 
+    it('una firma registrada no se puede cambiar desde el enlace', function () {
+        $meeting = meetingWithAssistants();
+        $first = $meeting->assistants->first();
+
+        post('/metting-documents/signature/process/'.v1Token($meeting, $first, 'approve'))->assertOk();
+
+        // Volver a abrir cualquiera de los dos enlaces muestra la respuesta ya registrada, sin formulario.
+        get('/metting-documents/signature/process/'.v1Token($meeting, $first, 'reject'))
+            ->assertOk()->assertSee('Acta de reunión aprobada')->assertDontSee('Confirmar rechazo');
+
+        // Y el envío directo se rechaza: la firma sigue aprobada.
+        post('/metting-documents/signature/process/'.v1Token($meeting, $first, 'reject'))
+            ->assertForbidden();
+        expect($meeting->signatures()->where('meeting_assistant_id', $first->id)->value('approved'))->toBeTrue();
+    });
+
     it('un token inválido o de un asistente que no está en el acta da 403', function () {
         $meeting = meetingWithAssistants();
         $outsider = MeetingAssistant::factory()->create();

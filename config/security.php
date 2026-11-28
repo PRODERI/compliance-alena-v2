@@ -12,6 +12,8 @@ return [
         'X-Content-Type-Options' => 'nosniff',
         'X-Frame-Options' => 'SAMEORIGIN',
         'Referrer-Policy' => 'strict-origin-when-cross-origin',
+        // Aísla la ventana de la plataforma de páginas abiertas desde ella (evita que manipulen la pestaña).
+        'Cross-Origin-Opener-Policy' => 'same-origin',
         'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=()',
         // Filament y Livewire usan scripts y estilos en línea: la política se limita a lo que no los rompe.
         'Content-Security-Policy' => env('SECURITY_CSP', "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"),

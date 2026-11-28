@@ -45,6 +45,8 @@ return [
         'done_reject' => 'Acta de reunión rechazada',
         'notice' => 'Para la firma digital se registran su dirección IP, su navegador y su dispositivo.',
         'invalid' => 'Este enlace no es válido o ya venció. Solicite un nuevo correo de firma.',
+        'already' => 'Usted ya registró su respuesta a esta acta; no se puede cambiar desde el enlace.',
+        'already_on' => 'Su respuesta quedó registrada el :date y no se puede cambiar desde este enlace. Si necesita corregirla, comuníquese con quien creó el acta.',
     ],
 
     'mail' => [
