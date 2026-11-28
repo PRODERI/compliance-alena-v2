@@ -87,8 +87,10 @@ class LegacyVerifier
             $paths = collect($this->json->documents($v1->formats, $v1->result_document, $v1->concept_document, $v1->custom_concept_document))->pluck('path')->sort()->values()->all();
             $v2Paths = DB::table('service_request_documents')->where('service_request_id', $v1->id)->orderBy('path')->pluck('path')->all();
 
+            // date_end_service es DATETIME en hora local de v1: se compara ya pasada a UTC, como la guarda v2.
+            $expected = fn (string $f) => $f === 'date_end_service' ? $this->json->localToUtc($v1->{$f}) : $v1->{$f};
             $same = $v2 !== null
-                && collect($fields)->every(fn (string $f) => $this->normalize($v1->{$f}) === $this->normalize($v2->{$f}))
+                && collect($fields)->every(fn (string $f) => $this->normalize($expected($f)) === $this->normalize($v2->{$f}))
                 && $paths === $v2Paths;
 
             $differences += $same ? 0 : 1;
