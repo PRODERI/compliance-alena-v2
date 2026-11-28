@@ -14,7 +14,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
-/** Pendientes y rechazadas que nadie ha tomado (v1: ListServiceRequestUnattendedLivewire). */
+/** Pendientes, rechazadas y canceladas que nadie ha tomado (v1: ListServiceRequestUnattendedLivewire, sin las canceladas). */
 class UnattendedRequestResource extends OperatorInbox
 {
     protected static ?string $slug = 'operacion/sin-asignar';
@@ -27,7 +27,8 @@ class UnattendedRequestResource extends OperatorInbox
 
     protected static function inbox(Builder $query, User $user): void
     {
-        $query->whereIn('status', [ServiceRequestStatus::Pending, ServiceRequestStatus::Rejected])->whereNull('user_operador_id');
+        $query->whereIn('status', [ServiceRequestStatus::Pending, ServiceRequestStatus::Rejected, ServiceRequestStatus::Cancelled, ServiceRequestStatus::CancelledByClient])
+            ->whereNull('user_operador_id');
     }
 
     /** El menú cuenta solo las pendientes: las rechazadas sin operador no esperan que nadie las tome. */
