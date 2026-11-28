@@ -4,6 +4,8 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Login;
 use App\Filament\Auth\RequestPasswordReset;
+use App\Filament\NavigationGroup as AppNavigationGroup;
+use Filament\Navigation\NavigationGroup;
 use App\Filament\Auth\ResetPassword;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Services\Assistant\AssistantService;
@@ -46,6 +48,9 @@ class AppPanelProvider extends PanelProvider
             ->favicon(asset('favicon.ico'))
             // Diseño semáforo: solo modo claro (no hay versión clara del logo para fondos oscuros).
             ->darkMode(false)
+            ->navigationGroups(collect(AppNavigationGroup::cases())
+                ->mapWithKeys(fn (AppNavigationGroup $group) => [$group->name => NavigationGroup::fromEnum($group)->collapsed()])
+                ->all())
             ->font((string) config('branding.font'))
             ->colors([
                 'primary' => Color::generateV3Palette((string) config('branding.colors.navy')),
