@@ -38,8 +38,46 @@
     color: var(--alena-yellow, #fbbe12);
 }
 
+/*
+ * Grupos del menú (Operación, Reportes…) con aspecto de botón: recuadro suave, fondo al pasar el mouse y un
+ * fondo más marcado cuando el grupo está abierto. El grupo con la pantalla actual lleva una franja amarilla.
+ */
+.fi-sidebar-nav-groups {
+    row-gap: 0.5rem;
+}
+
+.fi-sidebar-group-btn {
+    cursor: pointer;
+    padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+    border: 1px solid #e6eaef;
+    border-radius: 0.75rem;
+    background-color: #f8fafc;
+    transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.fi-sidebar-group-btn:hover {
+    border-color: #cfd6de;
+    background-color: #eef2f6;
+    box-shadow: 0 1px 3px rgb(23 34 46 / 0.06);
+}
+
+.fi-sidebar-group:not(.fi-collapsed) > .fi-sidebar-group-btn {
+    border-color: #d5dde6;
+    background-color: var(--alena-help, #eaf0f7);
+}
+
+.fi-sidebar-group.fi-active > .fi-sidebar-group-btn {
+    box-shadow: inset 3px 0 0 var(--alena-yellow, #fbbe12);
+}
+
 .fi-sidebar-group-label {
+    font-size: 0.9375rem;
     font-weight: 600;
+    color: var(--alena-navy, var(--alena-navy-fallback));
+}
+
+.fi-sidebar-group-items {
+    margin-top: 0.375rem;
 }
 
 /* Botones cómodos de tocar. */
