@@ -92,7 +92,7 @@ abstract class OperatorInbox extends Resource
                 ] : [],
                 TextColumn::make('created_at')->label('Solicitada')->dateTime('d/m/Y h:i A')->sortable(),
                 TextColumn::make('validity')->label('Vigencia')->badge()->toggleable(isToggledHiddenByDefault: true)
-                    ->state(fn (ServiceRequest $record) => $record->created_at ? RequestValidity::for($record->created_at) : null),
+                    ->state(fn (ServiceRequest $record) => ($issuedAt = $record->conceptIssuedAt()) ? RequestValidity::for($issuedAt) : null),
             ])
             ->filters([
                 SelectFilter::make('company')->label('Cliente')->relationship('user.company', 'name')->searchable()->preload(),

@@ -35,16 +35,24 @@ class ConceptVerificationController
 
         $request = $verification->serviceRequest;
         $result = CatalogItem::item(Catalog::Results, $verification->result);
+        $timezone = (string) config('compliance.display_timezone');
+        $issuedAt = $request->conceptIssuedAt() ?? $verification->issued_at;
+        $expiresAt = $issuedAt->copy()->addMonthsNoOverflow((int) config('compliance.requests.validity_months'));
 
         return $this->page([
-            'state' => $verification->replaced_at ? 'replaced' : 'valid',
+            'state' => match (true) {
+                $verification->replaced_at !== null => 'replaced',
+                $expiresAt->isPast() => 'expired',
+                default => 'valid',
+            },
+            'expiresAt' => $expiresAt->timezone($timezone)->format('d/m/Y'),
             'code' => $verification->code,
             'resultLabel' => $result->label ?? $verification->result,
             'resultColor' => (string) ($result?->setting('concept_color') ?? '#33414f'),
             'requestCode' => $request->code,
             'evaluated' => ConceptVerifications::maskName((string) $request->name_of_the_evaluated),
             'document' => trim((CatalogItem::labelFor(Catalog::DocumentTypes, $request->type_document) ?? '').' '.ConceptVerifications::maskIdentification((string) $request->identification_number)),
-            'issuedAt' => $verification->issued_at->timezone(config('compliance.display_timezone'))->format('d/m/Y h:i A'),
+            'issuedAt' => $issuedAt->timezone($timezone)->format('d/m/Y'),
         ]);
     }
 

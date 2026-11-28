@@ -6,16 +6,16 @@ use Carbon\CarbonInterface;
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
-/** Vigencia de una debida diligencia desde su fecha de solicitud (v1: columna "Vencimiento"); meses en config. */
+/** Vigencia del concepto desde su emisión (ServiceRequest::conceptIssuedAt); meses en config/compliance.php. */
 enum RequestValidity: string implements HasColor, HasLabel
 {
     case Valid = 'valid';
     case ExpiringSoon = 'expiring_soon';
     case Expired = 'expired';
 
-    public static function for(CarbonInterface $requestedAt): self
+    public static function for(CarbonInterface $issuedAt): self
     {
-        $months = (int) $requestedAt->diffInMonths(now());
+        $months = (int) $issuedAt->diffInMonths(now());
 
         return match (true) {
             $months >= (int) config('compliance.requests.validity_months') => self::Expired,

@@ -26,7 +26,7 @@
         .status h2 { margin: 0 0 4px; font-size: 1.1rem; }
         .status p { margin: 0; font-size: .9rem; line-height: 1.5; }
         .valid { background: #eef6dc; border-color: {{ $colors['green'] }}; color: #3f5a06; }
-        .replaced { background: #fff4cc; border-color: {{ $colors['yellow'] }}; color: #7a5a00; }
+        .replaced, .expired { background: #fff4cc; border-color: {{ $colors['yellow'] }}; color: #7a5a00; }
         .missing { background: #fde7e7; border-color: {{ $colors['red'] }}; color: #a10e13; }
         dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; margin: 0 0 18px; padding: 16px 18px; border: 1px solid #e2e6eb; border-radius: 14px; }
         dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: #6b7682; }
@@ -60,7 +60,11 @@
         @else
             <div class="status {{ $state }}">
                 <h2>{{ __("concept.verify.{$state}") }}</h2>
-                <p>{{ $state === 'valid' ? __('concept.verify.valid_help', ['company' => $company]) : __('concept.verify.replaced_help') }}</p>
+                <p>{{ match ($state) {
+                    'valid' => __('concept.verify.valid_help', ['company' => $company, 'date' => $expiresAt]),
+                    'expired' => __('concept.verify.expired_help', ['company' => $company, 'date' => $expiresAt]),
+                    default => __('concept.verify.replaced_help'),
+                } }}</p>
             </div>
 
             <dl>
@@ -70,6 +74,7 @@
                 <div><dt>{{ __('concept.document') }}</dt><dd>{{ $document }}</dd></div>
                 <div><dt>{{ __('concept.result') }}</dt><dd class="result" style="color: {{ $resultColor }}">{{ $resultLabel }}</dd></div>
                 <div><dt>{{ __('concept.verify.issued') }}</dt><dd>{{ $issuedAt }}</dd></div>
+                <div><dt>{{ __('concept.verify.valid_until') }}</dt><dd>{{ $expiresAt }}</dd></div>
             </dl>
             <p class="notice">{{ __('concept.verify.privacy') }}</p>
             <a class="another" href="{{ route('concepts.verify') }}">{{ __('concept.verify.another') }}</a>

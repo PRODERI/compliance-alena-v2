@@ -6,6 +6,7 @@ return [
     'confidential' => 'Documento confidencial',
     'code' => 'Código :code',
     'issued' => 'Emitido el :date',
+    'valid_until' => 'Vigente hasta el :date',
     'undefined' => 'No definido',
 
     'data' => 'Datos de la verificación',
@@ -50,6 +51,7 @@ return [
 
     'legal' => [
         'scope' => '<strong>Alcance.</strong> Este concepto refleja la información disponible en las fuentes consultadas en la fecha de verificación indicada. No constituye certificado de antecedentes ni garantiza conductas futuras de la persona o empresa evaluada. La decisión de vincular, mantener o terminar la relación con la contraparte corresponde al cliente, conforme a su propio sistema de autocontrol y gestión del riesgo LA/FT/FPADM.',
+        'validity' => '<strong>Vigencia.</strong> :months meses desde su emisión (hasta el :date); después se debe solicitar una nueva verificación.',
         'confidential' => '<strong>Confidencialidad.</strong> Documento de uso exclusivo del cliente que solicitó la verificación; se prohíbe su divulgación o reproducción sin autorización de :company.',
         'data' => '<strong>Datos personales.</strong> Los datos personales contenidos en este documento se tratan conforme a la Ley 1581 de 2012, sus decretos reglamentarios y la política de tratamiento de datos de :company.',
         'signature' => '<strong>Firma.</strong> Firmado electrónicamente (Ley 527 de 1999 y Decreto 2364 de 2012). Verifique su autenticidad con el código de verificación.',
@@ -64,7 +66,10 @@ return [
         'placeholder' => 'Ej.: AC-7F3K-92QD',
         'submit' => 'Verificar',
         'valid' => 'Concepto válido',
-        'valid_help' => 'Este concepto fue emitido por :company y está vigente.',
+        'valid_help' => 'Este concepto fue emitido por :company y está vigente hasta el :date.',
+        'expired' => 'Concepto vencido',
+        'expired_help' => 'Este concepto fue emitido por :company, pero su vigencia terminó el :date. Para usarlo de nuevo se debe solicitar una nueva verificación.',
+        'valid_until' => 'Vigente hasta',
         'replaced' => 'Concepto reemplazado',
         'replaced_help' => 'Este código corresponde a un concepto que fue reemplazado por uno más reciente. Solicite el concepto actualizado a quien se lo entregó.',
         'missing' => 'Código no encontrado',

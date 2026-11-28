@@ -115,7 +115,7 @@ class ServiceRequestResource extends Resource
                 IconColumn::make('is_pep')->label('PEP')->boolean()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')->label('Solicitada')->dateTime('d/m/Y h:i A')->sortable(),
                 TextColumn::make('validity')->label('Vigencia')->badge()
-                    ->state(fn (ServiceRequest $record) => $record->created_at ? RequestValidity::for($record->created_at) : null),
+                    ->state(fn (ServiceRequest $record) => ($issuedAt = $record->conceptIssuedAt()) ? RequestValidity::for($issuedAt) : null),
             ])
             ->filters([
                 SelectFilter::make('status')->label('Estado')->options(ServiceRequestStatus::class)->multiple(),

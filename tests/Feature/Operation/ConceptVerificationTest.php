@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\RequestValidity;
 use App\Enums\ServiceRequestStatus;
 use App\Models\ConceptVerification;
 use App\Models\ServiceRequest;
@@ -8,6 +9,7 @@ use App\Services\Concepts\ConceptVerifications;
 use Illuminate\Support\Facades\View;
 
 use function Pest\Laravel\get;
+use function Pest\Laravel\travel;
 
 beforeEach(fn () => seedConfiguration());
 
@@ -76,6 +78,29 @@ it('la página pública confirma un concepto vigente sin exponer el nombre ni el
         ->assertSee('Favorable')
         ->assertDontSee('COMERCIALIZADORA')
         ->assertDontSee('900123456');
+});
+
+it('el concepto vale un año desde su emisión: lo dice el PDF y la verificación avisa cuando vence', function () {
+    $request = verifiedRequest(['date_end_service' => now()->subMonths(2)]);
+    $data = conceptViewData($request);
+    $expires = $request->date_end_service->copy()->addMonthsNoOverflow(12)->timezone(config('compliance.display_timezone'))->format('d/m/Y');
+
+    expect($data['expiresAt'])->toBe($expires)
+        ->and(view('pdf.concept', $data)->render())->toContain(__('concept.valid_until', ['date' => $expires]));
+
+    $code = $data['verification']->code;
+    get(route('concepts.verify.show', ['code' => $code]))->assertSee(__('concept.verify.valid'))->assertSee($expires);
+
+    travel(11)->months();
+    get(route('concepts.verify.show', ['code' => $code]))->assertSee(__('concept.verify.expired'))->assertDontSee(__('concept.verify.valid_help', ['company' => config('branding.name'), 'date' => $expires]));
+});
+
+it('la columna Vigencia cuenta desde la emisión y no aplica a solicitudes sin concepto', function () {
+    $pending = ServiceRequest::factory()->create(['created_at' => now()->subYears(2)]);
+    $done = verifiedRequest(['created_at' => now()->subYears(2), 'date_end_service' => now()->subMonth()]);
+
+    expect($pending->conceptIssuedAt())->toBeNull()
+        ->and(RequestValidity::for($done->conceptIssuedAt()))->toBe(RequestValidity::Valid);
 });
 
 it('avisa si el código fue reemplazado o no existe', function () {
