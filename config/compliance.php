@@ -55,7 +55,7 @@ return [
      */
     'concept' => [
         'city' => env('COMPLIANCE_CONCEPT_CITY', 'Barranquilla'),
-        'consult_prefix' => env('COMPLIANCE_CONCEPT_CONSULT_PREFIX', '#C'),
+        'consult_prefix' => env('COMPLIANCE_CONCEPT_CONSULT_PREFIX') ?: '#C',
     ],
 
     /*
