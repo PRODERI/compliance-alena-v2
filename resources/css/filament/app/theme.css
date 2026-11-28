@@ -1489,3 +1489,53 @@ body:has(.fi-modal-open) .alena-assistant {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* Requisitos de la contraseña: en verde los que ya se cumplen. */
+.alena-password-rules {
+    padding: 0.875rem 1rem;
+    border: 1px solid #e2e6eb;
+    border-radius: 0.875rem;
+    background-color: #f8fafc;
+}
+
+.alena-password-rules-title {
+    margin: 0 0 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--alena-navy, #17222e);
+}
+
+.alena-password-rules ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+    gap: 0.375rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.alena-password-rules li {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    font-size: 0.8125rem;
+    color: #6b7682;
+    transition: color 0.2s;
+}
+
+.alena-password-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex: 0 0 auto;
+    color: #b6bfc9;
+    transition: color 0.2s;
+}
+
+.alena-password-rules li.alena-password-ok {
+    color: #3f5a06;
+    font-weight: 600;
+}
+
+.alena-password-rules li.alena-password-ok .alena-password-icon {
+    color: var(--alena-green, #95c11f);
+}

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Policies\Support\SupportSettingsPolicy;
 use App\Policies\Support\TicketPolicy;
 use App\Services\Support\TeamInboxCounts;
+use App\Support\PasswordPolicy;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -70,6 +71,6 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('ai-webhook', fn (Request $request) => $perMinute('ai_webhook')->by((string) $request->ip()));
         RateLimiter::for('downloads', fn (Request $request) => $perMinute('downloads')->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
 
-        Password::defaults(fn () => Password::min((int) config('security.password_min_length'))->letters()->numbers());
+        Password::defaults(fn () => PasswordPolicy::rule());
     }
 }

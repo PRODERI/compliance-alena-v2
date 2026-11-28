@@ -35,6 +35,9 @@ return [
     // Contraseña común de todos los usuarios en una copia anonimizada para staging (staging:anonymize).
     'staging_password' => env('STAGING_PASSWORD'),
 
-    // Contraseñas (restablecer y perfil).
+    // Contraseñas (restablecer, bienvenida y perfil): App\Support\PasswordPolicy. Mínimo 8 aunque se configure menos.
     'password_min_length' => (int) env('PASSWORD_MIN_LENGTH', 10),
+    'password_mixed_case' => (bool) env('PASSWORD_MIXED_CASE', true),
+    'password_numbers' => (bool) env('PASSWORD_NUMBERS', true),
+    'password_symbols' => (bool) env('PASSWORD_SYMBOLS', true),
 ];

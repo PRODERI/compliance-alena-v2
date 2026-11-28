@@ -75,7 +75,8 @@ it('las contraseñas nuevas cumplen la política configurada', function () {
 
     expect(Validator::make(['password' => 'corta1'], $rules)->fails())->toBeTrue()
         ->and(Validator::make(['password' => 'solamenteletras'], $rules)->fails())->toBeTrue()
-        ->and(Validator::make(['password' => 'clave-segura-2026'], $rules)->passes())->toBeTrue();
+        ->and(Validator::make(['password' => 'clave-segura-2026'], $rules)->fails())->toBeTrue()
+        ->and(Validator::make(['password' => 'Clave-Segura-2026'], $rules)->passes())->toBeTrue();
 });
 
 it('un webhook de IA con token inválido se rechaza y queda registrado con la IP', function () {

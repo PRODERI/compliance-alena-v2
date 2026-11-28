@@ -3,13 +3,16 @@
 namespace App\Filament\Pages\Auth;
 
 use App\Enums\Permission;
+use App\Filament\Support\PasswordRequirements;
 use App\Models\User;
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Alignment;
 use Filament\Support\Icons\Heroicon;
 
 /**
@@ -48,11 +51,36 @@ class EditProfile extends BaseEditProfile
                 ]),
             Section::make(__('ui.profile.password'))->description(__('ui.profile.password_help'))
                 ->icon(Heroicon::OutlinedKey)->aside()->columns(2)->schema([
+                    $this->getCurrentPasswordFormComponent()->columnSpanFull(),
                     $this->getPasswordFormComponent(),
                     $this->getPasswordConfirmationFormComponent(),
-                    $this->getCurrentPasswordFormComponent()->columnSpanFull(),
+                    PasswordRequirements::make(),
                 ]),
         ]);
+    }
+
+    /** La confirmación se ve siempre (Filament la escondía hasta escribir) y solo se exige si se cambia la contraseña. */
+    protected function getPasswordConfirmationFormComponent(): Component
+    {
+        /** @var TextInput $field */
+        $field = parent::getPasswordConfirmationFormComponent();
+
+        return $field->visible(true)->required(fn (Get $get) => filled($get('password')))->live(debounce: 500);
+    }
+
+    /** Guardar y Regresar debajo de las tarjetas, a la derecha, y no sueltos entre secciones. */
+    public function getFormActionsAlignment(): string|Alignment
+    {
+        return Alignment::End;
+    }
+
+    /** La contraseña actual va arriba y se ve siempre; solo se exige si se cambia la contraseña. */
+    protected function getCurrentPasswordFormComponent(): Component
+    {
+        /** @var TextInput $field */
+        $field = parent::getCurrentPasswordFormComponent();
+
+        return $field->visible(true)->required(fn (Get $get) => filled($get('password')));
     }
 
     /** La verificación en dos pasos con el mismo formato de bloque que el resto del perfil. */
