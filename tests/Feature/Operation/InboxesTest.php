@@ -64,6 +64,27 @@ it('Sin asignar no muestra la respuesta de la IA ni el resultado; En proceso sí
         ->assertTableColumnExists('result');
 });
 
+it('las canceladas se ven: en Sin asignar las que nadie tomó y en Finalizadas separadas de las realizadas', function () {
+    $operator = userWithRole('Operador');
+    $cancelledByClient = ServiceRequest::factory()->status(ServiceRequestStatus::CancelledByClient)->create();
+    $mineCancelled = ServiceRequest::factory()->status(ServiceRequestStatus::Cancelled)->create(['user_operador_id' => $operator->id]);
+    $mineDone = ServiceRequest::factory()->status(ServiceRequestStatus::Done)->create(['user_operador_id' => $operator->id]);
+
+    actingAs($operator);
+    livewire(ListUnattendedRequests::class)
+        ->assertCanNotSeeTableRecords([$cancelledByClient])
+        ->set('activeTab', 'cancelled')
+        ->assertCanSeeTableRecords([$cancelledByClient])
+        ->assertActionHidden(TestAction::make('take')->table($cancelledByClient));
+
+    livewire(ListFinishedRequests::class)
+        ->assertCanSeeTableRecords([$mineDone])->assertCanNotSeeTableRecords([$mineCancelled])
+        ->set('activeTab', 'cancelled')
+        ->assertCanSeeTableRecords([$mineCancelled])->assertCanNotSeeTableRecords([$mineDone]);
+
+    expect(UnattendedRequestResource::getNavigationBadge())->toBeNull();
+});
+
 it('En proceso y Finalizadas muestran solo las del operador', function () {
     $operator = userWithRole('Operador');
     $mine = ServiceRequest::factory()->status(ServiceRequestStatus::InProcess)->create(['user_operador_id' => $operator->id]);
