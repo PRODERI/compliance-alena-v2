@@ -28,8 +28,11 @@ return [
         'request_subheading' => 'No pasa nada. Escribe tu correo y te enviamos un enlace para que elijas una contraseña nueva.',
         'request_help' => 'Abre tu correo y toca el botón del mensaje. El enlace sirve por :hours horas. Si no lo ves, revisa la carpeta de spam o correo no deseado.',
         'reset_heading' => 'Elige tu contraseña nueva',
+        'reset_submit' => 'Guardar contraseña nueva',
+        'welcome_heading' => 'Crea tu contraseña',
+        'welcome_submit' => 'Crear mi contraseña',
+        'email' => 'Correo para entrar',
         'reset_subheading' => 'Que sea fácil de recordar para ti y difícil de adivinar para otros. No la compartas con nadie.',
-        'reset_rules' => 'Debe tener al menos :min caracteres, con letras y números.',
     ],
 
     'dashboard' => [

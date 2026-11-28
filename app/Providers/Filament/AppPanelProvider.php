@@ -66,9 +66,8 @@ class AppPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::AUTH_PASSWORD_RESET_REQUEST_FORM_AFTER, fn (): View => self::help(__('ui.auth.request_help', [
                 'hours' => max(1, intdiv((int) config('auth.passwords.users.expire'), 60)),
             ])))
-            ->renderHook(PanelsRenderHook::AUTH_PASSWORD_RESET_RESET_FORM_BEFORE, fn (): View => self::help(
-                __('ui.auth.reset_subheading').' '.__('ui.auth.reset_rules', ['min' => (int) config('security.password_min_length')]),
-            ))
+            // Los requisitos van en la lista que se pone en verde (App\Support\PasswordPolicy), no repetidos aquí.
+            ->renderHook(PanelsRenderHook::AUTH_PASSWORD_RESET_RESET_FORM_BEFORE, fn (): View => self::help(__('ui.auth.reset_subheading')))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->middleware([

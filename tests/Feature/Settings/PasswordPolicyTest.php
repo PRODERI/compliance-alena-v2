@@ -2,11 +2,14 @@
 
 use App\Filament\Auth\ResetPassword;
 use App\Filament\Pages\Auth\EditProfile;
+use App\Mail\Users\Welcome;
 use App\Support\PasswordPolicy;
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 use function Pest\Livewire\livewire;
 
 beforeEach(fn () => seedConfiguration());
@@ -52,6 +55,25 @@ it('si no se cambia la contraseña no se exige la actual ni la confirmación', f
     actingAs(userWithRole('Standard'));
 
     livewire(EditProfile::class)->fillForm(['name' => 'ana'])->call('save')->assertHasNoFormErrors();
+});
+
+it('el enlace de bienvenida abre "Crea tu contraseña" y el de olvidé la contraseña "Elige tu contraseña nueva"', function () {
+    $user = userWithRole('Standard');
+    $token = Password::broker()->createToken($user);
+
+    $welcomeUrl = Filament::getPanel('app')->getResetPasswordUrl($token, $user, ['bienvenida' => 1]);
+    get($welcomeUrl)->assertOk()->assertSee(__('ui.auth.welcome_heading'))->assertSee(__('ui.auth.welcome_submit'))->assertDontSee(__('ui.auth.reset_heading'));
+
+    get(Filament::getPanel('app')->getResetPasswordUrl($token, $user))->assertOk()->assertSee(__('ui.auth.reset_heading'))->assertDontSee(__('ui.auth.welcome_heading'));
+
+    // La marca va dentro de la firma: agregarla a mano a un enlace de restablecer lo invalida.
+    get(Filament::getPanel('app')->getResetPasswordUrl($token, $user).'&bienvenida=1')->assertForbidden();
+});
+
+it('el correo de bienvenida lleva el enlace para crear la contraseña', function () {
+    $user = userWithRole('Standard');
+
+    expect((new Welcome($user, 'token-de-prueba'))->render())->toContain('bienvenida=1');
 });
 
 it('la página de restablecer muestra los requisitos', function () {
