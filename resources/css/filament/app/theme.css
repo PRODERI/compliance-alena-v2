@@ -1278,3 +1278,37 @@
 .fi-ta-text.fi-wrapped {
     min-width: 11rem;
 }
+
+/* Pestañas por estado: la seleccionada se rellena con el color del semáforo (ServiceRequestStatus::getColor). */
+.fi-tabs-item.fi-active.alena-tab-success,
+.fi-tabs-item.fi-active.alena-tab-warning,
+.fi-tabs-item.fi-active.alena-tab-danger {
+    color: var(--alena-navy);
+}
+
+.fi-tabs-item.fi-active.alena-tab-success {
+    background-color: var(--alena-green);
+}
+
+.fi-tabs-item.fi-active.alena-tab-warning {
+    background-color: var(--alena-yellow);
+}
+
+.fi-tabs-item.fi-active.alena-tab-danger {
+    background-color: var(--alena-red);
+    color: #fff;
+}
+
+.fi-tabs-item.fi-active.alena-tab-success .fi-tabs-item-label,
+.fi-tabs-item.fi-active.alena-tab-warning .fi-tabs-item-label,
+.fi-tabs-item.fi-active.alena-tab-danger .fi-tabs-item-label {
+    color: inherit;
+}
+
+.fi-tabs-item.fi-active.alena-tab-success .fi-badge,
+.fi-tabs-item.fi-active.alena-tab-warning .fi-badge,
+.fi-tabs-item.fi-active.alena-tab-danger .fi-badge {
+    background-color: rgb(255 255 255 / 0.35);
+    color: inherit;
+    --tw-ring-color: transparent;
+}

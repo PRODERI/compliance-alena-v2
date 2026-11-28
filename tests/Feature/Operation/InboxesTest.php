@@ -47,6 +47,8 @@ it('Sin asignar separa pendientes y rechazadas en pestañas, y el menú cuenta s
         ->set('activeTab', 'rejected')
         ->assertCanSeeTableRecords([$rejected])->assertCanNotSeeTableRecords($pending);
 
+    livewire(ListUnattendedRequests::class)->assertSeeHtml('alena-tab-warning')->assertSeeHtml('alena-tab-danger');
+
     expect(UnattendedRequestResource::getNavigationBadge())->toBe('2');
 });
 
