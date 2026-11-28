@@ -57,6 +57,14 @@ return [
         'ddi_total_help' => 'Pedidas como DDI o intensificadas',
     ],
 
+    'correction' => [
+        'rejected_title' => 'Por qué se rechazó',
+        'rejected_help' => 'Corrige solo lo que te piden: los documentos que ya subiste se conservan y, si subes uno nuevo, reemplaza al anterior de ese tipo.',
+        'uploaded' => 'Ya cargado: :files. Sube un archivo solo si debes cambiarlo.',
+        'duplicate_rejected' => 'Ya existe la solicitud :code de esta persona y está rechazada. Búscala en Mis solicitudes y corrígela en lugar de crear una nueva.',
+        'duplicate_open' => 'Ya existe la solicitud :code de esta persona y está :status. No hace falta crear otra.',
+    ],
+
     'unattended_tabs' => [
         'pending' => 'Pendientes',
         'rejected' => 'Rechazadas',

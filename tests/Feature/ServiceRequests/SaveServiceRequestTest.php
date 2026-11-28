@@ -4,15 +4,21 @@ use App\Actions\ServiceRequests\CancelByClient;
 use App\Actions\ServiceRequests\SaveServiceRequest;
 use App\Actions\ServiceRequests\UploadDdiDocuments;
 use App\Enums\ServiceRequestStatus;
+use App\Filament\Resources\ServiceRequests\Pages\EditServiceRequest;
 use App\Jobs\SendServiceRequestWebhook;
 use App\Mail\ServiceRequests\Created;
 use App\Mail\ServiceRequests\DdiDocumentsUploaded;
+use App\Models\Company;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
+use Spatie\Activitylog\Models\Activity;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Livewire\livewire;
 
 beforeEach(function () {
     seedConfiguration();
@@ -158,6 +164,73 @@ describe('corregir y cancelar', function () {
 
         expect(app(CancelByClient::class)->handle($request)->status)->toBe(ServiceRequestStatus::CancelledByClient);
         expect(fn () => app(CancelByClient::class)->handle($request))->toThrow(ValidationException::class);
+    });
+});
+
+describe('rechazadas: corregir sin duplicar', function () {
+    it('al corregir conserva los documentos y solo reemplaza el tipo que se sube', function () {
+        $client = userWithRole('Standard');
+        $request = save($client, requestData());
+        $request->documents()->create(['kind' => 'rut_file', 'source_key' => 'k2', 'source_shape' => 'object', 'disk' => 'local', 'path' => 'CONSULTORES/X/rut-2.pdf', 'original_name' => 'rut-2.pdf']);
+        $kept = $request->documents()->where('kind', '!=', 'identification_document_file')->pluck('id')->sort()->values()->all();
+        $request->update(['status' => ServiceRequestStatus::Rejected, 'operador_to_customer_comment' => 'La cédula no se lee']);
+
+        $data = requestData();
+        $data['documents'] = ['identification_document_file' => 'CONSULTORES/X/cedula-nueva.pdf', 'rut_file' => 'CONSULTORES/X/rut.pdf'];
+        $request = save($client, $data, $request);
+
+        expect($request->status)->toBe(ServiceRequestStatus::Pending)
+            ->and($request->documents()->where('kind', 'rut_file')->count())->toBe(2)
+            ->and($request->documents()->where('kind', 'identification_document_file')->value('path'))->toBe('CONSULTORES/X/cedula-nueva.pdf')
+            ->and($request->documents()->where('kind', '!=', 'identification_document_file')->pluck('id')->sort()->values()->all())->toBe($kept)
+            ->and(Activity::query()->where('subject_id', $request->id)->where('event', 'corrected')->exists())->toBeTrue();
+    });
+
+    it('no deja crear otra solicitud de la misma persona mientras haya una rechazada o en curso en la empresa', function (ServiceRequestStatus $status) {
+        $company = Company::factory()->create();
+        $first = save(userWithRole('Standard', $company), requestData());
+        $first->update(['status' => $status]);
+
+        expect(fn () => save(userWithRole('Standard', $company), requestData()))
+            ->toThrow(ValidationException::class, $first->code);
+    })->with([
+        'rechazada' => ServiceRequestStatus::Rejected,
+        'pendiente' => ServiceRequestStatus::Pending,
+        'en proceso' => ServiceRequestStatus::InProcess,
+        'intensificada' => ServiceRequestStatus::Intensified,
+    ]);
+
+    it('sí deja crear otra si la anterior está realizada o cancelada, o es de otra empresa', function (ServiceRequestStatus $status) {
+        $company = Company::factory()->create();
+        save(userWithRole('Standard', $company), requestData())->update(['status' => $status]);
+        save(userWithRole('Standard'), requestData());
+
+        expect(save(userWithRole('Standard', $company), requestData())->status)->toBe(ServiceRequestStatus::Pending);
+    })->with([
+        'realizada' => ServiceRequestStatus::Done,
+        'cancelada por el cliente' => ServiceRequestStatus::CancelledByClient,
+        'cancelada' => ServiceRequestStatus::Cancelled,
+    ]);
+
+    it('el cliente puede cancelar una rechazada para liberar a la persona', function () {
+        $client = userWithRole('Standard');
+        $request = save($client, requestData());
+        $request->update(['status' => ServiceRequestStatus::Rejected]);
+
+        expect(app(CancelByClient::class)->handle($request)->status)->toBe(ServiceRequestStatus::CancelledByClient)
+            ->and(save($client, requestData())->status)->toBe(ServiceRequestStatus::Pending);
+    });
+
+    it('la pantalla de corregir muestra el motivo del rechazo y lo que ya está cargado', function () {
+        $client = userWithRole('Standard');
+        $request = save($client, requestData());
+        $request->update(['status' => ServiceRequestStatus::Rejected, 'operador_to_customer_comment' => 'Falta la firma del formato']);
+
+        actingAs($client);
+        livewire(EditServiceRequest::class, ['record' => $request->getRouteKey()])
+            ->assertSee(__('ui.correction.rejected_title'))
+            ->assertSee('Falta la firma del formato')
+            ->assertSee('rut.pdf');
     });
 });
 

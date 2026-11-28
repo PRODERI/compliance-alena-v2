@@ -4,11 +4,14 @@ namespace App\Filament\Resources\ServiceRequests\Schemas;
 
 use App\Enums\Catalog;
 use App\Enums\DocumentRequirement;
+use App\Enums\ServiceRequestStatus;
 use App\Models\CatalogItem;
 use App\Models\ServiceRequest;
+use App\Models\ServiceRequestDocument;
 use App\Models\User;
 use App\Services\DocumentStorage;
 use App\Services\ServiceRequests\RequestFormRules;
+use Closure;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -31,7 +34,14 @@ class ServiceRequestForm
 {
     public static function configure(Schema $schema): Schema
     {
-        return $schema->components([...self::whoComponents(), ...self::documentComponents()]);
+        return $schema->components([
+            Callout::make(__('ui.correction.rejected_title'))
+                ->description(fn (?ServiceRequest $record) => trim(($record->operador_to_customer_comment ?? '').' '.__('ui.correction.rejected_help')))
+                ->danger()->columnSpanFull()
+                ->visible(fn (?ServiceRequest $record) => $record?->status === ServiceRequestStatus::Rejected),
+            ...self::whoComponents(),
+            ...self::documentComponents(),
+        ]);
     }
 
     /**
@@ -81,7 +91,14 @@ class ServiceRequestForm
                         ->options(fn () => CatalogItem::options(Catalog::DocumentTypes)),
                     TextInput::make('identification_number')->label('Número de identificación')->required()
                         ->helperText(fn (Get $get) => self::identificationHint($get('type_document')))
-                        ->rules(fn (Get $get) => self::identificationRules($get('type_document')))
+                        ->rules(fn (Get $get, ?ServiceRequest $record) => [
+                            ...self::identificationRules($get('type_document')),
+                            function (string $attribute, mixed $value, Closure $fail) use ($get, $record) {
+                                if ($existing = self::rules()->openDuplicate(self::owner($record), $get('type_document'), (string) $value, $record?->id)) {
+                                    $fail(self::rules()->duplicateMessage($existing));
+                                }
+                            },
+                        ])
                         ->validationMessages(['regex' => 'Solo números, sin puntos, guiones ni espacios.']),
                     TextInput::make('name_of_the_evaluated')->label('Nombre o razón social')->required()->maxLength(255),
                     Select::make('person_type')->label('Tipo de persona')->required()->live()
@@ -149,10 +166,21 @@ class ServiceRequestForm
                 ->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => $document->value.'-'.uniqid('DOC').'.'.($file->guessExtension() ?: 'bin'))
                 ->acceptedFileTypes(config('compliance.documents.accepted_types'))
                 ->maxSize((int) config('compliance.documents.max_size_kb'))
+                ->helperText(fn (?ServiceRequest $record) => self::uploadedHint($record, $document->value))
                 ->visible(fn (Get $get) => $requirement($get) !== DocumentRequirement::Hidden)
                 ->required(fn (Get $get, ?ServiceRequest $record) => $requirement($get) === DocumentRequirement::Required
                     && ! $record?->documents()->where('kind', $document->value)->exists());
         })->values()->all();
+    }
+
+    /** Al corregir: qué hay cargado de ese tipo, para que solo se suba lo que falta o hay que cambiar. */
+    private static function uploadedHint(?ServiceRequest $record, string $kind): ?string
+    {
+        $names = $record?->documents->where('kind', $kind)
+            ->map(fn (ServiceRequestDocument $document) => $document->original_name ?: basename($document->path))
+            ->values()->all() ?? [];
+
+        return $names === [] ? null : __('ui.correction.uploaded', ['files' => implode(', ', $names)]);
     }
 
     /** @return list<string> */
