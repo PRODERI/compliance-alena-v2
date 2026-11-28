@@ -7,6 +7,7 @@ use App\Enums\DocumentRequirement;
 use App\Enums\Permission;
 use App\Enums\ServiceRequestStatus;
 use App\Jobs\SendServiceRequestWebhook;
+use App\Mail\ServiceRequests\CorrectedByClient;
 use App\Mail\ServiceRequests\Created;
 use App\Models\CatalogItem;
 use App\Models\ServiceRequest;
@@ -24,7 +25,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Crea una solicitud o la corrige mientras está Pendiente o Rechazada (v1: Create/EditServiceRequestLivewire).
  * Al crear: código único, aviso por correo y webhook a Alena Diligence. Al corregir una Rechazada vuelve a
- * Pendiente, sin correo ni webhook (como v1). Todas las reglas salen de la configuración (RequestFormRules)
+ * Pendiente, o a En proceso con su operador si quedó a nombre de quien la rechazó (y se le avisa por correo);
+ * sin webhook. Todas las reglas salen de la configuración (RequestFormRules)
  * y se validan aquí también, aunque se salte el formulario.
  */
 class SaveServiceRequest
@@ -66,8 +68,9 @@ class SaveServiceRequest
                 'status' => ServiceRequestStatus::Pending,
             ]);
 
+            // Corregida: vuelve al operador que la rechazó; las rechazadas sin operador (de v1) quedan Pendientes.
             if ($request->status === ServiceRequestStatus::Rejected) {
-                $request->status = ServiceRequestStatus::Pending;
+                $request->status = $request->user_operador_id ? ServiceRequestStatus::InProcess : ServiceRequestStatus::Pending;
             }
 
             $request->fill([
@@ -119,6 +122,11 @@ class SaveServiceRequest
 
         if ($corrected) {
             activity(ServiceRequest::ACTIVITY_LOG)->performedOn($request)->causedBy($actor)->event('corrected')->log('Corrección');
+
+            if ($request->operator?->email) {
+                Mail::to($request->operator)->queue(new CorrectedByClient($request));
+                activity(ServiceRequest::ACTIVITY_LOG)->performedOn($request)->causedBy($actor)->event('operator_notified')->log('Aviso al operador');
+            }
         }
 
         return $request->refresh();

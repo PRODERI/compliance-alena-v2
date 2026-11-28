@@ -66,4 +66,21 @@ return [
         'intro' => 'El cliente adjuntó los documentos adicionales que se le pidieron para la debida diligencia intensificada.',
         'requested' => 'Documentos solicitados',
     ],
+    'corrected' => [
+        'subject' => 'El cliente corrigió la solicitud rechazada - :name',
+        'title' => 'Solicitud corregida',
+        'intro' => 'El cliente corrigió la solicitud que rechazaste. Ya está de nuevo en tu bandeja En proceso para que la revises.',
+        'reason' => 'Motivo del rechazo',
+        'action' => 'Ver mis solicitudes en proceso',
+    ],
+    'rejection_reminder' => [
+        'subject' => 'Solicitud por corregir: :name',
+        'title' => 'Tu solicitud sigue esperando la corrección',
+        'intro' => 'Hola, :name. La solicitud de :evaluated (identificación :identification) fue rechazada y todavía no se ha corregido.',
+        'reason' => 'Lo que hay que corregir:',
+        'blocked' => 'No podemos continuar con la consulta hasta que la corrijas.',
+        'how' => 'Entra a Mis solicitudes, abre la pestaña Rechazadas y usa "Corregir". Solo sube el documento que falta o el que hay que cambiar: lo que ya enviaste se conserva.',
+        'action' => 'Corregir mi solicitud',
+        'since' => 'Rechazada el',
+    ],
 ];

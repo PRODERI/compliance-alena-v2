@@ -70,6 +70,9 @@ return [
         'rejected' => 'Rechazadas',
         'cancelled' => 'Canceladas',
         'done' => 'Realizadas',
+        'in_process' => 'En proceso',
+        'intensified' => 'Intensificadas',
+        'rejected_waiting' => 'Rechazadas (esperan al cliente)',
     ],
 
     'actions' => [
