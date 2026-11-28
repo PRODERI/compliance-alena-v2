@@ -4,12 +4,16 @@ namespace App\Filament;
 
 use Filament\Support\Contracts\HasLabel;
 
+/**
+ * Grupos del menú lateral, en este orden (Filament los ordena como los casos). Soporte y Configuración van además
+ * al fondo del menú (resources/css/filament/app/theme.css).
+ */
 enum NavigationGroup: string implements HasLabel
 {
     case DueDiligence = 'due_diligence';
     case Operation = 'operation';
-    case Reports = 'reports';
     case Meetings = 'meetings';
+    case Reports = 'reports';
     case Support = 'support';
     case Settings = 'settings';
 
