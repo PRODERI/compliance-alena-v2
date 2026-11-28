@@ -30,6 +30,14 @@ class UnattendedRequestResource extends OperatorInbox
         $query->whereIn('status', [ServiceRequestStatus::Pending, ServiceRequestStatus::Rejected])->whereNull('user_operador_id');
     }
 
+    /** El menú cuenta solo las pendientes: las rechazadas sin operador no esperan que nadie las tome. */
+    public static function getNavigationBadge(): ?string
+    {
+        $count = static::getEloquentQuery()->where('status', ServiceRequestStatus::Pending)->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
     public static function table(Table $table): Table
     {
         return self::baseTable($table)
