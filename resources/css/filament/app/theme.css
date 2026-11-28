@@ -1270,3 +1270,11 @@
     color: #8a95a1;
     font-size: 0.6875rem;
 }
+
+/*
+ * Tablas: las columnas de texto que pueden ocupar varias líneas (nombres, empresas, evaluados) tienen un ancho
+ * mínimo, así un nombre corto no se parte palabra por palabra cuando la tabla se aprieta.
+ */
+.fi-ta-text.fi-wrapped {
+    min-width: 11rem;
+}

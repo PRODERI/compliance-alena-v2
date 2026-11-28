@@ -42,7 +42,8 @@ class ViewTicket extends ViewRecord
     {
         return [
             Action::make('selfAssign')->label('Tomar ticket')->icon(Heroicon::OutlinedHandRaised)
-                ->visible(fn () => $this->can('selfAssign'))
+                // Root pasa todas las reglas (Gate::before): sin esta condición vería "Tomar" en tickets que ya tienen agente.
+                ->visible(fn () => $this->ticket()->assigned_to === null && $this->can('selfAssign'))
                 ->action(fn () => $this->perform(
                     fn () => app(TicketAssignmentService::class)->selfAssign($this->ticket(), SupportUi::actor()),
                     'Ticket asignado a ti',

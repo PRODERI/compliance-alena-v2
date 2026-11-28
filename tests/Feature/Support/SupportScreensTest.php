@@ -347,3 +347,12 @@ it('el detalle del ticket muestra el encabezado, la conversación y el historial
         ->assertSee(['No puedo descargar el concepto', __('support.you')])
         ->assertDontSee([__('support.summary.requester'), __('support.summary.priority')]);
 });
+
+it('nadie ve "Tomar ticket" en un ticket que ya tiene agente, ni siquiera Root', function () {
+    $ticket = openTicket(userWithRole('Standard'));
+    app(TicketAssignmentService::class)->selfAssign($ticket, supportAgent());
+
+    actingAs(userWithRole('Root'));
+    livewire(ViewTicket::class, ['record' => $ticket->getRouteKey()])->assertActionHidden('selfAssign');
+    livewire(ListTickets::class)->set('activeTab', 'all')->assertActionHidden(TestAction::make('selfAssign')->table($ticket->fresh()));
+});
