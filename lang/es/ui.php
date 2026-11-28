@@ -300,6 +300,11 @@ return [
     // Explicación de cada bloque de los formularios.
     'forms' => [
         'company' => 'Cómo se identifica la empresa y cómo contactarla.',
+        'officers_title' => 'Oficiales de cumplimiento',
+        'officers' => 'Quiénes acompañan a este cliente y quién firma sus conceptos.',
+        'officers_assigned' => 'Oficiales asignados',
+        'officers_signer' => 'Firma los conceptos',
+        'officers_signer_help' => 'Su firma, nombre y cargo salen en el concepto en PDF. Si no hay firmante o no tiene firma cargada en su perfil, firma el operador que cerró la solicitud.',
         'company_terms' => 'Lo acordado para facturar y pagar.',
         'user' => 'Quién es, con qué correo entra y qué puede hacer según su rol.',
         'user_contact' => 'Para que el equipo sepa cómo ubicarlo.',
