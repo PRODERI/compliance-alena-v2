@@ -10,6 +10,9 @@ return [
 
     'logo' => env('BRANDING_LOGO', 'img/logo-alena.svg'),
 
+    // Foto de fondo del panel izquierdo del inicio de sesión (la de v1). Vacío: solo el color azul noche.
+    'login_image' => env('BRANDING_LOGIN_IMAGE', 'img/login-fondo.jpg'),
+
     'font' => env('BRANDING_FONT', 'Montserrat'),
 
     'colors' => [

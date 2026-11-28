@@ -1,5 +1,7 @@
 {{-- Panel izquierdo de las pantallas de acceso: qué es la plataforma y qué significa cada color. --}}
-<aside class="alena-auth-aside" aria-label="{{ config('branding.name') }}">
+@php($image = (string) config('branding.login_image'))
+<aside class="alena-auth-aside" aria-label="{{ config('branding.name') }}"
+    @if ($image !== '') style="--alena-auth-image: url('{{ asset($image) }}')" @endif>
     <span class="alena-auth-aside-brand">{{ config('branding.name') }}</span>
     <h1 class="alena-auth-aside-title">{{ __('ui.auth.tagline') }}</h1>
     <p class="alena-auth-aside-intro">{{ __('ui.auth.intro') }}</p>

@@ -28,6 +28,13 @@ it('el acceso muestra el semáforo explicado y las ayudas, sin la marca de PRODE
     get('/password-reset/request')->assertOk()->assertSee(__('ui.auth.request_subheading'));
 });
 
+it('el panel del acceso lleva la foto de v1, configurable y opcional', function () {
+    get('/login')->assertOk()->assertSee("--alena-auth-image: url('".asset('img/login-fondo.jpg')."')", false);
+
+    config(['branding.login_image' => '']);
+    get('/login')->assertOk()->assertDontSee('--alena-auth-image', false);
+});
+
 it('el escritorio saluda por el nombre y ofrece solo lo que el usuario puede abrir', function () {
     $client = userWithRole('Standard');
     $client->update(['name' => 'ANA MARIA']);
