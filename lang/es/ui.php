@@ -252,7 +252,7 @@ return [
         'service' => 'Servicio',
         'requested' => 'Solicitada',
         'counterparty' => 'Relación',
-        'contact' => 'Datos de contacto',
+        'contact' => 'Datos de la persona o empresa',
         'workstation' => 'Cargo',
         'city' => 'Ciudad',
         'phone' => 'Teléfono',
@@ -266,6 +266,12 @@ return [
         'documents' => 'Documentos que cargó el cliente',
         'no_documents' => 'El cliente no adjuntó documentos.',
         'open' => 'Abrir',
+        'document' => 'Documento',
+        'person_type' => 'Tipo de persona',
+        'files' => '{1} :count archivo|[2,*] :count archivos',
+        'doc_type' => 'Tipo de documento',
+        'doc_file' => 'Archivo',
+        'doc_uploaded' => 'Cargado',
     ],
 
     // Seguimiento de una solicitud.
