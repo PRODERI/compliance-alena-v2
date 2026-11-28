@@ -70,6 +70,17 @@ return [
     ],
 
     /*
+     * Recordatorio al cliente mientras su solicitud siga rechazada: el primero a las `first_after_hours` del
+     * rechazo, luego cada `repeat_every_hours`, hasta que la corrija o la cancele. `max` limita la cantidad
+     * (0 = sin límite). Las rechazadas que vienen de v1 no tienen fecha de rechazo y no reciben recordatorios.
+     */
+    'rejection_reminders' => [
+        'first_after_hours' => (int) env('REJECTION_REMINDER_FIRST_AFTER_HOURS', 24),
+        'repeat_every_hours' => (int) env('REJECTION_REMINDER_REPEAT_EVERY_HOURS', 24),
+        'max' => (int) env('REJECTION_REMINDER_MAX', 0),
+    ],
+
+    /*
      * Actas de reunión.
      */
     'meetings' => [

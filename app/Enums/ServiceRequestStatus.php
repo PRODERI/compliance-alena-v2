@@ -59,7 +59,7 @@ enum ServiceRequestStatus: string implements HasColor, HasIcon, HasLabel
             self::Pending => [self::InProcess, self::Rejected, self::Cancelled, self::CancelledByClient],
             self::InProcess => [self::Done, self::Intensified, self::Cancelled],
             self::Intensified => [self::Done, self::Cancelled],
-            self::Rejected => [self::CancelledByClient],
+            self::Rejected => [self::InProcess, self::CancelledByClient],
             self::Done, self::Cancelled, self::CancelledByClient => [],
         }, true);
     }

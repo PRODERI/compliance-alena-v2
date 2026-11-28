@@ -23,7 +23,7 @@ class ServiceRequestTimeline
     private const INTERNAL_KINDS = ['ai'];
 
     /** Eventos de gestión que solo se ven en Historial de solicitudes, no en el Seguimiento de cada solicitud. */
-    private const HISTORY_ONLY_KINDS = ['reminder'];
+    private const HISTORY_ONLY_KINDS = ['reminder', 'notified'];
 
     /**
      * Con $viewer, si no tiene el permiso de operador quita los eventos internos y cambia el nombre de quien
@@ -96,6 +96,18 @@ class ServiceRequestTimeline
             return [$event('client', 'El cliente corrigió la solicitud')];
         }
 
+        if ($activity->event === 'operator_notified') {
+            return [$event('notified', 'Se avisó por correo al operador que la solicitud fue corregida')];
+        }
+
+        // Rechazo o cancelación: un solo evento con su motivo (al rechazar, la solicitud queda a nombre de quien rechazó).
+        $closing = ServiceRequestStatus::tryFrom((string) ($new['status'] ?? ''));
+        if (in_array($closing, [ServiceRequestStatus::Rejected, ServiceRequestStatus::Cancelled, ServiceRequestStatus::CancelledByClient], true)) {
+            $reason = trim(strip_tags((string) ($new['operador_to_customer_comment'] ?? '')));
+
+            return [$event('closed', $closing === ServiceRequestStatus::Rejected ? 'Solicitud rechazada' : 'Solicitud cancelada', $reason !== '' ? 'Motivo: '.$reason : null)];
+        }
+
         if ($activity->event === 'documents') {
             return [$event(...$this->documentEvent((string) $activity->getProperty('kind')))];
         }
@@ -110,6 +122,9 @@ class ServiceRequestTimeline
         }
         if (! empty($new['ddi_docs_uploaded_at'])) {
             $events[] = $event('client', 'El cliente cargó los documentos solicitados');
+        }
+        if (! empty($new['rejection_last_reminder_at'])) {
+            $events[] = $event('reminder', 'Se le recordó al cliente corregir la solicitud rechazada');
         }
         if (! empty($new['ddi_last_reminder_at'])) {
             $events[] = $event('reminder', 'Se le recordó al cliente cargar los documentos pendientes');

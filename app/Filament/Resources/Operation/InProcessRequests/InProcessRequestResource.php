@@ -27,7 +27,16 @@ class InProcessRequestResource extends OperatorInbox
 
     protected static function inbox(Builder $query, User $user): void
     {
-        $query->whereIn('status', [ServiceRequestStatus::InProcess, ServiceRequestStatus::Intensified])->where('user_operador_id', $user->id);
+        $query->whereIn('status', [ServiceRequestStatus::InProcess, ServiceRequestStatus::Intensified, ServiceRequestStatus::Rejected])
+            ->where('user_operador_id', $user->id);
+    }
+
+    /** El menú no cuenta las rechazadas: esperan la corrección del cliente. */
+    public static function getNavigationBadge(): ?string
+    {
+        $count = static::getEloquentQuery()->where('status', '!=', ServiceRequestStatus::Rejected)->count();
+
+        return $count > 0 ? (string) $count : null;
     }
 
     public static function table(Table $table): Table

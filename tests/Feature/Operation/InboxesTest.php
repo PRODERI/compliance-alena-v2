@@ -83,6 +83,7 @@ it('las canceladas se ven: en Sin asignar las que nadie tomó y en Finalizadas s
         ->assertCanSeeTableRecords([$mineCancelled])->assertCanNotSeeTableRecords([$mineDone]);
 
     expect(UnattendedRequestResource::getNavigationBadge())->toBeNull();
+});
 
 it('el Root también respeta el estado: no puede tomar una solicitud que no está pendiente', function () {
     $root = userWithRole('Root');

@@ -21,4 +21,5 @@ Schedule::command('support:release-orphans')->daily()->when($support)->withoutOv
 
 Schedule::command('assistant:prune')->dailyAt('03:30')->onOneServer();
 Schedule::command('service-requests:remind-ddi')->hourly()->withoutOverlapping()->onOneServer();
+Schedule::command('service-requests:remind-rejected')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command('assistant:close-idle')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

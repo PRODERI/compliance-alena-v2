@@ -29,6 +29,9 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon|null $ddi_docs_uploaded_at
  * @property int $ddi_reminders_sent
  * @property Carbon|null $ddi_last_reminder_at
+ * @property Carbon|null $rejected_at
+ * @property int $rejection_reminders_sent
+ * @property Carbon|null $rejection_last_reminder_at
  * @property Carbon|null $date_end_service
  */
 #[Fillable([
@@ -71,12 +74,15 @@ class ServiceRequest extends Model
             'ddi_docs_uploaded_at' => 'datetime',
             'ddi_reminders_sent' => 'integer',
             'ddi_last_reminder_at' => 'datetime',
+            'rejected_at' => 'datetime',
+            'rejection_reminders_sent' => 'integer',
+            'rejection_last_reminder_at' => 'datetime',
             'date_end_service' => 'datetime',
         ];
     }
 
     /**
-     * Historial del ciclo de vida (funciÃ³n de historial de v1). No registra datos personales
+     * Historial del ciclo de vida (función de historial de v1). No registra datos personales
      * del evaluado ni la respuesta completa de la IA.
      */
     public function getActivitylogOptions(): LogOptions
@@ -89,11 +95,13 @@ class ServiceRequest extends Model
                 'status',
                 'result',
                 'user_operador_id',
+                'operador_to_customer_comment',
                 'ai_response_status',
                 'intensified_at',
                 'intensified_reason',
                 'ddi_docs_uploaded_at',
                 'ddi_last_reminder_at',
+                'rejection_last_reminder_at',
                 'date_end_service',
             ])
             ->logOnlyDirty()
