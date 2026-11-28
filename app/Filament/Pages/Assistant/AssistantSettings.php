@@ -115,6 +115,11 @@ class AssistantSettings extends Page
                     TextInput::make('nudge_visible_seconds')->label(__('assistant.settings.nudge_visible_seconds'))->required()->integer()->minValue(3)->maxValue(60),
                     TextInput::make('nudge_text')->label(__('assistant.settings.nudge_text'))->required()->maxLength(160)->columnSpanFull(),
                 ]),
+            Section::make(__('assistant.settings.closing'))->description(__('assistant.settings.closing_help'))
+                ->icon(Heroicon::OutlinedCheckCircle)->aside()->schema([
+                    TextInput::make('auto_close_minutes')->label(__('assistant.settings.auto_close_minutes'))->required()->integer()->minValue(1)->maxValue(240),
+                    Textarea::make('closing_text')->label(__('assistant.settings.closing_text'))->required()->rows(3)->maxLength(500),
+                ]),
             Section::make(__('assistant.settings.limits'))->description(__('assistant.settings.limits_help'))
                 ->icon(Heroicon::OutlinedShieldCheck)->aside()->columns(2)->schema([
                     TextInput::make('hourly_limit')->label(__('assistant.settings.hourly_limit'))->required()->integer()->minValue(1)->maxValue(500),

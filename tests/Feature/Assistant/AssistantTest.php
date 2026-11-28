@@ -18,6 +18,7 @@ use Livewire\Livewire;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\artisan;
 use function Pest\Laravel\get;
+use function Pest\Laravel\travel;
 use function Pest\Livewire\livewire;
 
 beforeEach(function () {
@@ -34,7 +35,7 @@ function fakeOpenAi(string $answer = 'Ve a Solicitudes y pulsa **Nueva solicitud
     }
     $events[] = ['type' => 'response.completed'];
 
-    Http::fake(['api.openai.com/*' => Http::response(
+    Http::fake(['api.openai.com/*' => fn () => Http::response(
         collect($events)->map(fn (array $e) => "event: {$e['type']}
 data: ".json_encode($e, JSON_UNESCAPED_UNICODE).'
 
@@ -273,4 +274,42 @@ it('el modelo se elige de una lista de recomendados por proveedor', function () 
         ->fillForm(['provider' => 'anthropic'])
         ->assertSchemaStateSet(['model' => 'claude-sonnet-5-5'])
         ->assertFormFieldExists('model', fn ($field) => array_key_exists('claude-haiku-5-5', $field->getOptions()));
+});
+
+it('una conversación sin actividad se cierra sola con la despedida y la siguiente pregunta empieza una nueva', function () {
+    fakeOpenAi();
+    $user = userWithRole('Standard');
+    actingAs($user);
+    $first = app(AssistantService::class)->ask($user, '¿Cómo creo una solicitud?');
+    session()->put('assistant.conversation_id', $first->conversation_id);
+    $conversation = Conversation::query()->findOrFail($first->conversation_id);
+
+    // Aún no pasa el tiempo: no se cierra.
+    livewire(AssistantWidget::class)->call('closeIdle');
+    expect($conversation->fresh()?->isClosed())->toBeFalse();
+
+    // Pasados los minutos configurados, se despide y queda terminada.
+    travel(Setting::int('auto_close_minutes') + 1)->minutes();
+    livewire(AssistantWidget::class)
+        ->assertSee(__('assistant.default_closing'))
+        ->assertSee(__('assistant.widget.ended'));
+    expect($conversation->fresh()?->isClosed())->toBeTrue()
+        ->and($conversation->messages()->reorder()->latest('id')->value('content'))->toBe(__('assistant.default_closing'));
+
+    // La siguiente pregunta va a una conversación nueva.
+    $next = app(AssistantService::class)->ask($user, '¿Y dónde descargo el informe?', $conversation->fresh());
+    expect($next->conversation_id)->not->toBe($conversation->id);
+});
+
+it('la tarea programada cierra las conversaciones abandonadas y deja las activas', function () {
+    $user = userWithRole('Standard');
+    $idle = Conversation::create(['user_id' => $user->id]);
+    $idle->forceFill(['updated_at' => now()->subMinutes(Setting::int('auto_close_minutes') + 5)])->saveQuietly();
+    $active = Conversation::create(['user_id' => $user->id]);
+
+    artisan('assistant:close-idle')->assertSuccessful();
+
+    expect($idle->fresh()?->isClosed())->toBeTrue()
+        ->and($idle->messages()->count())->toBe(1)
+        ->and($active->fresh()?->isClosed())->toBeFalse();
 });

@@ -10,7 +10,16 @@
         nudge: false,
         draft: '',
         pending: null,
+        // Cierre automático: pasado el tiempo sin actividad, el servidor se despide y marca la conversación como
+        // terminada; la siguiente pregunta empieza una nueva.
+        closeTimer: null,
+        armClose(ms) {
+            clearTimeout(this.closeTimer);
+            if (ms === null || ms === undefined) return;
+            this.closeTimer = setTimeout(() => { if (! this.pending) $wire.closeIdle(); else this.armClose(60000); }, ms);
+        },
         init() {
+            this.armClose(@js($closesInMs));
             const cfg = @js($nudge);
             new MutationObserver(() => this.scroll()).observe(this.$refs.messages, { childList: true, subtree: true, characterData: true });
             new MutationObserver(() => this.receive()).observe(this.$refs.incoming, { childList: true, subtree: true, characterData: true });
@@ -84,6 +93,7 @@
         },
     }"
     x-on:keydown.escape.window="open = false"
+    x-on:assistant-activity.window="armClose($event.detail.closesInMs)"
 >
     <div class="alena-assistant-nudge" x-show="nudge && ! open" x-transition x-cloak role="status">
         <button type="button" class="alena-assistant-nudge-text" x-on:click="toggle()">{{ $nudge['text'] }}</button>
@@ -126,6 +136,10 @@
                 @endif
             @endforeach
 
+            @if ($ended)
+                <p class="alena-assistant-ended">{{ __('assistant.widget.ended') }}</p>
+            @endif
+
             @if ($error)
                 <p class="alena-chat-notice alena-chat-notice-warn">{{ $error }}</p>
             @endif
@@ -145,7 +159,7 @@
             </div>
         </div>
 
-        @if ($messages->isNotEmpty())
+        @if ($messages->isNotEmpty() && ! $ended)
             <button type="button" class="alena-assistant-ticket" wire:click="openTicket" x-show="! pending">
                 <x-filament::icon :icon="Heroicon::OutlinedLifebuoy" class="alena-report-chip-icon" />
                 {{ __('assistant.widget.ticket') }}

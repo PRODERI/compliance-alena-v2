@@ -1098,6 +1098,24 @@
     list-style: disc;
 }
 
+.alena-assistant-ended {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 0.25rem 0;
+    color: #8a95a1;
+    font-size: 0.75rem;
+    text-align: center;
+}
+
+.alena-assistant-ended::before,
+.alena-assistant-ended::after {
+    content: "";
+    flex: 1 1 auto;
+    height: 1px;
+    background-color: #d5dbe2;
+}
+
 .alena-assistant-live {
     display: flex;
     flex-direction: column;
