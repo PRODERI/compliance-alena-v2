@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use App\Enums\AiResponseStatus;
 use App\Enums\Catalog;
 use App\Enums\ServiceRequestStatus;
 use App\Exports\OperatorAuditReport;
@@ -11,6 +10,8 @@ use App\Filament\Resources\ServiceRequests\Support\RequestActions;
 use App\Filament\Support\HasHelpText;
 use App\Filament\Support\Semaforo;
 use App\Models\CatalogItem;
+use App\Models\Company;
+use App\Models\CounterpartyType;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Services\ServiceRequests\OperatorPerformance;
@@ -18,33 +19,38 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Pages\Dashboard\Concerns\HasFiltersForm;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
-use Filament\Tables\Filters\Filter;
-use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Url;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use UnitEnum;
 
 /**
  * Auditoría de operadores: el trabajo de cada operador sobre las solicitudes que ha tomado (tiempos, rechazos,
- * cancelaciones, devoluciones) y lo que se le entregó al cliente. Solo lectura: no hay acciones que cambien nada.
+ * cancelaciones, devoluciones) y lo que se le entregó al cliente. Dos pestañas, Rendimiento y Solicitudes, con los
+ * mismos filtros arriba. Solo lectura: no hay acciones que cambien nada.
  */
 class OperatorAudit extends Page implements HasTable
 {
+    use HasFiltersForm, InteractsWithTable {
+        InteractsWithTable::normalizeTableFilterValuesFromQueryString insteadof HasFiltersForm;
+    }
     use HasHelpText;
 
     protected static string $help = 'operator_audit';
-
-    use InteractsWithTable;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
@@ -60,9 +66,47 @@ class OperatorAudit extends Page implements HasTable
 
     protected string $view = 'filament.pages.operator-audit';
 
+    /** Pestaña visible: performance (Rendimiento) o requests (Solicitudes). */
+    #[Url]
+    public string $tab = 'performance';
+
     public static function canAccess(): bool
     {
         return Gate::allows('audit', ServiceRequest::class);
+    }
+
+    public function filtersForm(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make()->columnSpanFull()->columns(['md' => 2, 'xl' => 4])->schema([
+                Select::make('period')->label('Periodo')
+                    ->options(['this_month' => 'Este mes', 'last_month' => 'Mes anterior', 'last_30' => 'Últimos 30 días', 'last_90' => 'Últimos 90 días', 'this_year' => 'Este año'])
+                    ->afterStateUpdated(function (?string $state, Set $set) {
+                        [$from, $until] = OperatorPerformance::period($state) ?? [null, null];
+                        $set('from', $from);
+                        $set('until', $until);
+                    }),
+                Select::make('date_field')->label('Las fechas son de')->selectablePlaceholder(false)->default('created')
+                    ->options(['created' => 'La solicitud', 'closed' => 'El cierre']),
+                DatePicker::make('from')->label('Desde'),
+                DatePicker::make('until')->label('Hasta'),
+                Select::make('user_operador_id')->label('Operador')->searchable()
+                    ->options(fn () => User::query()->whereIn('id', ServiceRequest::query()->visibleTo(self::actor())->whereNotNull('user_operador_id')->select('user_operador_id'))
+                        ->orderBy('name')->get()->mapWithKeys(fn (User $user) => [$user->id => $user->fullName()])->all()),
+                Select::make('company_id')->label('Cliente')->searchable()
+                    ->options(fn () => Company::query()->visibleTo(self::actor())->orderBy('name')->pluck('name', 'id')->all()),
+                Select::make('type_service')->label('Servicio')->options(fn () => CatalogItem::options(Catalog::ServiceTypes)),
+                Select::make('status')->label('Estado')->options(ServiceRequestStatus::class)->multiple(),
+                Select::make('result')->label('Resultado')->options(fn () => CatalogItem::options(Catalog::Results)),
+                Select::make('person_type')->label('Tipo de persona')->options(fn () => CatalogItem::options(Catalog::PersonTypes)),
+                Select::make('counterparty')->label('Contraparte')->searchable()
+                    ->options(fn () => CounterpartyType::query()->orderBy('label')->pluck('label', 'name')->all()),
+                Select::make('is_pep')->label('¿Es PEP?')->options(['1' => 'Sí', '0' => 'No']),
+                Select::make('origin')->label('Cerrada con')->options(['ai' => 'La respuesta de la IA', 'operator' => 'El operador']),
+                Select::make('situation')->label('Situación')
+                    ->options(['overdue' => 'Atrasadas', 'rejected' => 'Con rechazo al cliente', 'reset' => 'Devueltas al inicio']),
+            ]),
+        ]);
     }
 
     public function table(Table $table): Table
@@ -70,7 +114,7 @@ class OperatorAudit extends Page implements HasTable
         $performance = app(OperatorPerformance::class);
 
         return $table
-            ->query(fn () => $performance->query(self::actor()))
+            ->query(fn () => $this->filteredQuery())
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('code')->label('Código')->searchable()->toggleable(isToggledHiddenByDefault: true),
@@ -107,57 +151,40 @@ class OperatorAudit extends Page implements HasTable
                     ->tooltip('Veces que se devolvió al inicio')
                     ->color(fn (int $state) => $state > 0 ? 'warning' : null),
             ])
-            ->filters([
-                SelectFilter::make('user_operador_id')->label('Operador')->relationship('operator', 'name')
-                    ->getOptionLabelFromRecordUsing(fn (User $record) => $record->fullName())
-                    ->searchable()->preload(),
-                SelectFilter::make('company')->label('Cliente')->relationship('user.company', 'name')->searchable()->preload(),
-                SelectFilter::make('type_service')->label('Servicio')->options(fn () => CatalogItem::options(Catalog::ServiceTypes)),
-                SelectFilter::make('status')->label('Estado')->options(ServiceRequestStatus::class)->multiple(),
-                SelectFilter::make('result')->label('Resultado')->options(fn () => CatalogItem::options(Catalog::Results)),
-                TernaryFilter::make('is_pep')->label('¿Es PEP?'),
-                SelectFilter::make('origin')->label('Cerrada con')
-                    ->options(['ai' => 'La respuesta de la IA', 'operator' => 'El operador'])
-                    ->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
-                        'ai' => $query->where('status', ServiceRequestStatus::Done)->where('ai_response_status', AiResponseStatus::Approved),
-                        'operator' => $query->where('status', ServiceRequestStatus::Done)
-                            ->where(fn (Builder $q) => $q->whereNull('ai_response_status')->orWhere('ai_response_status', '!=', AiResponseStatus::Approved)),
-                        default => $query,
-                    }),
-                Filter::make('created_at')->label('Fecha de solicitud')
-                    ->schema([
-                        DatePicker::make('from')->label('Solicitada desde'),
-                        DatePicker::make('until')->label('Solicitada hasta'),
-                    ])
-                    ->query(fn (Builder $query, array $data) => $query
-                        ->when($data['from'] ?? null, fn (Builder $q, string $date) => $q->whereDate('created_at', '>=', $date))
-                        ->when($data['until'] ?? null, fn (Builder $q, string $date) => $q->whereDate('created_at', '<=', $date))),
-            ])
-            ->filtersFormColumns(2)
             ->recordActions([
                 ActionGroup::make([
                     RequestActions::info(),
                     RequestActions::tracking(history: true)->label('Ver historial')->icon(Heroicon::OutlinedClock),
                     RequestActions::reports(),
                 ]),
-            ])
-            ->toolbarActions([
-                Action::make('export')->label('Descargar Excel')->icon(Heroicon::OutlinedArrowDownTray)
-                    ->action(fn () => $this->export()),
             ]);
     }
 
+    /** @return array<Action> */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('export')->label('Descargar Excel')->icon(Heroicon::OutlinedArrowDownTray)
+                ->action(fn () => $this->export()),
+        ];
+    }
+
+    /** Al cambiar un filtro, la tabla vuelve a la primera página. */
+    public function updated(string $property): void
+    {
+        if (str_starts_with($property, 'filters')) {
+            $this->resetPage($this->getTablePaginationPageName());
+        }
+    }
+
     /**
-     * Indicadores por operador con los mismos filtros y búsqueda de la tabla.
+     * Indicadores por operador con los filtros de arriba.
      *
      * @return list<array{operator: string, assigned: int, done: int, open: int, overdue: int, rejected: int, rejected_pct: float, cancelled: int, cancelled_pct: float, intensified: int, resets: int, ai_closed: int, avg_wait_days: ?float, avg_response_days: ?float}>
      */
     public function indicators(): array
     {
-        /** @var Builder<ServiceRequest> $query */
-        $query = $this->getFilteredTableQuery();
-
-        return app(OperatorPerformance::class)->byOperator($query);
+        return app(OperatorPerformance::class)->byOperator($this->filteredQuery());
     }
 
     public function overdueDays(): int
@@ -167,13 +194,18 @@ class OperatorAudit extends Page implements HasTable
 
     public function export(): BinaryFileResponse
     {
-        /** @var Builder<ServiceRequest> $query */
-        $query = $this->getFilteredSortedTableQuery();
-
         return Excel::download(
-            new OperatorAuditReport($query, $this->indicators()),
+            new OperatorAuditReport($this->filteredQuery()->latest(), $this->indicators()),
             'Auditoria_operadores_'.now()->timezone((string) config('compliance.display_timezone'))->format('d-m-Y-His').'.xlsx',
         );
+    }
+
+    /** @return Builder<ServiceRequest> */
+    private function filteredQuery(): Builder
+    {
+        $performance = app(OperatorPerformance::class);
+
+        return $performance->applyFilters($performance->query(self::actor()), $this->filters ?? []);
     }
 
     private static function actor(): User

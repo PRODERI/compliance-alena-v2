@@ -6,6 +6,7 @@ use App\Enums\AiResponseStatus;
 use App\Enums\ServiceRequestStatus;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -39,6 +40,78 @@ class OperatorPerformance
             ->withCasts(['taken_at' => 'datetime', 'rejections_count' => 'integer', 'resets_count' => 'integer']);
 
         return ServiceRequest::constrainToVisible($query, $viewer);
+    }
+
+    /**
+     * Filtros de la pantalla (los comparten Rendimiento, Solicitudes y el Excel): user_operador_id, company_id,
+     * type_service, status (lista), result, person_type, counterparty, is_pep ('1'/'0'), origin ('ai'/'operator'),
+     * situation ('overdue'/'rejected'/'reset'), date_field ('created'/'closed'), from, until (Y-m-d).
+     *
+     * @param  Builder<ServiceRequest>  $query
+     * @param  array<string, mixed>  $filters
+     * @return Builder<ServiceRequest>
+     */
+    public function applyFilters(Builder $query, array $filters): Builder
+    {
+        $value = fn (string $key): mixed => filled($filters[$key] ?? null) ? $filters[$key] : null;
+        $dateColumn = ($value('date_field') ?? 'created') === 'closed' ? 'date_end_service' : 'created_at';
+
+        return $query
+            ->when($value('user_operador_id'), fn (Builder $q, string $id) => $q->where('user_operador_id', $id))
+            ->when($value('company_id'), fn (Builder $q, string $id) => $q->whereHas('user', fn (Builder $u) => $u->where('company_id', $id)))
+            ->when($value('type_service'), fn (Builder $q, string $type) => $q->where('type_service', $type))
+            ->when($value('status'), fn (Builder $q, array $statuses) => $q->whereIn('status', $statuses))
+            ->when($value('result'), fn (Builder $q, string $result) => $q->where('result', $result))
+            ->when($value('person_type'), fn (Builder $q, string $type) => $q->where('person_type', $type))
+            ->when($value('counterparty'), fn (Builder $q, string $counterparty) => $q->where('counterparty', $counterparty))
+            ->when($value('is_pep') !== null, fn (Builder $q) => $q->where('is_pep', (bool) $value('is_pep')))
+            ->when($value('origin'), fn (Builder $q, string $origin) => $q->where('status', ServiceRequestStatus::Done)
+                ->where(fn (Builder $w) => $origin === 'ai'
+                    ? $w->where('ai_response_status', AiResponseStatus::Approved)
+                    : $w->whereNull('ai_response_status')->orWhere('ai_response_status', '!=', AiResponseStatus::Approved)))
+            ->when($value('situation'), fn (Builder $q, string $situation) => match ($situation) {
+                'overdue' => $q->whereIn('status', [ServiceRequestStatus::InProcess, ServiceRequestStatus::Intensified])
+                    ->whereExists($this->assignments()->where('activity_log.created_at', '<', $this->overdueSince()))
+                    ->whereNotExists($this->assignments()->where('activity_log.created_at', '>=', $this->overdueSince())),
+                'rejected' => $q->whereExists($this->rejections()),
+                'reset' => $q->whereExists($this->resets()),
+                default => $q,
+            })
+            ->when($value('from'), fn (Builder $q, string $date) => $q->where($dateColumn, '>=', $this->dayStart($date)))
+            ->when($value('until'), fn (Builder $q, string $date) => $q->where($dateColumn, '<', $this->dayStart($date)->addDay()));
+    }
+
+    /** Una solicitud en curso tomada antes de este momento está atrasada. */
+    private function overdueSince(): CarbonInterface
+    {
+        return now()->subDays((int) config('compliance.audit.overdue_days'));
+    }
+
+    /** Inicio del día en la zona horaria de visualización, en UTC (como se guardan las fechas). */
+    private function dayStart(string $date): CarbonImmutable
+    {
+        return CarbonImmutable::parse($date, (string) config('compliance.display_timezone'))->startOfDay()->utc();
+    }
+
+    /**
+     * Periodos rápidos: fechas desde/hasta (Y-m-d, zona horaria de visualización).
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    public static function period(?string $period): ?array
+    {
+        $today = now()->timezone((string) config('compliance.display_timezone'))->startOfDay();
+
+        $range = match ($period) {
+            'this_month' => [$today->copy()->startOfMonth(), $today],
+            'last_month' => [$today->copy()->subMonthNoOverflow()->startOfMonth(), $today->copy()->subMonthNoOverflow()->endOfMonth()],
+            'last_30' => [$today->copy()->subDays(29), $today],
+            'last_90' => [$today->copy()->subDays(89), $today],
+            'this_year' => [$today->copy()->startOfYear(), $today],
+            default => null,
+        };
+
+        return $range === null ? null : [$range[0]->toDateString(), $range[1]->toDateString()];
     }
 
     public function takenAt(ServiceRequest $request): ?CarbonInterface
@@ -88,7 +161,7 @@ class OperatorPerformance
     {
         $rows = $filtered->clone()->reorder()->get();
         $resets = $this->resetsByCauser($rows->modelKeys());
-        $overdueSince = now()->subDays((int) config('compliance.audit.overdue_days'));
+        $overdueSince = $this->overdueSince();
 
         $operatorIds = $rows->pluck('user_operador_id')->filter()->merge(array_keys($resets))->unique()->values();
         $names = User::query()->whereIn('id', $operatorIds)->get()->mapWithKeys(fn (User $user) => [$user->id => $user->fullName()]);

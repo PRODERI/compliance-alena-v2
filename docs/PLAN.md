@@ -329,11 +329,10 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
 
 **Auditoría de operadores (agregado al P6, 2026-11-30; no existía en v1):** pedido del director de cumplimiento para revisar el trabajo de los operadores. Fase 1: ver y medir, solo lectura.
 - **Permiso `service.audit`** y rol inicial **Director de cumplimiento** (`service.audit`, `service.scope.all`, `service.history`, `service.report`, `service.statistics`). No opera: no toma, no gestiona, no edita. Puede leer las notas internas, pero no escribirlas. En el historial ve también los eventos de la IA.
-- **Pantalla "Auditoría de operadores"** (Reportes):
-  - Muestra las solicitudes que algún operador ha tomado, con el operador, cuándo la tomó, cuándo la cerró, la espera (de la solicitud a la toma), la respuesta (de la toma al cierre) y cuántas veces se rechazó o se devolvió al inicio.
-  - Filtros: operador, cliente, servicio, estado, resultado, PEP, cerrada con IA u operador, y fechas.
-  - Acciones de consulta: información, historial completo e informes.
-- **Indicadores por operador** con los mismos filtros: asignadas, realizadas, en curso, atrasadas (tomadas hace más de `COMPLIANCE_AUDIT_OVERDUE_DAYS` días, 5 por defecto), espera y respuesta promedio, rechazadas, canceladas, intensificadas, devueltas al inicio y cerradas con IA.
+- **Pantalla "Auditoría de operadores"** (Reportes), con dos pestañas y los filtros arriba, compartidos:
+  - **Filtros:** periodo rápido (este mes, mes anterior, últimos 30 o 90 días, este año), si las fechas son de la solicitud o del cierre, desde y hasta, operador, cliente, servicio, estado, resultado, tipo de persona, contraparte, PEP, cerrada con IA u operador, y situación (atrasadas, con rechazo al cliente, devueltas al inicio).
+  - **Solicitudes:** las que algún operador ha tomado, con el operador, cuándo la tomó, cuándo la cerró, la espera (de la solicitud a la toma), la respuesta (de la toma al cierre) y cuántas veces se rechazó o se devolvió al inicio. Acciones de consulta: información, historial completo e informes.
+- **Rendimiento:** indicadores por operador: asignadas, realizadas, en curso, atrasadas (tomadas hace más de `COMPLIANCE_AUDIT_OVERDUE_DAYS` días, 5 por defecto), espera y respuesta promedio, rechazadas, canceladas, intensificadas, devueltas al inicio y cerradas con IA.
 - **Excel** con dos hojas: Solicitudes e Indicadores.
 - **De dónde salen los datos:** la tabla no guarda la fecha de toma; se lee del historial (`activity_log`). "Tomada" es la última asignación de operador. Una devolución al inicio se le cuenta a quien la hizo. Los tiempos son días calendario.
 - **Fase 2 (sin fecha):** revisión de calidad con "Conforme / Con hallazgo", muestreo mensual e indicador de hallazgos.
