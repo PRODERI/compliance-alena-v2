@@ -32,7 +32,7 @@ class RequestActions
                 'documentType' => CatalogItem::labelFor(Catalog::DocumentTypes, $record->type_document),
                 'personType' => CatalogItem::labelFor(Catalog::PersonTypes, $record->person_type),
                 'documents' => self::documentItems($record, client: true),
-                'showInternalNotes' => Gate::allows('viewInternalNotes', $record),
+                'showInternalNotes' => Gate::allows('readInternalNotes', $record),
             ]));
     }
 

@@ -61,9 +61,22 @@ class ServiceRequestPolicy
         return $this->operates($user, $serviceRequest);
     }
 
+    /** Leer las notas internas: quien las escribe y, sin poder editarlas, quien audita a los operadores. */
+    public function readInternalNotes(User $user, ServiceRequest $serviceRequest): bool
+    {
+        return $this->operates($user, $serviceRequest)
+            || ($user->checkPermissionTo(Permission::ServiceAudit->value) && $this->view($user, $serviceRequest));
+    }
+
     public function viewHistory(User $user): bool
     {
         return $user->checkPermissionTo(Permission::ServiceHistory->value);
+    }
+
+    /** Auditoría de operadores: solo lectura. */
+    public function audit(User $user): bool
+    {
+        return $user->checkPermissionTo(Permission::ServiceAudit->value);
     }
 
     private function operates(User $user, ServiceRequest $serviceRequest): bool

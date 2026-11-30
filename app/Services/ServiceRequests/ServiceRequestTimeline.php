@@ -50,7 +50,7 @@ class ServiceRequestTimeline
             $events = $this->withTeamName($events, $request->user?->company_id);
         }
 
-        if ($viewer !== null && ! $viewer->checkPermissionTo(Permission::OperatorService->value)) {
+        if ($viewer !== null && ! $viewer->hasAnyPermissionOf(Permission::OperatorService, Permission::ServiceAudit)) {
             $events = array_values(array_filter($events, fn (array $event) => ! in_array($event['kind'], self::INTERNAL_KINDS, true)));
             // Al cliente no se le muestran los nombres del equipo interno, solo los de su propia empresa.
             $events = $this->withTeamName($events, $viewer->company_id);

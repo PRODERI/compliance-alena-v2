@@ -143,8 +143,8 @@ Regla: **la lógica vive en Actions** (testeables sin UI); Filament solo arma fo
 Pendiente ──asignar operador──▶ En proceso ──cerrar con resultado──▶ Realizado
    │                               │  ▲
    │                               │  └── docs DDI cargados por el cliente
-   │                               └──intensificar (motivo, docs solicitados)──▶ Intensificada ──cerrar──▶ Realizado
-   ├──rechazar──▶ Rechazada
+   │                               ├──intensificar (motivo, docs solicitados)──▶ Intensificada ──cerrar──▶ Realizado
+   │                               └──rechazar──▶ Rechazada
    └──cancelar (cliente)──▶ Cancelada por el cliente / Cancelada
 ```
 Además, como en v1: el operador puede **cancelar** una solicitud En proceso o Intensificada (→ Cancelada) y **devolver al inicio** cualquier solicitud (→ Pendiente). Las reglas están en `ServiceRequestStatus::canTransitionTo()` y sus tests.
@@ -326,6 +326,17 @@ P4/P5/P6 (DD), P8 (actas) y P11 (soporte) pueden ir en paralelo: no comparten ar
   - "Informe" lleva a la solicitud en la plataforma, que pide sesión. En v1 eran enlaces base64 públicos (§1.3).
   - Fechas en la zona horaria de visualización.
 - **Escritorio:** tarjetas por estado con el alcance del usuario. Los widgets ya no se descubren solos: cada página declara los suyos.
+
+**Auditoría de operadores (agregado al P6, 2026-11-30; no existía en v1):** pedido del director de cumplimiento para revisar el trabajo de los operadores. Fase 1: ver y medir, solo lectura.
+- **Permiso `service.audit`** y rol inicial **Director de cumplimiento** (`service.audit`, `service.scope.all`, `service.history`, `service.report`, `service.statistics`). No opera: no toma, no gestiona, no edita. Puede leer las notas internas, pero no escribirlas. En el historial ve también los eventos de la IA.
+- **Pantalla "Auditoría de operadores"** (Reportes):
+  - Muestra las solicitudes que algún operador ha tomado, con el operador, cuándo la tomó, cuándo la cerró, la espera (de la solicitud a la toma), la respuesta (de la toma al cierre) y cuántas veces se rechazó o se devolvió al inicio.
+  - Filtros: operador, cliente, servicio, estado, resultado, PEP, cerrada con IA u operador, y fechas.
+  - Acciones de consulta: información, historial completo e informes.
+- **Indicadores por operador** con los mismos filtros: asignadas, realizadas, en curso, atrasadas (tomadas hace más de `COMPLIANCE_AUDIT_OVERDUE_DAYS` días, 5 por defecto), espera y respuesta promedio, rechazadas, canceladas, intensificadas, devueltas al inicio y cerradas con IA.
+- **Excel** con dos hojas: Solicitudes e Indicadores.
+- **De dónde salen los datos:** la tabla no guarda la fecha de toma; se lee del historial (`activity_log`). "Tomada" es la última asignación de operador. Una devolución al inicio se le cuenta a quien la hizo. Los tiempos son días calendario.
+- **Fase 2 (sin fecha):** revisión de calidad con "Conforme / Con hallazgo", muestreo mensual e indicador de hallazgos.
 
 ### P7 — Migración de datos (ETL) v1 → v2
 **Agente:** `database-architect` → `backend-architect`. **Depende de:** P2 (y se amplía al cerrar P3–P6 y P8). **Leer:** §3 y el inventario de P1.

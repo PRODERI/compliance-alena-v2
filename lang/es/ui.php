@@ -353,6 +353,7 @@ return [
         'support_inbox' => 'Empieza por los que tienen el tiempo de respuesta en rojo.',
         'statistics' => 'Cuántas consultas se hicieron y qué se encontró. Cambia el periodo con los filtros.',
         'reports' => 'Filtra las solicitudes que necesitas y descárgalas en Excel.',
+        'operator_audit' => 'El trabajo de cada operador: cuánto tardan, qué rechazan o cancelan y qué le entregaron al cliente. Aquí solo se consulta, no se cambia nada.',
         'users' => 'Crea cuentas, cambia roles y desactiva a quien ya no trabaja con ustedes. Al crear un usuario le llega un correo para que elija su contraseña.',
         'users_staff' => 'El equipo interno: crea cuentas, cambia roles y desactiva a quien ya no trabaja aquí. Los usuarios de cada cliente están en Clientes → Ver usuarios.',
         'companies' => 'Empresas que piden consultas, con sus servicios contratados y tarifas.',

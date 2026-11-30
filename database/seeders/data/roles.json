@@ -9,6 +9,7 @@
       "service.report",
       "service.statistics",
       "service.history",
+      "service.audit",
       "service.scope.all",
       "empleados.actas.index",
       "empleados.actas.create",
@@ -135,6 +136,18 @@
       "support.manage",
       "support.reports",
       "support.settings"
+    ],
+    "is_client_role": false
+  },
+  {
+    "name": "Director de cumplimiento",
+    "title": "Director de cumplimiento",
+    "permissions": [
+      "service.audit",
+      "service.scope.all",
+      "service.history",
+      "service.report",
+      "service.statistics"
     ],
     "is_client_role": false
   }
