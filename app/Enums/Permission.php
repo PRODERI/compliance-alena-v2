@@ -20,6 +20,7 @@ enum Permission: string implements HasLabel
     case ServiceReport = 'service.report';
     case ServiceStatistics = 'service.statistics';
     case ServiceHistory = 'service.history';
+    case ServiceAudit = 'service.audit';
     case OperatorService = 'operador.service';
     case NotifyNewRequests = 'service.notify.new';
 
@@ -65,6 +66,7 @@ enum Permission: string implements HasLabel
             self::ServiceReport => 'Generar informes',
             self::ServiceStatistics => 'Ver estadísticas',
             self::ServiceHistory => 'Historial de solicitudes',
+            self::ServiceAudit => 'Auditar operadores',
             self::OperatorService => 'Operar solicitudes',
             self::NotifyNewRequests => 'Recibir el aviso de nuevas solicitudes',
             self::ScopeAllRequests => 'Ver solicitudes de todas las empresas',

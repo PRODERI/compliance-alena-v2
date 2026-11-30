@@ -83,6 +83,14 @@ return [
     ],
 
     /*
+     * Auditoría de operadores: una solicitud en curso cuenta como atrasada cuando el operador la tomó hace más
+     * de `overdue_days` días (calendario).
+     */
+    'audit' => [
+        'overdue_days' => (int) env('COMPLIANCE_AUDIT_OVERDUE_DAYS', 5),
+    ],
+
+    /*
      * Actas de reunión.
      */
     'meetings' => [

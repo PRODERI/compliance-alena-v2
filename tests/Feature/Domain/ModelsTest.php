@@ -18,7 +18,7 @@ it('migra y siembra desde cero', function () {
     seed(DatabaseSeeder::class);
 
     expect(DB::table('counterparty_types')->count())->toBe(16)
-        ->and(DB::table('roles')->count())->toBe(8)
+        ->and(DB::table('roles')->count())->toBe(9)
         ->and(DB::table('catalog_items')->count())->toBe(44);
 });
 

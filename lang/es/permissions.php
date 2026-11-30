@@ -11,6 +11,7 @@ return [
     'ServiceReport' => 'Descarga en Excel las solicitudes que puede ver.',
     'ServiceStatistics' => 'Ve las estadísticas de consultas y resultados.',
     'ServiceHistory' => 'Busca a una persona por documento y ve el historial de sus solicitudes.',
+    'ServiceAudit' => 'Revisa, sin poder modificarlo, el trabajo de los operadores: tiempos de respuesta, rechazos, cancelaciones y lo que se le entregó al cliente.',
     'OperatorService' => 'Toma y atiende solicitudes: carga informes, registra resultados y ve la respuesta de la IA.',
     'NotifyNewRequests' => 'Recibe un correo cada vez que llega una solicitud nueva.',
     'ScopeAllRequests' => 'Ve las solicitudes de todas las empresas, no solo de la suya.',
