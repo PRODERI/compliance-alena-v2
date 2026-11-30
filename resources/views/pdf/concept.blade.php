@@ -162,7 +162,6 @@
                     <div class="line"></div>
                     <span class="badge">&#10003; {{ __('concept.signed_badge') }}</span>
                     <div class="signed"><strong>{{ __('concept.signed_on') }}:</strong> {{ $signedAt }}</div>
-                    <div class="signed"><strong>{{ __('concept.verification') }}:</strong> {{ $verification->code }}</div>
                 </div>
             @endif
         </td>

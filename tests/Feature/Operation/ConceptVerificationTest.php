@@ -49,6 +49,7 @@ it('el concepto lleva los datos, el resultado del catálogo, las fuentes, el pie
         ->and($html)->toContain(__('concept.verification'), $data['verification']->code)
         ->and($html)->not->toContain('VIXOR')
         ->and($html)->not->toContain('Vinculante')
+        ->and($html)->not->toContain('Observaciones del analista')
         ->and($html)->not->toContain('&#10003;</td>');
 });
 
