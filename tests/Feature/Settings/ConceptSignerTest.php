@@ -93,8 +93,8 @@ it('el recuadro de firma muestra los datos del firmante, sin su cargo del perfil
 
     expect($html)->toContain(e($officer->fullName()))
         ->toContain(__('concept.signer_role'))
-        ->not->toContain('USUARIO')
         ->toContain(e($officer->email))
         ->toContain(__('concept.signed_badge'))
+        ->and(str_contains($html, 'USUARIO'))->toBeFalse()
         ->and(substr_count($html, $data['verification']->code))->toBe(1);
 });
