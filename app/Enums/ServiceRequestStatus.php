@@ -48,6 +48,7 @@ enum ServiceRequestStatus: string implements HasColor, HasIcon, HasLabel
     /**
      * Transiciones permitidas, replicadas de las acciones de v1. Además del flujo normal, el operador
      * puede "Devolver al inicio" (cualquier estado → Pendiente) y cancelar una solicitud en curso.
+     * A diferencia de v1, solo se rechaza una solicitud En proceso: primero hay que tomarla.
      */
     public function canTransitionTo(self $next): bool
     {
@@ -56,8 +57,8 @@ enum ServiceRequestStatus: string implements HasColor, HasIcon, HasLabel
         }
 
         return in_array($next, match ($this) {
-            self::Pending => [self::InProcess, self::Rejected, self::Cancelled, self::CancelledByClient],
-            self::InProcess => [self::Done, self::Intensified, self::Cancelled],
+            self::Pending => [self::InProcess, self::Cancelled, self::CancelledByClient],
+            self::InProcess => [self::Done, self::Intensified, self::Rejected, self::Cancelled],
             self::Intensified => [self::Done, self::Cancelled],
             self::Rejected => [self::InProcess, self::CancelledByClient],
             self::Done, self::Cancelled, self::CancelledByClient => [],

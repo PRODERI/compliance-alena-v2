@@ -2,6 +2,7 @@
 
 use App\Actions\ServiceRequests\RejectRequest;
 use App\Actions\ServiceRequests\SaveServiceRequest;
+use App\Actions\ServiceRequests\TakeRequest;
 use App\Enums\ServiceRequestStatus;
 use App\Filament\Resources\Operation\InProcessRequests\InProcessRequestResource;
 use App\Filament\Resources\Operation\InProcessRequests\Pages\ListInProcessRequests;
@@ -48,7 +49,8 @@ it('al rechazar queda a nombre del operador, en su bandeja En proceso y no en Si
     $operator = userWithRole('Operador');
     $request = rejectedFlowRequest(userWithRole('Standard'));
 
-    app(RejectRequest::class)->handle($operator, $request, 'Falta la firma del formato de conocimiento');
+    app(TakeRequest::class)->handle($operator, $request);
+    app(RejectRequest::class)->handle($operator, $request->refresh(), 'Falta la firma del formato de conocimiento');
     $request->refresh();
 
     expect($request->user_operador_id)->toBe($operator->id)
@@ -67,7 +69,8 @@ it('al corregirla vuelve a En proceso con el mismo operador, se le avisa y todo 
     $operator = userWithRole('Operador');
     $client = userWithRole('Standard');
     $request = rejectedFlowRequest($client);
-    app(RejectRequest::class)->handle($operator, $request, 'Falta la firma del formato de conocimiento');
+    app(TakeRequest::class)->handle($operator, $request);
+    app(RejectRequest::class)->handle($operator, $request->refresh(), 'Falta la firma del formato de conocimiento');
 
     $corrected = app(SaveServiceRequest::class)->handle($client, [
         ...$request->only(['type_service', 'type_document', 'identification_number', 'name_of_the_evaluated', 'person_type', 'counterparty', 'address', 'city']),
@@ -103,7 +106,9 @@ it('una rechazada sin operador (de v1) vuelve a Pendiente al corregirla y no avi
 it('recuerda al cliente cada 24 h mientras siga rechazada, y lo deja en el historial', function () {
     $client = userWithRole('Standard');
     $request = rejectedFlowRequest($client);
-    app(RejectRequest::class)->handle(userWithRole('Operador'), $request, 'Falta el RUT actualizado');
+    $operator = userWithRole('Operador');
+    app(TakeRequest::class)->handle($operator, $request);
+    app(RejectRequest::class)->handle($operator, $request->refresh(), 'Falta el RUT actualizado');
 
     Artisan::call('service-requests:remind-rejected');
     Mail::assertNotQueued(RejectionReminder::class);

@@ -50,7 +50,7 @@ class OperatorActions
     public static function reject(): Action
     {
         return Action::make('reject')->label('Rechazar')->icon(Heroicon::OutlinedNoSymbol)->color('danger')
-            ->visible(fn (ServiceRequest $record) => $record->status === ServiceRequestStatus::Pending && Gate::allows('operate', $record))
+            ->visible(fn (ServiceRequest $record) => $record->status === ServiceRequestStatus::InProcess && Gate::allows('operate', $record))
             ->schema([Textarea::make('reason')->label('Motivo del rechazo')->required()->rows(4)
                 ->helperText('El cliente lo recibe por correo y puede corregir la solicitud.')])
             ->action(function (ServiceRequest $record, array $data) {

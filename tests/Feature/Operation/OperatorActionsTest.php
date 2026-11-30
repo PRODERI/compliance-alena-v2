@@ -56,14 +56,21 @@ it('no se toma una solicitud que ya tiene operador', function () {
 });
 
 it('rechaza con motivo sin etiquetas HTML', function () {
-    $request = ServiceRequest::factory()->create();
+    $operator = userWithRole('Operador');
+    $request = inProcess($operator);
 
-    app(RejectRequest::class)->handle(userWithRole('Operador'), $request, '<p>Falta el <b>RUT</b></p>');
+    app(RejectRequest::class)->handle($operator, $request, '<p>Falta el <b>RUT</b></p>');
 
     $fresh = $request->fresh();
 
     expect($fresh?->status)->toBe(ServiceRequestStatus::Rejected)
         ->and($fresh?->operador_to_customer_comment)->toBe('Falta el RUT');
+});
+
+it('no se rechaza una solicitud que nadie ha tomado', function () {
+    $request = ServiceRequest::factory()->create();
+
+    expect(fn () => app(RejectRequest::class)->handle(userWithRole('Operador'), $request, 'Falta el RUT'))->toThrow(ValidationException::class);
 });
 
 it('cancela y devuelve al inicio', function () {
