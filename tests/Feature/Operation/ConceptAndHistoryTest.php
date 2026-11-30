@@ -85,7 +85,25 @@ describe('historial', function () {
         $titles = collect(app(ServiceRequestTimeline::class)->for($request))->pluck('title')->all();
 
         expect($titles)->toContain('Solicitud creada', 'Operador asignado', 'Se emitió el concepto', 'Resultado registrado');
-        expect(collect(app(ServiceRequestTimeline::class)->for($request))->firstWhere('title', 'Operador asignado')['user'])->toBe($operator->fullName());
+        expect(collect(app(ServiceRequestTimeline::class)->for($request, withHistoryOnly: true))->firstWhere('title', 'Operador asignado')['user'])->toBe($operator->fullName());
+    });
+
+    it('el Seguimiento no nombra al operador, ni siquiera a quien opera; el Historial sí', function () {
+        $client = userWithRole('Standard');
+        $operator = userWithRole('Operador');
+        $request = ServiceRequest::factory()->for($client)->create();
+        actingAs($operator);
+        app(TakeRequest::class)->handle($operator, $request);
+
+        foreach ([$client, $operator, userWithRole('Root')] as $viewer) {
+            $events = collect(app(ServiceRequestTimeline::class)->for($request->fresh(), $viewer));
+
+            expect($events->firstWhere('title', 'Operador asignado')['user'])->toBe(__('ui.tracking.team'))
+                ->and($events->pluck('user')->all())->not->toContain($operator->fullName());
+        }
+
+        expect(collect(app(ServiceRequestTimeline::class)->for($request->fresh(), $operator, withHistoryOnly: true))->firstWhere('title', 'Operador asignado')['user'])
+            ->toBe($operator->fullName());
     });
 
     it('una solicitud anterior al historial usa las fechas guardadas', function () {
