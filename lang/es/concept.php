@@ -28,16 +28,15 @@ return [
     'no' => 'No',
 
     'scope' => 'Alcance de la verificación · fuentes consultadas a la fecha de verificación',
-    'binding' => 'Vinculante',
-    // Fuentes que se consultan en cada verificación (sin nombrar plataformas). "binding": lista vinculante para Colombia.
+    // Fuentes que se consultan en cada verificación (sin nombrar plataformas). Informativo.
     'sources' => [
-        ['name' => 'Listas vinculantes', 'binding' => true, 'detail' => 'Lista consolidada del Consejo de Seguridad de las Naciones Unidas (terrorismo y proliferación de armas).'],
-        ['name' => 'Listas restrictivas', 'binding' => false, 'detail' => 'OFAC (Estados Unidos), Unión Europea y otras listas internacionales de control.'],
-        ['name' => 'Personas Expuestas Políticamente', 'binding' => false, 'detail' => 'Listas PEP nacionales e internacionales, incluidos familiares y asociados cercanos.'],
-        ['name' => 'Antecedentes', 'binding' => false, 'detail' => 'Judiciales (Policía Nacional), disciplinarios (Procuraduría) y fiscales (Contraloría).'],
-        ['name' => 'Contratación con el Estado', 'binding' => false, 'detail' => 'Registros públicos de contratación estatal.'],
-        ['name' => 'Información general y documentos', 'binding' => false, 'detail' => 'Documentos aportados por el cliente y registros mercantiles y tributarios.'],
-        ['name' => 'Noticias reputacionales', 'binding' => false, 'detail' => 'Medios de comunicación y fuentes abiertas.'],
+        ['name' => 'Listas vinculantes', 'detail' => 'Lista consolidada del Consejo de Seguridad de las Naciones Unidas (terrorismo y proliferación de armas).'],
+        ['name' => 'Listas restrictivas', 'detail' => 'OFAC (Estados Unidos), Unión Europea y otras listas internacionales de control.'],
+        ['name' => 'Personas Expuestas Políticamente', 'detail' => 'Listas PEP nacionales e internacionales, incluidos familiares y asociados cercanos.'],
+        ['name' => 'Antecedentes', 'detail' => 'Judiciales (Policía Nacional), disciplinarios (Procuraduría) y fiscales (Contraloría).'],
+        ['name' => 'Contratación con el Estado', 'detail' => 'Registros públicos de contratación estatal.'],
+        ['name' => 'Información general y documentos', 'detail' => 'Documentos aportados por el cliente y registros mercantiles y tributarios.'],
+        ['name' => 'Noticias reputacionales', 'detail' => 'Medios de comunicación y fuentes abiertas.'],
     ],
 
     'notes' => 'Observaciones del analista',
