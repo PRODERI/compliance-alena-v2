@@ -1,15 +1,19 @@
 <?php
 
+use App\Actions\ServiceRequests\SaveInternalNotes;
 use App\Enums\ServiceRequestStatus;
 use App\Filament\Resources\Operation\FinishedRequests\Pages\ListFinishedRequests;
 use App\Filament\Resources\Operation\InProcessRequests\Pages\ListInProcessRequests;
 use App\Filament\Resources\Operation\UnattendedRequests\Pages\ListUnattendedRequests;
 use App\Filament\Resources\Operation\UnattendedRequests\UnattendedRequestResource;
+use App\Filament\Resources\ServiceRequests\Pages\ListServiceRequests;
 use App\Models\Company;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Mail;
+use Spatie\Activitylog\Models\Activity;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Livewire\livewire;
@@ -130,6 +134,50 @@ it('gestionar cierra la solicitud desde la bandeja', function () {
 
     expect($fresh?->status)->toBe(ServiceRequestStatus::Done)
         ->and($fresh?->result)->toBe('Favorable con observación');
+});
+
+it('gestionar guarda las notas internas, que vienen cargadas la próxima vez', function () {
+    $operator = userWithRole('Operador');
+    $request = ServiceRequest::factory()->status(ServiceRequestStatus::InProcess)->create(['user_operador_id' => $operator->id, 'operador_comment' => 'Nota anterior']);
+
+    actingAs($operator);
+    livewire(ListInProcessRequests::class)
+        ->mountAction(TestAction::make('manage')->table($request))
+        ->assertActionDataSet(['internal_notes' => 'Nota anterior'])
+        ->fillForm(['next' => 'Realizado', 'delivery' => 'url'])
+        ->fillForm([
+            'result' => 'Favorable', 'report_url' => 'https://vixor.test/informe',
+            'comment' => 'Para el cliente', 'internal_notes' => '  Llamar al proveedor antes de renovar  ',
+        ])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    $fresh = $request->fresh();
+    expect($fresh?->operador_comment)->toBe('Llamar al proveedor antes de renovar')
+        ->and($fresh?->operador_to_customer_comment)->toContain('Para el cliente')
+        ->and(Activity::query()->forSubject($request)->get()->toJson())->not->toContain('Llamar al proveedor');
+});
+
+it('las notas internas las ve el equipo que gestiona, no el cliente', function () {
+    $operator = userWithRole('Operador');
+    $client = userWithRole('Standard');
+    $request = ServiceRequest::factory()->for($client)->status(ServiceRequestStatus::Done)->create([
+        'user_operador_id' => $operator->id, 'result' => 'Favorable', 'operador_comment' => 'NOTA SOLO EQUIPO',
+    ]);
+
+    actingAs($operator);
+    livewire(ListFinishedRequests::class)
+        ->mountAction(TestAction::make('info')->table($request))
+        ->assertMountedActionModalSee([__('ui.internal_notes.label'), 'NOTA SOLO EQUIPO']);
+
+    actingAs($client);
+    livewire(ListServiceRequests::class)
+        ->mountAction(TestAction::make('info')->table($request))
+        ->assertMountedActionModalDontSee('NOTA SOLO EQUIPO')
+        ->assertMountedActionModalDontSee(__('ui.internal_notes.label'));
+
+    expect(fn () => app(SaveInternalNotes::class)->handle($client, $request, 'intento'))->toThrow(AuthorizationException::class)
+        ->and($request->fresh()?->operador_comment)->toBe('NOTA SOLO EQUIPO');
 });
 
 it('el Oficial solo ve las solicitudes de sus empresas asignadas', function () {

@@ -55,6 +55,12 @@ class ServiceRequestPolicy
             && in_array($serviceRequest->user_operador_id, [null, $user->id], true);
     }
 
+    /** Notas internas: las ve y las escribe quien opera solicitudes y ve esta; el cliente no. */
+    public function viewInternalNotes(User $user, ServiceRequest $serviceRequest): bool
+    {
+        return $this->operates($user, $serviceRequest);
+    }
+
     public function viewHistory(User $user): bool
     {
         return $user->checkPermissionTo(Permission::ServiceHistory->value);

@@ -8,6 +8,7 @@ use App\Actions\ServiceRequests\CloseWithResult;
 use App\Actions\ServiceRequests\IntensifyRequest;
 use App\Actions\ServiceRequests\RejectRequest;
 use App\Actions\ServiceRequests\ResetRequest;
+use App\Actions\ServiceRequests\SaveInternalNotes;
 use App\Actions\ServiceRequests\TakeRequest;
 use App\Actions\ServiceRequests\UpdateReports;
 use App\Enums\AiResponseStatus;
@@ -135,6 +136,9 @@ class OperatorActions
                 ]),
                 Textarea::make('comment')->label('Comentario para el cliente')->rows(3)
                     ->required(fn (Get $get) => $get('next') === ServiceRequestStatus::Cancelled->value),
+                Textarea::make('internal_notes')->label(__('ui.internal_notes.label'))->rows(3)->maxLength(10000)
+                    ->helperText(__('ui.internal_notes.help'))
+                    ->default($record->operador_comment),
             ])
             ->action(function (ServiceRequest $record, array $data) {
                 $operator = self::actor();
@@ -149,6 +153,8 @@ class OperatorActions
                     ServiceRequestStatus::Intensified->value => app(IntensifyRequest::class)->handle($operator, $record, $data),
                     default => app(CancelByOperator::class)->handle($operator, $record, (string) $data['comment']),
                 };
+
+                app(SaveInternalNotes::class)->handle($operator, $record, $data['internal_notes'] ?? null);
 
                 Notification::make()->success()->title('Cambio guardado')->send();
             });
