@@ -17,6 +17,9 @@ class DocumentStorage
 {
     public const URL_DISK = 'url';
 
+    /** Tipos que se muestran en el navegador al "Abrir"; los demás (Word, etc.) siempre se descargan. */
+    public const INLINE_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+
     public function disk(): string
     {
         return (string) config('compliance.documents.disk');
@@ -35,17 +38,21 @@ class DocumentStorage
         ]);
     }
 
-    public function signedUrl(ServiceRequestDocument $document): string
+    /** Enlace firmado para descargar el documento o, con $inline, para verlo en el navegador. */
+    public function signedUrl(ServiceRequestDocument $document, bool $inline = false): string
     {
         return URL::temporarySignedRoute(
             'documents.show',
             now()->addMinutes((int) config('compliance.documents.link_minutes')),
-            ['document' => $document],
+            ['document' => $document, ...($inline ? ['ver' => 1] : [])],
         );
     }
 
-    /** Descarga desde su disco o, si no está ahí, desde los discos de respaldo (como v1). */
-    public function download(ServiceRequestDocument $document): Response
+    /**
+     * Descarga desde su disco o, si no está ahí, desde los discos de respaldo (como v1). Con $inline, un PDF o
+     * una imagen se muestra en el navegador; cualquier otro tipo se descarga igual.
+     */
+    public function download(ServiceRequestDocument $document, bool $inline = false): Response
     {
         if ($document->disk === self::URL_DISK) {
             abort_unless(in_array(parse_url($document->path, PHP_URL_SCHEME), ['http', 'https'], true), 404);
@@ -54,10 +61,14 @@ class DocumentStorage
         }
 
         $disk = $this->locate($document) ?? abort(404, 'No se encontró el archivo solicitado.');
+        $name = $document->original_name ?: basename($document->path);
+        $headers = ['X-Content-Type-Options' => 'nosniff'];
 
-        return Storage::disk($disk)->download($document->path, $document->original_name ?: basename($document->path), [
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        if ($inline && in_array(Storage::disk($disk)->mimeType($document->path), self::INLINE_TYPES, true)) {
+            return Storage::disk($disk)->response($document->path, $name, $headers);
+        }
+
+        return Storage::disk($disk)->download($document->path, $name, $headers);
     }
 
     public function contents(ServiceRequestDocument $document): ?string

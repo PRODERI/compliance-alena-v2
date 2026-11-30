@@ -18,9 +18,13 @@ use Symfony\Component\HttpFoundation\Response;
 /** Concepto de una solicitud realizada: el cargado por el Oficial o el generado (v1: downloadConceptPdf). */
 class ConceptController
 {
-    public static function signedUrl(ServiceRequest $request): string
+    /** Enlace firmado para descargar el concepto o, con $inline, para verlo en el navegador. */
+    public static function signedUrl(ServiceRequest $request, bool $inline = false): string
     {
-        return URL::temporarySignedRoute('concepts.show', now()->addMinutes((int) config('compliance.documents.link_minutes')), ['serviceRequest' => $request]);
+        return URL::temporarySignedRoute('concepts.show', now()->addMinutes((int) config('compliance.documents.link_minutes')), [
+            'serviceRequest' => $request,
+            ...($inline ? ['ver' => 1] : []),
+        ]);
     }
 
     public function __invoke(Request $http, ServiceRequest $serviceRequest, ConceptPdf $pdf, DocumentStorage $storage): Response
@@ -43,12 +47,12 @@ class ConceptController
         $custom = $serviceRequest->documents()->where('kind', ServiceRequestDocumentKind::CustomConcept->value)->latest('id')->first();
 
         if ($custom) {
-            return $storage->download($custom);
+            return $storage->download($custom, inline: $http->boolean('ver'));
         }
 
         return response($pdf->render($serviceRequest), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.$pdf->fileName($serviceRequest).'"',
+            'Content-Disposition' => ($http->boolean('ver') ? 'inline' : 'attachment').'; filename="'.$pdf->fileName($serviceRequest).'"',
         ]);
     }
 }

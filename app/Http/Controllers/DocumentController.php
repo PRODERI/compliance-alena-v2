@@ -14,7 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Descarga de un documento de solicitud por enlace firmado y con sesión (corrige §1.3: en v1 bastaba un
- * base64 adivinable). Cuando un cliente abre el informe de resultado, queda registrada la lectura.
+ * base64 adivinable). Con ?ver=1 (parte de la firma) se muestra en el navegador en lugar de descargarse.
+ * Cuando un cliente abre el informe de resultado, queda registrada la lectura.
  */
 class DocumentController
 {
@@ -33,6 +34,6 @@ class DocumentController
             ]);
         }
 
-        return $storage->download($document);
+        return $storage->download($document, inline: $request->boolean('ver'));
     }
 }

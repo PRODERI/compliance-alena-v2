@@ -92,7 +92,7 @@ class RequestActions
     /**
      * Documentos con enlace firmado: los que cargó el cliente o los informes (el concepto en PDF primero).
      *
-     * @return list<array{label: string, url: string, kind: string}>
+     * @return list<array{label: string, url: string, open_url: string, kind: string, file?: string, uploaded?: string|null}>
      */
     public static function documentItems(ServiceRequest $record, bool $client): array
     {
@@ -106,7 +106,12 @@ class RequestActions
         $items = [];
 
         if (! $client && $record->status === ServiceRequestStatus::Done && filled($record->result)) {
-            $items[] = ['label' => __('ui.reports_modal.concept_pdf'), 'url' => ConceptController::signedUrl($record), 'kind' => 'concept_pdf'];
+            $items[] = [
+                'label' => __('ui.reports_modal.concept_pdf'),
+                'url' => ConceptController::signedUrl($record),
+                'open_url' => ConceptController::signedUrl($record, inline: true),
+                'kind' => 'concept_pdf',
+            ];
         }
 
         foreach ($documents as $document) {
@@ -115,6 +120,7 @@ class RequestActions
             $items[] = [
                 'label' => $label.$suffix,
                 'url' => $storage->signedUrl($document),
+                'open_url' => $storage->signedUrl($document, inline: true),
                 'kind' => $document->kind,
                 'file' => $document->original_name ?: basename((string) $document->path),
                 'uploaded' => $document->created_at?->timezone(config('compliance.display_timezone'))->format('d/m/Y h:i A'),
