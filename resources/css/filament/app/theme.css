@@ -1182,6 +1182,24 @@ body:has(.fi-modal-open) .alena-assistant {
     margin-bottom: 0;
 }
 
+.alena-assistant-video {
+    margin: 0.5rem 0 0.25rem;
+}
+
+.alena-assistant-video video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 0.5rem;
+    background: #17222e;
+}
+
+.alena-assistant-video figcaption {
+    margin-top: 0.3rem;
+    color: #5b6773;
+    font-size: 0.78rem;
+}
+
 .alena-assistant-answer ol,
 .alena-assistant-answer ul {
     margin: 0.25rem 0 0.5rem;

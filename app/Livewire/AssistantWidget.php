@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Filament\Resources\Support\MyTickets\MyTicketResource;
 use App\Models\Assistant\Conversation;
 use App\Models\Assistant\Message;
+use App\Models\Assistant\Section;
 use App\Models\Assistant\Setting;
 use App\Models\User;
 use App\Services\Assistant\AssistantService;
@@ -98,7 +99,7 @@ class AssistantWidget extends Component
         if ($question !== null) {
             session()->put('assistant.ticket_draft', [
                 'subject' => Str::limit(__('assistant.ticket.subject', ['question' => $question]), 150),
-                'description' => __('assistant.ticket.description', ['question' => $question, 'answer' => $answer ?? '—']),
+                'description' => __('assistant.ticket.description', ['question' => $question, 'answer' => $answer !== null ? Section::withoutVideoMarkers($answer) : '—']),
             ]);
         }
 
@@ -111,6 +112,7 @@ class AssistantWidget extends Component
 
         return view('livewire.assistant-widget', [
             'messages' => $conversation?->messages()->get() ?? collect(),
+            'videos' => Section::guideVideosFor($this->user()),
             'ended' => $conversation?->isClosed() ?? false,
             'closesInMs' => $this->closesInMs(),
             'firstName' => Str::title(Str::before($this->user()->name, ' ')),
@@ -123,9 +125,25 @@ class AssistantWidget extends Component
         ]);
     }
 
-    public static function format(string $text): string
+    /**
+     * Respuesta en HTML. Cada marcador [[video:nombre]] se vuelve un reproductor solo si el video es de una
+     * sección que esta persona puede ver; los demás se quitan.
+     *
+     * @param  array<string, array{title: string, url: string, poster?: string|null}>  $videos
+     */
+    public static function format(string $text, array $videos = []): string
     {
-        return Str::markdown($text, ['html_input' => 'escape', 'allow_unsafe_links' => false]);
+        $html = Str::markdown($text, ['html_input' => 'escape', 'allow_unsafe_links' => false]);
+
+        $html = (string) preg_replace_callback('#<p>\s*\[\[video:([A-Za-z0-9._-]+)\]\]\s*</p>#', fn (array $m) => self::player($videos[$m[1]] ?? null), $html);
+
+        return (string) preg_replace_callback('#\[\[video:([A-Za-z0-9._-]+)\]\]#', fn (array $m) => self::player($videos[$m[1]] ?? null), $html);
+    }
+
+    /** @param  array{title: string, url: string, poster?: string|null}|null  $video */
+    private static function player(?array $video): string
+    {
+        return $video === null ? '' : view('livewire.partials.assistant-video', $video + ['poster' => null])->render();
     }
 
     /** Cuánto falta para el cierre automático de la conversación abierta (null si no hay una abierta). */

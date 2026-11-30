@@ -131,7 +131,7 @@
                     </article>
                 @else
                     <article class="alena-chat-message" wire:key="m-{{ $message->id }}">
-                        <div class="alena-chat-bubble alena-assistant-answer">{!! AssistantWidget::format($message->content) !!}</div>
+                        <div class="alena-chat-bubble alena-assistant-answer">{!! AssistantWidget::format($message->content, $videos) !!}</div>
                     </article>
                 @endif
             @endforeach

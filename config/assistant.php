@@ -34,6 +34,9 @@ return [
         ],
     ],
 
+    // Carpeta dentro de public/ con los videos guía (.mp4) que se pueden asociar a las secciones del manual.
+    'videos_path' => 'videos/guias',
+
     // Segundos de espera a la respuesta del proveedor.
     'timeout' => (int) env('ASSISTANT_TIMEOUT', 30),
 
