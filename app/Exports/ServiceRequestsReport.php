@@ -8,6 +8,7 @@ use App\Filament\Resources\ServiceRequests\ServiceRequestResource;
 use App\Models\CatalogItem;
 use App\Models\ServiceRequest;
 use App\Models\ServiceRequestDocument;
+use App\Models\ServiceRequestMember;
 use App\Support\SpreadsheetCell;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,7 +22,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 /**
  * "Generar informes" (v1: Exports/Reports/generarReports). Mismas columnas DD que v1, sin las de
  * proveedor (D2) ni contables (D3). La columna Operador solo aparece para quien opera solicitudes (en v1,
- * para todos menos el Admin de cliente). Los documentos no se enlazan con URLs públicas (§1.3): la
+ * para todos menos el Admin de cliente). Además de v1: representante legal, dirección y miembros adicionales. Los documentos no se enlazan con URLs públicas (§1.3): la
  * columna "Informe" lleva a la solicitud en la plataforma, que pide sesión.
  *
  * @implements WithMapping<ServiceRequest>
@@ -34,7 +35,7 @@ class ServiceRequestsReport implements FromQuery, ShouldAutoSize, WithHeadings, 
     /** @return Builder<ServiceRequest> */
     public function query(): Builder
     {
-        return $this->query->clone()->with(['user.company', 'operator', 'documents'])->reorder()->oldest();
+        return $this->query->clone()->with(['user.company', 'operator', 'documents', 'members'])->reorder()->oldest();
     }
 
     /** @return list<string> */
@@ -50,8 +51,12 @@ class ServiceRequestsReport implements FromQuery, ShouldAutoSize, WithHeadings, 
             'Evaluado',
             'Identificación',
             'Contraparte',
+            'Representante legal',
+            'Identificación del representante legal',
             'Cargo',
+            'Dirección',
             'Ciudad',
+            'Miembros adicionales',
             'Comentario del Cliente',
             'Formatos',
             'Informe',
@@ -87,8 +92,12 @@ class ServiceRequestsReport implements FromQuery, ShouldAutoSize, WithHeadings, 
             $row->name_of_the_evaluated,
             $row->identification_number,
             trim($row->counterparty.($row->counterparty_detail ? " ({$row->counterparty_detail})" : '')),
+            $row->legal_representative_name,
+            $row->legal_representative_identification,
             $row->workstation,
+            $row->address,
             $row->city,
+            $row->members->map(fn (ServiceRequestMember $member) => $this->member($member))->implode('; '),
             $row->customer_comment,
             $row->documents->filter(fn (ServiceRequestDocument $d) => $d->systemKind() === null)
                 ->map(fn (ServiceRequestDocument $d) => CatalogItem::labelFor(Catalog::DocumentKinds, $d->kind))->unique()->implode(', '),
@@ -120,6 +129,18 @@ class ServiceRequestsReport implements FromQuery, ShouldAutoSize, WithHeadings, 
         return [
             1 => ['font' => ['bold' => true], 'fill' => ['fillType' => 'solid', 'startColor' => ['argb' => 'C5D9F1']]],
         ];
+    }
+
+    /** "ANA PÉREZ (Representante legal) · Cédula de ciudadanía 123", sin las partes que falten. */
+    private function member(ServiceRequestMember $member): string
+    {
+        $role = CatalogItem::labelFor(Catalog::MemberRoles, $member->role) ?? $member->role;
+        $document = trim((CatalogItem::labelFor(Catalog::DocumentTypes, $member->type_document) ?? (string) $member->type_document).' '.$member->identification_number);
+
+        return implode(' · ', array_filter([
+            trim($member->name.(filled($role) ? " ({$role})" : '')),
+            $document,
+        ]));
     }
 
     private function date(?CarbonInterface $date): ?string
