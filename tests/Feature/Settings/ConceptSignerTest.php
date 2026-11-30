@@ -78,10 +78,10 @@ it('el concepto lo firma el oficial activo del cliente; si no, el operador', fun
     expect(conceptData($request->fresh())['signer']?->id)->toBe($operator->id);
 });
 
-it('el recuadro de firma muestra los datos del firmante y el código de verificación', function () {
+it('el recuadro de firma muestra los datos del firmante, sin su cargo del perfil, y el código de verificación', function () {
     $company = Company::factory()->create();
     $officer = userWithRole('Oficial de Cumplimiento');
-    $officer->profile()->updateOrCreate([], ['workstation' => 'Gerente']);
+    $officer->profile()->updateOrCreate([], ['workstation' => 'USUARIO']);
     $company->complianceOfficers()->attach($officer);
     $company->update(['concept_signer_id' => $officer->id]);
 
@@ -90,7 +90,8 @@ it('el recuadro de firma muestra los datos del firmante y el código de verifica
     $data = conceptData($request);
 
     expect(view('pdf.concept', $data)->render())->toContain(e($officer->fullName()))
-        ->toContain('Gerente · '.__('concept.signer_role'))
+        ->toContain(__('concept.signer_role'))
+        ->not->toContain('USUARIO')
         ->toContain(e($officer->email))
         ->toContain(__('concept.signed_badge'))
         ->toContain($data['verification']->code);

@@ -43,9 +43,7 @@
         .scope { width: 100%; border-collapse: collapse; }
         .scope td { padding: 3px 6px; font-size: 8.5px; border-bottom: 1px solid #edf0f3; vertical-align: top; }
         .scope tr.last td { border-bottom: 0; }
-        .scope .check { width: 14px; color: {{ $colors['green'] }}; font-weight: bold; }
         .scope .name { width: 32%; font-weight: bold; color: {{ $colors['navy'] }}; }
-        .scope .tag { font-size: 6.5px; padding: 1px 6px; border-radius: 8px; background-color: #fde7e7; color: #a10e13; }
 
         .notes { padding: 8px 14px; font-size: 9px; background-color: #f5f7f9; border: 1px solid #e6eaef; border-radius: 12px; text-align: justify; }
         .notes p { margin: 0 0 4px 0; }
@@ -137,8 +135,7 @@
     <table class="scope">
         @foreach ($sources as $source)
             <tr @if ($loop->last) class="last" @endif>
-                <td class="check">&#10003;</td>
-                <td class="name">{{ $source['name'] }} @if ($source['binding'])<span class="tag">{{ __('concept.binding') }}</span>@endif</td>
+                <td class="name">{{ $source['name'] }}</td>
                 <td>{{ $source['detail'] }}</td>
             </tr>
         @endforeach
@@ -160,7 +157,7 @@
             @if ($signer)
                 <div class="box">
                     <div class="name">{{ $signer->fullName() }}</div>
-                    <div class="info">@if (filled($signer->profile?->workstation)){{ $signer->profile->workstation }} · @endif{{ __('concept.signer_role') }}</div>
+                    <div class="info">{{ __('concept.signer_role') }}</div>
                     <div class="info">{{ $signer->email }}</div>
                     <div class="line"></div>
                     <span class="badge">&#10003; {{ __('concept.signed_badge') }}</span>

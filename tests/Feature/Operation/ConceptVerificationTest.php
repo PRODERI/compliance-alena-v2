@@ -45,9 +45,11 @@ it('el concepto lleva los datos, el resultado del catálogo, las fuentes, el pie
         ->and($data['resultLabel'])->toBe('Favorable')
         ->and($data['verification']->code)->toMatch('/^AC-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/')
         ->and($data['qr'])->toStartWith('data:image/')
-        ->and($html)->toContain('COMERCIALIZADORA EJEMPLO S.A.S.', __('concept.binding'), 'Ley 1581 de 2012', 'Ley 527 de 1999', 'Proveedor nuevo.')
+        ->and($html)->toContain('COMERCIALIZADORA EJEMPLO S.A.S.', 'Listas vinculantes', 'Ley 1581 de 2012', 'Ley 527 de 1999', 'Proveedor nuevo.')
         ->and($html)->toContain(__('concept.verification'), $data['verification']->code)
-        ->and($html)->not->toContain('VIXOR');
+        ->and($html)->not->toContain('VIXOR')
+        ->and($html)->not->toContain('Vinculante')
+        ->and($html)->not->toContain('&#10003;</td>');
 });
 
 it('el mismo concepto conserva su código; si cambia el resultado se emite otro y el anterior queda reemplazado', function () {
