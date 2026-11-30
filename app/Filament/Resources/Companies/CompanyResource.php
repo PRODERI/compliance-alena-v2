@@ -100,13 +100,12 @@ class CompanyResource extends Resource
                             ->whereHas('roles.permissions', fn (Builder $permissions) => $permissions->where('name', Permission::ScopeAssignedCompanies->value))
                             ->orderBy('name'))
                         ->getOptionLabelFromRecordUsing(fn (User $user) => $user->fullName())
-                        ->afterStateUpdated(fn (Get $get, Set $set) => in_array($get('concept_signer_id'), (array) $get('complianceOfficers'), true)
+                        ->afterStateUpdated(fn (Get $get, Set $set, ?Company $record) => array_key_exists((string) $get('concept_signer_id'), self::signerOptions((array) $get('complianceOfficers'), $record))
                             ? null : $set('concept_signer_id', null)),
                     Select::make('concept_signer_id')->label(__('ui.forms.officers_signer'))
                         ->helperText(__('ui.forms.officers_signer_help'))
-                        ->options(fn (Get $get) => User::query()->whereIn('id', (array) $get('complianceOfficers'))->orderBy('name')->get()
-                            ->mapWithKeys(fn (User $user) => [$user->id => $user->fullName()])->all())
-                        ->disabled(fn (Get $get) => blank($get('complianceOfficers'))),
+                        ->options(fn (Get $get, ?Company $record) => self::signerOptions((array) $get('complianceOfficers'), $record))
+                        ->disabled(fn (Get $get, ?Company $record) => self::signerOptions((array) $get('complianceOfficers'), $record) === []),
                 ]),
             Section::make('Servicios contratados')->icon(Heroicon::OutlinedClipboardDocumentCheck)->aside()->columnSpanFull()
                 ->description('Tipos de servicio que la empresa puede solicitar y su tarifa.')
@@ -120,6 +119,25 @@ class CompanyResource extends Resource
                         ]),
                 ]),
         ]);
+    }
+
+    /**
+     * Quién puede firmar los conceptos: los oficiales asignados y los administradores activos del propio
+     * cliente (quienes ven las solicitudes de su empresa).
+     *
+     * @param  array<int, string>  $officers
+     * @return array<string, string>
+     */
+    private static function signerOptions(array $officers, ?Company $company): array
+    {
+        return User::query()
+            ->where(fn (Builder $query) => $query->whereIn('id', $officers)
+                ->when($company?->exists, fn (Builder $query) => $query->orWhere(fn (Builder $admins) => $admins
+                    ->where('company_id', $company?->id)
+                    ->where('is_active', true)
+                    ->whereHas('roles.permissions', fn (Builder $permissions) => $permissions->where('name', Permission::ScopeCompanyRequests->value)))))
+            ->orderBy('name')->get()
+            ->mapWithKeys(fn (User $user) => [$user->id => $user->fullName()])->all();
     }
 
     public static function table(Table $table): Table

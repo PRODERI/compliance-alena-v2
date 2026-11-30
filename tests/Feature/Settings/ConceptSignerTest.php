@@ -55,6 +55,39 @@ it('en el cliente se asignan oficiales activos y se elige quién firma los conce
         ->and($officer->assignedCompanies()->whereKey($company->id)->exists())->toBeTrue();
 });
 
+it('el administrador del propio cliente también puede firmar los conceptos, sin volverse oficial asignado', function () {
+    $company = Company::factory()->create();
+    $admin = userWithRole('Admin', $company);
+    $inactiveAdmin = userWithRole('Admin', $company);
+    $inactiveAdmin->update(['is_active' => false]);
+    $client = userWithRole('Standard', $company);
+    $otherAdmin = userWithRole('Admin');
+    $officer = userWithRole('Oficial de Cumplimiento');
+
+    actingAs(userWithRole('Root'));
+    livewire(EditCompany::class, ['record' => $company->getKey()])
+        ->assertFormFieldExists('complianceOfficers', fn (Select $field) => ! array_key_exists($admin->id, $field->getOptions()))
+        ->assertFormFieldEnabled('concept_signer_id')
+        ->assertFormFieldExists('concept_signer_id', fn (Select $field) => array_keys($field->getOptions()) === [$admin->id])
+        ->fillForm(['complianceOfficers' => [$officer->id]])
+        ->assertFormFieldExists('concept_signer_id', function (Select $field) use ($admin, $officer, $inactiveAdmin, $client, $otherAdmin) {
+            $options = array_keys($field->getOptions());
+
+            return in_array($admin->id, $options, true) && in_array($officer->id, $options, true)
+                && array_intersect([$inactiveAdmin->id, $client->id, $otherAdmin->id], $options) === [];
+        })
+        ->fillForm(['concept_signer_id' => $admin->id])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $company->refresh();
+    expect($company->concept_signer_id)->toBe($admin->id)
+        ->and($company->complianceOfficers->pluck('id')->all())->toBe([$officer->id]);
+
+    $request = ServiceRequest::factory()->for($client)->status(ServiceRequestStatus::Done)->create(['result' => 'Favorable']);
+    expect(conceptData($request)['signer']?->id)->toBe($admin->id);
+});
+
 it('el concepto lo firma el oficial activo del cliente; si no, el operador', function () {
     $company = Company::factory()->create();
     $officer = userWithRole('Oficial de Cumplimiento');
