@@ -195,6 +195,30 @@ describe('descarga de documentos', function () {
         expect($request->reads()->count())->toBe(1);
     });
 
+    it('Abrir muestra un PDF en el navegador; Descargar lo descarga', function () {
+        $client = userWithRole('Standard');
+        $request = ServiceRequest::factory()->for($client)->create();
+        Storage::disk('documents_test')->put('docs/rut.pdf', "%PDF-1.4\n%%EOF");
+        $document = $request->documents()->create(['kind' => 'rut_file', 'disk' => 'documents_test', 'path' => 'docs/rut.pdf']);
+        $storage = app(DocumentStorage::class);
+
+        actingAs($client);
+        expect(get($storage->signedUrl($document, inline: true))->assertOk()->headers->get('Content-Disposition'))->toStartWith('inline')
+            ->and(get($storage->signedUrl($document))->assertOk()->headers->get('Content-Disposition'))->toStartWith('attachment');
+
+        // "ver" va dentro de la firma: agregarlo a un enlace de descarga lo invalida.
+        get($storage->signedUrl($document).'&ver=1')->assertForbidden();
+    });
+
+    it('Abrir un archivo que no es PDF ni imagen lo descarga', function () {
+        $client = userWithRole('Standard');
+        $request = ServiceRequest::factory()->for($client)->create();
+        Storage::disk('documents_test')->put('docs/nota.html', '<html><script>alert(1)</script></html>');
+        $document = $request->documents()->create(['kind' => 'other_file', 'disk' => 'documents_test', 'path' => 'docs/nota.html']);
+
+        actingAs($client)->get(app(DocumentStorage::class)->signedUrl($document, inline: true))->assertOk()->assertDownload('nota.html');
+    });
+
     it('sin firma o de otra persona no se descarga', function () {
         $request = ServiceRequest::factory()->create();
         Storage::disk('documents_test')->put('x.pdf', 'pdf');

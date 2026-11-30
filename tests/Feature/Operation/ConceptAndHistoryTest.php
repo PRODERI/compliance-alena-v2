@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Models\Activity;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 use function Pest\Livewire\livewire;
 
 beforeEach(function () {
@@ -44,6 +45,14 @@ describe('concepto', function () {
             ->assertOk()->assertHeader('Content-Type', 'application/pdf');
 
         expect($request->reads()->count())->toBe(1);
+    });
+
+    it('Abrir muestra el concepto en el navegador y Descargar lo descarga', function () {
+        $request = doneRequest();
+        actingAs($request->user);
+
+        expect(get(ConceptController::signedUrl($request, inline: true))->assertOk()->headers->get('Content-Disposition'))->toStartWith('inline')
+            ->and(get(ConceptController::signedUrl($request))->assertOk()->headers->get('Content-Disposition'))->toStartWith('attachment');
     });
 
     it('si el Oficial cargó su concepto, se entrega ese', function () {

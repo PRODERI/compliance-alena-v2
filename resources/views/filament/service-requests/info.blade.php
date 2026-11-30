@@ -154,7 +154,7 @@
                                 <td class="alena-info-doc-file">{{ $document['file'] ?? $dash }}</td>
                                 <td class="alena-info-doc-date">{{ $document['uploaded'] ?? $dash }}</td>
                                 <td class="alena-info-doc-action">
-                                    <a href="{{ $document['url'] }}" target="_blank" rel="noopener" class="alena-report-doc-action">
+                                    <a href="{{ $document['open_url'] }}" target="_blank" rel="noopener" class="alena-report-doc-action">
                                         <x-filament::icon :icon="Heroicon::OutlinedEye" class="alena-report-doc-action-icon" />
                                         {{ __('ui.info_modal.open') }}
                                     </a>
