@@ -36,6 +36,7 @@ it('crea una solicitud desde el formulario, con los archivos en la carpeta de v1
             'name_of_the_evaluated' => 'Pedro Pérez',
             'person_type' => 'Natural',
             'counterparty' => 'Proveedor',
+            'address' => 'Calle 1 # 2-3',
             'city' => 'Cali',
             'documents.identification_document_file' => UploadedFile::fake()->create('cedula.pdf', 10, 'application/pdf'),
             'documents.rut_file' => UploadedFile::fake()->create('rut.pdf', 10, 'application/pdf'),
@@ -57,7 +58,7 @@ it('el último paso resume todo lo que se va a enviar', function () {
     livewire(CreateServiceRequest::class)
         ->fillForm([
             'type_service' => 'Debida Diligencia', 'type_document' => 'Cedula de Ciudadania', 'identification_number' => '1032456789',
-            'name_of_the_evaluated' => 'pedro pérez', 'person_type' => 'Natural', 'counterparty' => 'Proveedor', 'city' => 'Cali',
+            'name_of_the_evaluated' => 'pedro pérez', 'person_type' => 'Natural', 'counterparty' => 'Proveedor', 'address' => 'Calle 1 # 2-3', 'city' => 'Cali',
             'documents.rut_file' => UploadedFile::fake()->create('rut-pedro.pdf', 10, 'application/pdf'),
             'customer_comment' => 'Es un proveedor nuevo',
         ])
@@ -76,11 +77,33 @@ it('el formulario pide los documentos obligatorios', function () {
     livewire(CreateServiceRequest::class)
         ->fillForm([
             'type_service' => 'Debida Diligencia', 'type_document' => 'Cedula de Ciudadania', 'identification_number' => '1032456789',
-            'name_of_the_evaluated' => 'X', 'person_type' => 'Natural', 'counterparty' => 'Proveedor', 'city' => 'Cali',
+            'name_of_the_evaluated' => 'X', 'person_type' => 'Natural', 'counterparty' => 'Proveedor', 'address' => 'Calle 1 # 2-3', 'city' => 'Cali',
         ])
         ->call('create')
         ->assertHasFormErrors(['documents.rut_file' => 'required']);
 });
+
+it('el representante legal se ve y es obligatorio solo para Cliente o Proveedor persona jurídica', function (string $counterparty, string $personType, bool $shown) {
+    actingAs(userWithRole('Standard'));
+
+    $form = livewire(CreateServiceRequest::class)
+        ->fillForm(['type_service' => 'Debida Diligencia', 'person_type' => $personType, 'counterparty' => $counterparty]);
+
+    if ($shown) {
+        $form->assertFormFieldVisible('legal_representative_name')
+            ->assertFormFieldVisible('legal_representative_identification')
+            ->call('create')
+            ->assertHasFormErrors(['legal_representative_name' => 'required', 'legal_representative_identification' => 'required']);
+    } else {
+        $form->assertFormFieldHidden('legal_representative_name')
+            ->assertFormFieldHidden('legal_representative_identification');
+    }
+})->with([
+    'Proveedor jurídica' => ['Proveedor', 'Juridica', true],
+    'Cliente jurídica' => ['Cliente', 'Juridica', true],
+    'Proveedor natural' => ['Proveedor', 'Natural', false],
+    'Empleado jurídica' => ['Empleado', 'Juridica', false],
+]);
 
 it('el formulario avisa si ya hay una solicitud rechazada de esa persona en la empresa', function () {
     $client = userWithRole('Standard');
@@ -91,7 +114,7 @@ it('el formulario avisa si ya hay una solicitud rechazada de esa persona en la e
     livewire(CreateServiceRequest::class)
         ->fillForm([
             'type_service' => 'Debida Diligencia', 'type_document' => 'Cedula de Ciudadania', 'identification_number' => '1032456789',
-            'name_of_the_evaluated' => 'X', 'person_type' => 'Natural', 'counterparty' => 'Proveedor', 'city' => 'Cali',
+            'name_of_the_evaluated' => 'X', 'person_type' => 'Natural', 'counterparty' => 'Proveedor', 'address' => 'Calle 1 # 2-3', 'city' => 'Cali',
         ])
         ->call('create')
         ->assertHasFormErrors(['identification_number'])

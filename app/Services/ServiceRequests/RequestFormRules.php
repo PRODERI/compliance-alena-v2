@@ -87,6 +87,14 @@ class RequestFormRules
         return (bool) $this->activeCounterparties()->firstWhere('name', $counterparty)?->requires_detail;
     }
 
+    /** El tipo de contraparte pide el representante legal para este tipo de persona (p. ej. Cliente, jurídica). */
+    public function requiresLegalRepresentative(?string $counterparty, ?string $personType): bool
+    {
+        $personTypes = $this->activeCounterparties()->firstWhere('name', $counterparty)?->legal_representative_person_types;
+
+        return filled($personType) && in_array($personType, $personTypes ?? [], true);
+    }
+
     /**
      * Qué hace el formulario con un documento. Primero las reglas del catálogo de documentos por tipo de
      * servicio (settings.service_types y settings.requirement); después la configuración del tipo de

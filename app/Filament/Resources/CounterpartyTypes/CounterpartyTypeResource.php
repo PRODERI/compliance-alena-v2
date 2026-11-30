@@ -62,6 +62,9 @@ class CounterpartyTypeResource extends Resource
                     ->disabledOn('edit'),
                 TextInput::make('sort_order')->label('Orden')->numeric()->default(0)->minValue(0),
                 Toggle::make('is_active')->label('Activa')->default(true)->inline(false),
+                Select::make('legal_representative_person_types')->label('Pide representante legal para')->multiple()->columnSpanFull()
+                    ->options(fn () => CatalogItem::options(Catalog::PersonTypes))
+                    ->helperText('Tipos de persona para los que el cliente debe escribir el representante legal y su identificación. Vacío: no se pide.'),
             ]),
             Section::make('Documentos que se piden')->icon(Heroicon::OutlinedDocumentDuplicate)->columnSpanFull()
                 ->description('Para cada tipo de persona, qué documentos ve el cliente al crear la solicitud.')
