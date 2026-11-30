@@ -116,23 +116,67 @@ it('cuenta como atrasadas las que siguen en curso pasados los días configurados
     expect($performance->byOperator($performance->query($director))[0])->toMatchArray(['open' => 1, 'overdue' => 1]);
 });
 
-it('la pantalla muestra lo que tomaron los operadores, filtra por operador y no permite cambiar nada', function () {
+it('Rendimiento muestra los indicadores y Solicitudes la tabla, sin acciones que cambien nada', function () {
     $s = auditScenario();
 
     actingAs(userWithRole('Director de cumplimiento'));
     livewire(OperatorAudit::class)
+        ->assertSee(['Rendimiento', 'Solicitudes', 'Indicadores por operador', $s['a']->fullName(), $s['b']->fullName()])
+        ->assertDontSee($s['done']->name_of_the_evaluated)
+        ->set('tab', 'requests')
+        ->assertDontSee('Indicadores por operador')
         ->assertCanSeeTableRecords([$s['done'], $s['rejected'], $s['reset']])
         ->assertCanNotSeeTableRecords([$s['untouched']])
-        ->assertSee([$s['a']->fullName(), $s['b']->fullName(), 'Indicadores por operador'])
         ->assertActionDoesNotExist(TestAction::make('take')->table($s['reset']))
         ->assertActionDoesNotExist(TestAction::make('manage')->table($s['done']))
-        ->assertActionVisible(TestAction::make('info')->table($s['done']))
-        ->filterTable('user_operador_id', $s['a']->id)
+        ->assertActionVisible(TestAction::make('info')->table($s['done']));
+});
+
+it('los filtros de arriba valen para las dos pestañas', function () {
+    $s = auditScenario();
+
+    actingAs(userWithRole('Director de cumplimiento'));
+    livewire(OperatorAudit::class)
+        ->set('filters.user_operador_id', $s['a']->id)
+        ->assertSee($s['a']->fullName())
+        ->assertDontSee($s['b']->fullName())
+        ->set('tab', 'requests')
         ->assertCanSeeTableRecords([$s['done'], $s['rejected']])
         ->assertCanNotSeeTableRecords([$s['reset']])
-        ->filterTable('origin', 'operator')
+        ->set('filters.origin', 'operator')
         ->assertCanSeeTableRecords([$s['done']])
         ->assertCanNotSeeTableRecords([$s['rejected']]);
+});
+
+it('filtra por situación, por fecha de cierre y con los periodos rápidos', function () {
+    $s = auditScenario();
+    $performance = app(OperatorPerformance::class);
+    $ids = fn (array $filters) => $performance->applyFilters($performance->query(userWithRole('Director de cumplimiento')), $filters)->pluck('id')->all();
+    $today = now()->timezone((string) config('compliance.display_timezone'))->toDateString();
+
+    expect($ids(['situation' => 'rejected']))->toBe([$s['rejected']->id])
+        ->and($ids(['situation' => 'reset']))->toBe([$s['reset']->id])
+        ->and($ids(['date_field' => 'closed', 'from' => $today, 'until' => $today]))->toBe([$s['done']->id])
+        ->and($ids(['date_field' => 'closed', 'until' => now()->subDays(10)->toDateString()]))->toBe([])
+        ->and(OperatorPerformance::period('last_30'))->toBe([now()->timezone((string) config('compliance.display_timezone'))->subDays(29)->toDateString(), $today])
+        ->and(OperatorPerformance::period(null))->toBeNull();
+});
+
+it('filtra las atrasadas: en curso y tomadas hace más de los días configurados', function () {
+    config(['compliance.audit.overdue_days' => 2]);
+    $operator = userWithRole('Operador');
+    $old = ServiceRequest::factory()->create();
+    $recent = ServiceRequest::factory()->create();
+
+    actingAs($operator);
+    app(TakeRequest::class)->handle($operator, $old);
+    travel(3)->days();
+    app(TakeRequest::class)->handle($operator, $recent);
+
+    $performance = app(OperatorPerformance::class);
+    $query = $performance->applyFilters($performance->query(userWithRole('Director de cumplimiento')), ['situation' => 'overdue']);
+
+    expect($query->pluck('id')->all())->toBe([$old->id]);
 });
 
 it('el director lee las notas internas y la IA en el historial, pero no puede escribir notas', function () {
@@ -144,6 +188,7 @@ it('el director lee las notas internas y la IA en el historial, pero no puede es
 
     actingAs($director);
     livewire(OperatorAudit::class)
+        ->set('tab', 'requests')
         ->mountAction(TestAction::make('info')->table($request))
         ->assertMountedActionModalSee([__('ui.internal_notes.label'), 'NOTA DEL EQUIPO']);
 
@@ -160,7 +205,7 @@ it('descarga en Excel las solicitudes filtradas y los indicadores', function () 
     Excel::fake();
 
     actingAs(userWithRole('Director de cumplimiento'));
-    livewire(OperatorAudit::class)->callAction(TestAction::make('export')->table());
+    livewire(OperatorAudit::class)->callAction('export');
 
     Excel::assertDownloaded('Auditoria_operadores_'.now()->timezone((string) config('compliance.display_timezone'))->format('d-m-Y-His').'.xlsx', function (OperatorAuditReport $export) use ($s) {
         [$requests, $indicators] = $export->sheets();
