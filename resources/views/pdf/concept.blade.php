@@ -160,7 +160,7 @@
             @if ($signer)
                 <div class="box">
                     <div class="name">{{ $signer->fullName() }}</div>
-                    <div class="info">@if (filled($signer->profile?->workstation)){{ $signer->profile->workstation }} · @endif{{ __('concept.signer_role') }}</div>
+                    <div class="info">{{ __('concept.signer_role') }}</div>
                     <div class="info">{{ $signer->email }}</div>
                     <div class="line"></div>
                     <span class="badge">&#10003; {{ __('concept.signed_badge') }}</span>

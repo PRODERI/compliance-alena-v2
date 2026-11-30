@@ -322,7 +322,7 @@ return [
         'officers' => 'Quiénes acompañan a este cliente y quién firma sus conceptos.',
         'officers_assigned' => 'Oficiales asignados',
         'officers_signer' => 'Firma los conceptos',
-        'officers_signer_help' => 'Su nombre, cargo y correo salen en el recuadro de firma electrónica del concepto en PDF. Si no hay firmante o está inactivo, firma el operador que cerró la solicitud.',
+        'officers_signer_help' => 'Su nombre y correo salen en el recuadro de firma electrónica del concepto en PDF. Si no hay firmante o está inactivo, firma el operador que cerró la solicitud.',
         'company_terms' => 'Lo acordado para facturar y pagar.',
         'user' => 'Quién es, con qué correo entra y qué puede hacer según su rol.',
         'user_contact' => 'Para que el equipo sepa cómo ubicarlo.',
