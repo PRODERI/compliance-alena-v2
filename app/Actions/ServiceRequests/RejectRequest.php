@@ -7,8 +7,8 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 
 /**
- * Rechazar una solicitud pendiente con su motivo (v1: "Rechazar solicitud"). Queda a nombre de quien la rechazó:
- * la ve en su bandeja En proceso mientras el cliente la corrige y, al corregirla, vuelve a él.
+ * Rechazar con su motivo una solicitud que el operador ya tomó (v1: "Rechazar solicitud", que se hacía sin tomarla).
+ * Sigue a su nombre: la ve en su bandeja En proceso mientras el cliente la corrige y, al corregirla, vuelve a él.
  */
 class RejectRequest extends Operation
 {

@@ -41,6 +41,22 @@ it('Sin asignar muestra pendientes y rechazadas sin operador, y deja tomarlas', 
     expect($pending->fresh()?->user_operador_id)->toBe($operator->id);
 });
 
+it('se rechaza desde En proceso, después de tomarla; en Sin asignar no aparece', function () {
+    $operator = userWithRole('Operador');
+    $pending = ServiceRequest::factory()->create();
+    $mine = ServiceRequest::factory()->status(ServiceRequestStatus::InProcess)->create(['user_operador_id' => $operator->id]);
+
+    actingAs($operator);
+    livewire(ListUnattendedRequests::class)->assertActionDoesNotExist(TestAction::make('reject')->table($pending));
+
+    livewire(ListInProcessRequests::class)
+        ->callAction(TestAction::make('reject')->table($mine), ['reason' => 'Falta el RUT'])
+        ->assertHasNoFormErrors();
+
+    expect($mine->fresh()?->status)->toBe(ServiceRequestStatus::Rejected)
+        ->and($mine->fresh()?->user_operador_id)->toBe($operator->id);
+});
+
 it('Sin asignar separa pendientes y rechazadas en pestañas, y el menú cuenta solo las pendientes', function () {
     $pending = ServiceRequest::factory()->count(2)->create();
     $rejected = ServiceRequest::factory()->status(ServiceRequestStatus::Rejected)->create();

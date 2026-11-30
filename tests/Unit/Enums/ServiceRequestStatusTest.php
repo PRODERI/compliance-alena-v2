@@ -6,7 +6,7 @@ it('permite el flujo normal de v1', function (Status $from, Status $to) {
     expect($from->canTransitionTo($to))->toBeTrue();
 })->with([
     'tomar' => [Status::Pending, Status::InProcess],
-    'rechazar' => [Status::Pending, Status::Rejected],
+    'rechazar después de tomarla' => [Status::InProcess, Status::Rejected],
     'cancela el cliente' => [Status::Pending, Status::CancelledByClient],
     'cancela el operador' => [Status::InProcess, Status::Cancelled],
     'cerrar' => [Status::InProcess, Status::Done],
@@ -23,7 +23,8 @@ it('bloquea las transiciones que v1 no tenía', function (Status $from, Status $
     'intensificar sin tomar' => [Status::Pending, Status::Intensified],
     'reabrir realizada' => [Status::Done, Status::InProcess],
     'cliente cancela en proceso' => [Status::InProcess, Status::CancelledByClient],
-    'rechazar en proceso' => [Status::InProcess, Status::Rejected],
+    'rechazar sin tomarla' => [Status::Pending, Status::Rejected],
+    'rechazar intensificada' => [Status::Intensified, Status::Rejected],
     'quedarse en pendiente' => [Status::Pending, Status::Pending],
 ]);
 

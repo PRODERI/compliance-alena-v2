@@ -47,7 +47,6 @@ class UnattendedRequestResource extends OperatorInbox
                 ActionGroup::make([
                     RequestActions::info(),
                     RequestActions::tracking(),
-                    OperatorActions::reject(),
                     OperatorActions::cancel(),
                     OperatorActions::reset(),
                 ]),
