@@ -27,8 +27,10 @@ class ServiceRequestTimeline
 
     /**
      * Con $viewer, si no tiene el permiso de operador quita los eventos internos y cambia el nombre de quien
-     * actuó por "Equipo de análisis" cuando no es de su empresa. Sin $withHistoryOnly se quitan además los eventos
-     * que solo se muestran en Historial de solicitudes (p. ej. los recordatorios enviados al cliente).
+     * actuó por "Equipo de análisis" cuando no es de su empresa. Sin $withHistoryOnly (el Seguimiento) se quitan
+     * además los eventos que solo se muestran en Historial de solicitudes (p. ej. los recordatorios enviados al
+     * cliente) y, para cualquiera que lo abra, el nombre de quien no es de la empresa del cliente: el operador no
+     * se nombra en el Seguimiento. Historial de solicitudes sí muestra al equipo quién hizo qué.
      *
      * @return list<array{date: CarbonInterface, title: string, detail: ?string, user: ?string, kind: string, inferred: bool, approximate: bool, company_id: ?string}>
      */
@@ -45,17 +47,29 @@ class ServiceRequestTimeline
 
         if (! $withHistoryOnly) {
             $events = array_values(array_filter($events, fn (array $event) => ! in_array($event['kind'], self::HISTORY_ONLY_KINDS, true)));
+            $events = $this->withTeamName($events, $request->user?->company_id);
         }
 
         if ($viewer !== null && ! $viewer->checkPermissionTo(Permission::OperatorService->value)) {
             $events = array_values(array_filter($events, fn (array $event) => ! in_array($event['kind'], self::INTERNAL_KINDS, true)));
             // Al cliente no se le muestran los nombres del equipo interno, solo los de su propia empresa.
-            $events = array_map(fn (array $event) => $event['user'] !== null && $event['company_id'] !== $viewer->company_id
-                ? [...$event, 'user' => __('ui.tracking.team')]
-                : $event, $events);
+            $events = $this->withTeamName($events, $viewer->company_id);
         }
 
         return $events;
+    }
+
+    /**
+     * Cambia por "Equipo de análisis" el nombre de quien actuó si no es de la empresa dada.
+     *
+     * @param  list<array{date: CarbonInterface, title: string, detail: ?string, user: ?string, kind: string, inferred: bool, approximate: bool, company_id: ?string}>  $events
+     * @return list<array{date: CarbonInterface, title: string, detail: ?string, user: ?string, kind: string, inferred: bool, approximate: bool, company_id: ?string}>
+     */
+    private function withTeamName(array $events, ?string $companyId): array
+    {
+        return array_map(fn (array $event) => $event['user'] !== null && $event['company_id'] !== $companyId
+            ? [...$event, 'user' => __('ui.tracking.team')]
+            : $event, $events);
     }
 
     /**
