@@ -5,6 +5,8 @@
 
 <div
     class="alena-assistant"
+    {{-- Fuera de x-data: si x-data cambia entre renders, Alpine reinicia el componente y el chat se cierra. --}}
+    data-closes-in-ms="{{ $closesInMs ?? '' }}"
     x-data="{
         open: false,
         nudge: false,
@@ -19,7 +21,8 @@
             this.closeTimer = setTimeout(() => { if (! this.pending) $wire.closeIdle(); else this.armClose(60000); }, ms);
         },
         init() {
-            this.armClose(@js($closesInMs));
+            const closesInMs = this.$el.dataset.closesInMs;
+            this.armClose(closesInMs ? Number(closesInMs) : null);
             const cfg = @js($nudge);
             new MutationObserver(() => this.scroll()).observe(this.$refs.messages, { childList: true, subtree: true, characterData: true });
             new MutationObserver(() => this.receive()).observe(this.$refs.incoming, { childList: true, subtree: true, characterData: true });

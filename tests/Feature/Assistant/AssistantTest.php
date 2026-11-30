@@ -313,3 +313,16 @@ it('la tarea programada cierra las conversaciones abandonadas y deja las activas
         ->and($idle->messages()->count())->toBe(1)
         ->and($active->fresh()?->isClosed())->toBeFalse();
 });
+
+it('el tiempo de cierre va fuera de x-data para que el chat no se cierre al terminar de responder', function () {
+    $user = userWithRole('Standard');
+    actingAs($user);
+    $conversation = Conversation::create(['user_id' => $user->id]);
+    $conversation->messages()->create(['role' => Message::USER, 'content' => 'Hola']);
+    session()->put('assistant.conversation_id', $conversation->id);
+
+    $html = livewire(AssistantWidget::class)->html();
+
+    expect($html)->toMatch('/data-closes-in-ms="\d+"/')
+        ->and($html)->toContain('this.$el.dataset.closesInMs');
+});
