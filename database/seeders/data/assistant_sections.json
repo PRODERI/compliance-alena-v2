@@ -2,7 +2,13 @@
   {
     "title": "Moverse por la plataforma",
     "permission": null,
-    "body": "- El menú de la izquierda agrupa las opciones; solo aparecen las que el usuario puede usar.\n- El Escritorio muestra un saludo, accesos rápidos y el semáforo de las consultas del mes.\n- En cada lista hay un buscador, filtros (ícono de embudo) y el botón para crear, en la barra de la tabla junto al buscador.\n- Las acciones de cada fila están en el botón de tres puntos al final de la fila.\n- Arriba a la derecha está el menú del usuario: Perfil y Cerrar sesión."
+    "body": "- El menú de la izquierda agrupa las opciones; solo aparecen las que el usuario puede usar.\n- El Escritorio muestra un saludo, accesos rápidos y el semáforo de las consultas del mes.\n- En cada lista hay un buscador, filtros (ícono de embudo) y el botón para crear, en la barra de la tabla junto al buscador.\n- Las acciones de cada fila están en el botón de tres puntos al final de la fila.\n- Arriba a la derecha está el menú del usuario: Perfil y Cerrar sesión.",
+    "videos": [
+      {
+        "title": "Tu primer ingreso",
+        "path": "videos/guias/01-primer-ingreso.mp4"
+      }
+    ]
   },
   {
     "title": "Mi perfil y la verificación en dos pasos",
@@ -12,17 +18,43 @@
   {
     "title": "Pedir una consulta (nueva solicitud)",
     "permission": "service.requests",
-    "body": "1. Menú → Debida Diligencia → Solicitudes.\n2. Botón \"Nueva solicitud\" en la barra de la tabla.\n3. Completa los pasos del asistente: servicio (Debida Diligencia o Intensificada), datos del evaluado (tipo de persona, tipo y número de documento, nombre, relación con la empresa), miembros adicionales si es una empresa, documentos que se piden según la relación, y comentarios.\n4. Revisa el resumen y confirma.\nLa solicitud queda Pendiente hasta que un analista la tome. Llega un correo cuando cambia de estado."
+    "body": "1. Menú → Debida Diligencia → Solicitudes.\n2. Botón \"Nueva solicitud\" en la barra de la tabla.\n3. Completa los pasos del asistente: servicio (Debida Diligencia o Intensificada), datos del evaluado (tipo de persona, tipo y número de documento, nombre, relación con la empresa), miembros adicionales si es una empresa, documentos que se piden según la relación, y comentarios.\n4. Revisa el resumen y confirma.\nLa solicitud queda Pendiente hasta que un analista la tome. Llega un correo cuando cambia de estado.",
+    "videos": [
+      {
+        "title": "Pedir una debida diligencia",
+        "path": "videos/guias/02-pedir-debida-diligencia.mp4"
+      }
+    ]
   },
   {
     "title": "Ver mis solicitudes, su seguimiento y descargar informes",
     "permission": "service.requests",
-    "body": "- Menú → Debida Diligencia → Solicitudes. Las pestañas de arriba filtran por estado: Pendientes, En proceso, Intensificadas, Realizadas, Rechazadas y Canceladas.\n- En cada fila, botón de tres puntos:\n  - Información: los datos que se enviaron y los documentos cargados.\n  - Seguimiento: en qué paso va (Recibida, En análisis, Lista) y todo lo que ha pasado, en orden.\n  - Informes (cuando está Realizada): el resultado con su color, si la persona es PEP, las observaciones del analista y los botones para descargar el concepto en PDF y el informe de resultado.\n- Vigencia indica si el resultado sigue vigente o ya conviene volver a consultar."
+    "body": "- Menú → Debida Diligencia → Solicitudes. Las pestañas de arriba filtran por estado: Pendientes, En proceso, Intensificadas, Realizadas, Rechazadas y Canceladas.\n- En cada fila, botón de tres puntos:\n  - Información: los datos que se enviaron y los documentos cargados.\n  - Seguimiento: en qué paso va (Recibida, En análisis, Lista) y todo lo que ha pasado, en orden.\n  - Informes (cuando está Realizada): el resultado con su color, si la persona es PEP, las observaciones del analista y los botones para descargar el concepto en PDF y el informe de resultado.\n- Vigencia indica si el resultado sigue vigente o ya conviene volver a consultar.",
+    "videos": [
+      {
+        "title": "Seguir tus solicitudes",
+        "path": "videos/guias/03-seguir-solicitudes.mp4"
+      },
+      {
+        "title": "Descargar el concepto y verificarlo",
+        "path": "videos/guias/04-descargar-concepto.mp4"
+      },
+      {
+        "title": "Corregir una solicitud rechazada",
+        "path": "videos/guias/05-corregir-rechazada.mp4"
+      }
+    ]
   },
   {
     "title": "Debida Diligencia Intensificada: documentos adicionales",
     "permission": "service.requests",
-    "body": "- Si una solicitud pasa a Intensificada, el analista puede pedir documentos adicionales.\n- Llega un correo y en la solicitud aparece qué documentos se piden.\n- Para cargarlos: Solicitudes → la fila de la solicitud → botón de tres puntos → cargar documentos adicionales. Al cargarlos, el analista continúa."
+    "body": "- Si una solicitud pasa a Intensificada, el analista puede pedir documentos adicionales.\n- Llega un correo y en la solicitud aparece qué documentos se piden.\n- Para cargarlos: Solicitudes → la fila de la solicitud → botón de tres puntos → cargar documentos adicionales. Al cargarlos, el analista continúa.",
+    "videos": [
+      {
+        "title": "Adjuntar documentos de la DDI",
+        "path": "videos/guias/06-documentos-ddi.mp4"
+      }
+    ]
   },
   {
     "title": "Usuarios de mi empresa",
@@ -62,7 +94,13 @@
   {
     "title": "Soporte: pedir ayuda con un ticket",
     "permission": null,
-    "body": "1. Menú → Soporte → Mis tickets → \"Nuevo ticket\" (barra de la tabla).\n2. Elige la categoría, escribe el asunto y describe el problema (mínimo 20 caracteres).\n3. Puedes adjuntar archivos, tomar una captura de pantalla, grabar un video corto de la pantalla o usar la cámara del celular.\n4. El equipo responde en el mismo ticket y llega un correo. Cuando lo marquen como resuelto, puedes responder para reabrirlo o calificar la atención."
+    "body": "1. Menú → Soporte → Mis tickets → \"Nuevo ticket\" (barra de la tabla).\n2. Elige la categoría, escribe el asunto y describe el problema (mínimo 20 caracteres).\n3. Puedes adjuntar archivos, tomar una captura de pantalla, grabar un video corto de la pantalla o usar la cámara del celular.\n4. El equipo responde en el mismo ticket y llega un correo. Cuando lo marquen como resuelto, puedes responder para reabrirlo o calificar la atención.",
+    "videos": [
+      {
+        "title": "Pedir ayuda con un ticket",
+        "path": "videos/guias/07-pedir-ayuda.mp4"
+      }
+    ]
   },
   {
     "title": "Atender tickets de soporte",

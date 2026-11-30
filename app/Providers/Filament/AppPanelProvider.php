@@ -4,9 +4,8 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Login;
 use App\Filament\Auth\RequestPasswordReset;
-use App\Filament\NavigationGroup as AppNavigationGroup;
-use Filament\Navigation\NavigationGroup;
 use App\Filament\Auth\ResetPassword;
+use App\Filament\NavigationGroup as AppNavigationGroup;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Services\Assistant\AssistantService;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -14,6 +13,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;

@@ -11,6 +11,7 @@ use App\Models\User;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -95,6 +96,13 @@ class SectionResource extends Resource
                 ->options(self::permissionOptions())->placeholder(__('assistant.sections.everyone'))->searchable(),
             Textarea::make('body')->label(__('assistant.sections.body'))->helperText(__('assistant.sections.body_help'))
                 ->required()->rows(12)->maxLength(10000)->columnSpanFull(),
+            Repeater::make('videos')->label(__('assistant.sections.videos'))->helperText(__('assistant.sections.videos_help'))
+                ->schema([
+                    TextInput::make('title')->label(__('assistant.sections.video_title'))->required()->maxLength(120),
+                    Select::make('path')->label(__('assistant.sections.video_file'))->options(fn () => Section::videoOptions())->required()
+                        ->in(fn () => array_keys(Section::videoOptions())),
+                ])
+                ->columns(2)->defaultItems(0)->addActionLabel(__('assistant.sections.add_video'))->reorderable()->columnSpanFull(),
             TextInput::make('sort_order')->label(__('assistant.sections.sort_order'))->numeric()->default(100)->minValue(0),
             Toggle::make('is_active')->label(__('assistant.sections.is_active'))->default(true)->inline(false),
         ]);
@@ -111,6 +119,8 @@ class SectionResource extends Resource
                 TextColumn::make('permission')->label(__('assistant.sections.permission'))->badge()->color('gray')
                     ->formatStateUsing(fn (?string $state) => self::permissionOptions()[$state] ?? $state)
                     ->placeholder(__('assistant.sections.everyone')),
+                TextColumn::make('videos')->label(__('assistant.sections.videos'))->badge()->color('info')
+                    ->state(fn (Section $record) => trans_choice('assistant.sections.videos_count', count($record->guideVideos()), ['count' => count($record->guideVideos())])),
                 TextColumn::make('is_active')->label(__('assistant.sections.is_active'))->badge()
                     ->formatStateUsing(fn (bool $state) => $state ? __('ui.companies.active') : __('ui.companies.inactive'))
                     ->color(fn (bool $state) => $state ? 'success' : 'gray'),

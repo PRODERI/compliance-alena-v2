@@ -26,6 +26,8 @@ TXT,
         'client' => 'Es usuario de un cliente.',
         'manual_heading' => '## Lo que esta persona puede hacer en la plataforma',
         'no_manual' => 'No hay secciones del manual para sus permisos.',
+        'videos_heading' => 'Videos guía de esta sección:',
+        'videos_rule' => '- Si un video guía de las secciones anteriores muestra justo lo que pregunta, recomiéndalo poniendo su marcador exacto (por ejemplo [[video:02-pedir-debida-diligencia]]) en una línea aparte al final de la respuesta. Máximo un video por respuesta y nunca inventes marcadores.',
         'rules' => <<<'TXT'
 ## Reglas
 - Responde solo sobre cómo usar la plataforma y solo sobre las funciones de la sección anterior. Si preguntan por algo que esta persona no tiene, dile con amabilidad que no está disponible con su usuario y que puede pedírselo al administrador de su empresa.
@@ -113,6 +115,13 @@ TXT,
         'everyone' => 'Todos los usuarios',
         'sort_order' => 'Orden',
         'is_active' => 'Activa',
+        'videos' => 'Videos guía',
+        'videos_help' => 'El asistente los recomienda cuando responden la pregunta y se ven dentro del chat. Los archivos .mp4 van en public/videos/guias.',
+        'video_title' => 'Título del video',
+        'video_file' => 'Archivo',
+        'add_video' => 'Agregar video',
+        'videos_count' => '{0} Sin videos|{1} 1 video|[2,*] :count videos',
+        'video_caption' => 'Video guía: :title',
     ],
 
     'conversations' => [

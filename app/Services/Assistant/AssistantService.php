@@ -32,9 +32,11 @@ class AssistantService
     public function instructionsFor(User $user): string
     {
         $roles = $user->roles->pluck('title')->filter()->implode(', ');
-        $manual = Section::visibleTo($user)
-            ->map(fn (Section $section) => "### {$section->title}\n".trim($section->body))
+        $sections = Section::visibleTo($user);
+        $manual = $sections
+            ->map(fn (Section $section) => "### {$section->title}\n".trim($section->body).$this->videoLines($section))
             ->implode("\n\n");
+        $hasVideos = $sections->contains(fn (Section $section) => $section->guideVideos() !== []);
 
         return implode("\n\n", [
             trim((string) Setting::get('system_prompt')),
@@ -44,8 +46,15 @@ class AssistantService
                 'kind' => $user->company?->is_internal ? __('assistant.prompt.internal') : __('assistant.prompt.client'),
             ]),
             __('assistant.prompt.manual_heading')."\n\n".($manual !== '' ? $manual : __('assistant.prompt.no_manual')),
-            __('assistant.prompt.rules'),
+            __('assistant.prompt.rules').($hasVideos ? "\n".__('assistant.prompt.videos_rule') : ''),
         ]);
+    }
+
+    private function videoLines(Section $section): string
+    {
+        $lines = collect($section->guideVideos())->map(fn (array $video, string $key) => "- {$video['title']}: [[video:{$key}]]");
+
+        return $lines->isEmpty() ? '' : "\n".__('assistant.prompt.videos_heading')."\n".$lines->implode("\n");
     }
 
     /**
