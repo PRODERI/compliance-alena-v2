@@ -92,7 +92,7 @@
             @endif
             @if ($showInternalNotes ?? false)
                 <div class="alena-info-comments-full">
-                    <p class="alena-report-caption">{{ __('ui.internal_notes.label') }} · {{ __('ui.internal_notes.help') }}</p>
+                    <p class="alena-report-caption">{{ __('ui.internal_notes.label') }}</p>
                     <p @class(['alena-info-text', 'alena-info-empty' => blank($request->operador_comment)])>{{ filled($request->operador_comment) ? $request->operador_comment : __('ui.info_modal.none') }}</p>
                 </div>
             @endif
