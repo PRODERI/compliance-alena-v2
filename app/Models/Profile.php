@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'workstation', 'department', 'mobile', 'signature_path'])]
+#[Fillable(['user_id', 'workstation', 'department', 'mobile'])]
 class Profile extends Model
 {
     use HasUuids;

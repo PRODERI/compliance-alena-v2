@@ -4,11 +4,8 @@ use App\Enums\ServiceRequestStatus;
 use App\Filament\Resources\Companies\Pages\EditCompany;
 use App\Models\Company;
 use App\Models\ServiceRequest;
-use App\Models\User;
 use App\Services\ConceptPdf;
 use Filament\Forms\Components\Select;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 
 use function Pest\Laravel\actingAs;
@@ -16,17 +13,7 @@ use function Pest\Livewire\livewire;
 
 beforeEach(function () {
     seedConfiguration();
-    Storage::fake(config('compliance.signatures.disk'));
 });
-
-/** Firma cargada en el perfil del usuario. */
-function withSignature(User $user): User
-{
-    $path = UploadedFile::fake()->image('firma.png', 120, 40)->store('signatures', config('compliance.signatures.disk'));
-    $user->profile()->updateOrCreate([], ['signature_path' => $path]);
-
-    return $user->refresh();
-}
 
 /**
  * Datos con los que se arma el concepto en PDF (sin leer el PDF).
@@ -68,10 +55,10 @@ it('en el cliente se asignan oficiales activos y se elige quién firma los conce
         ->and($officer->assignedCompanies()->whereKey($company->id)->exists())->toBeTrue();
 });
 
-it('el concepto lo firma el oficial del cliente si tiene firma; si no, el operador', function () {
+it('el concepto lo firma el oficial activo del cliente; si no, el operador', function () {
     $company = Company::factory()->create();
-    $officer = withSignature(userWithRole('Oficial de Cumplimiento'));
-    $operator = withSignature(userWithRole('Operador'));
+    $officer = userWithRole('Oficial de Cumplimiento');
+    $operator = userWithRole('Operador');
     $company->complianceOfficers()->attach($officer);
 
     $request = ServiceRequest::factory()->for(userWithRole('Standard', $company))->status(ServiceRequestStatus::Done)
@@ -80,12 +67,31 @@ it('el concepto lo firma el oficial del cliente si tiene firma; si no, el operad
     // Sin firmante elegido: firma el operador, como en v1.
     expect(conceptData($request)['signer']?->id)->toBe($operator->id);
 
+    // No hace falta una firma cargada en el perfil: el concepto lleva un recuadro de firma electrónica.
     $company->update(['concept_signer_id' => $officer->id]);
     $data = conceptData($request->fresh());
     expect($data['signer']?->id)->toBe($officer->id)
-        ->and($data['signature'])->toStartWith('data:image/');
+        ->and($data)->not->toHaveKey('signature');
 
-    // Si el oficial no tiene firma cargada o está inactivo, vuelve a firmar el operador.
-    $officer->profile()->update(['signature_path' => null]);
+    // Si el oficial está inactivo, vuelve a firmar el operador.
+    $officer->update(['is_active' => false]);
     expect(conceptData($request->fresh())['signer']?->id)->toBe($operator->id);
+});
+
+it('el recuadro de firma muestra los datos del firmante y el código de verificación', function () {
+    $company = Company::factory()->create();
+    $officer = userWithRole('Oficial de Cumplimiento');
+    $officer->profile()->updateOrCreate([], ['workstation' => 'Gerente']);
+    $company->complianceOfficers()->attach($officer);
+    $company->update(['concept_signer_id' => $officer->id]);
+
+    $request = ServiceRequest::factory()->for(userWithRole('Standard', $company))->status(ServiceRequestStatus::Done)
+        ->create(['result' => 'Favorable']);
+    $data = conceptData($request);
+
+    expect(view('pdf.concept', $data)->render())->toContain(e($officer->fullName()))
+        ->toContain('Gerente · '.__('concept.signer_role'))
+        ->toContain(e($officer->email))
+        ->toContain(__('concept.signed_badge'))
+        ->toContain($data['verification']->code);
 });

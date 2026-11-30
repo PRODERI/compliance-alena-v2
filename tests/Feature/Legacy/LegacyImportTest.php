@@ -39,7 +39,7 @@ it('conserva la contraseña y asigna los roles por nombre', function () {
 
     expect($operator?->hasRole('Operador'))->toBeTrue()
         ->and(DB::table('users')->where('id', 'u-operador')->value('password'))->toStartWith('$2y$12$hashdeprueba')
-        ->and($operator?->profile?->signature_path)->toBe('signatures/f.png')
+        ->and($operator?->profile?->workstation)->toBe('ANALISTA')
         ->and($operator?->assignedCompanies()->pluck('companies.id')->all())->toBe(['c-cliente']);
 });
 

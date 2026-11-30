@@ -2,11 +2,8 @@
 
 namespace App\Filament\Pages\Auth;
 
-use App\Enums\Permission;
 use App\Filament\Support\PasswordRequirements;
-use App\Models\User;
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
@@ -16,7 +13,7 @@ use Filament\Support\Enums\Alignment;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Perfil propio (v1: User\ProfileController), ordenado en bloques: datos personales, contacto y firma,
+ * Perfil propio (v1: User\ProfileController), ordenado en bloques: datos personales, contacto
  * y contraseña. El correo es el usuario para entrar: lo ve, pero solo lo cambia quien administra usuarios.
  */
 class EditProfile extends BaseEditProfile
@@ -42,12 +39,6 @@ class EditProfile extends BaseEditProfile
                     TextInput::make('mobile')->label('Teléfono celular')->tel()
                         ->regex(config('compliance.mobile_pattern'))
                         ->validationMessages(['regex' => 'Escriba un celular de 10 dígitos, con indicativo opcional.']),
-                    FileUpload::make('signature_path')->label('Firma')->columnSpanFull()
-                        ->helperText('Imagen de su firma para el concepto en PDF. PNG o JPG, máximo 2 MB.')
-                        ->image()->acceptedFileTypes(['image/png', 'image/jpeg'])->maxSize(2048)
-                        ->disk(config('compliance.signatures.disk'))
-                        ->directory(config('compliance.signatures.directory'))
-                        ->visible(fn () => $this->user()->checkPermissionTo(Permission::OperatorService->value)),
                 ]),
             Section::make(__('ui.profile.password'))->description(__('ui.profile.password_help'))
                 ->icon(Heroicon::OutlinedKey)->aside()->columns(2)->schema([
@@ -103,11 +94,5 @@ class EditProfile extends BaseEditProfile
         unset($data['email']);
 
         return $data;
-    }
-
-    private function user(): User
-    {
-        /** @var User */
-        return $this->getUser();
     }
 }
