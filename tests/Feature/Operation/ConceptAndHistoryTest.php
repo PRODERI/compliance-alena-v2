@@ -74,7 +74,7 @@ describe('historial', function () {
         $operator = userWithRole('Operador');
         $request = app(SaveServiceRequest::class)->handle($client, [
             'type_service' => 'Debida Diligencia', 'type_document' => 'Cedula de Ciudadania', 'identification_number' => '1032456789',
-            'name_of_the_evaluated' => 'Ana', 'person_type' => 'Natural', 'counterparty' => 'Proveedor', 'city' => 'Cali',
+            'name_of_the_evaluated' => 'Ana', 'person_type' => 'Natural', 'counterparty' => 'Proveedor', 'address' => 'Calle 1 # 2-3', 'city' => 'Cali',
             'documents' => ['identification_document_file' => 'a.pdf', 'rut_file' => 'b.pdf', 'knowledge_format_file' => 'c.pdf'],
         ]);
 

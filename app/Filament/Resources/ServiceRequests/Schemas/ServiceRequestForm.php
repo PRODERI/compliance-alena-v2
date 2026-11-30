@@ -18,6 +18,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Callout;
+use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
@@ -106,6 +107,9 @@ class ServiceRequestForm
             'personType' => CatalogItem::labelFor(Catalog::PersonTypes, $get('person_type')),
             'counterparty' => $counterparty,
             'contact' => [
+                ...(self::rules()->requiresLegalRepresentative($get('counterparty'), $get('person_type')) ? [
+                    __('ui.steps.review.legal_representative') => implode(' · ', array_filter([$get('legal_representative_name'), $get('legal_representative_identification')])),
+                ] : []),
                 __('ui.steps.review.city') => $get('city'),
                 __('ui.steps.review.workstation') => $get('workstation'),
                 __('ui.steps.review.phones') => implode(' · ', array_filter([$get('phone_1'), $get('phone_2')])),
@@ -128,39 +132,64 @@ class ServiceRequestForm
         return [
             Section::make('Servicio')->columnSpanFull()->schema([
                 Select::make('type_service')->label('Tipo de servicio')->required()->live()
+                    ->helperText('Servicios que su empresa tiene contratados.')
                     ->options(fn (?ServiceRequest $record) => self::rules()->serviceTypeOptions(self::owner($record)))
                     ->afterStateUpdated(fn (callable $set) => $set('counterparty', null)),
             ]),
-            Section::make('Datos del evaluado')->columnSpanFull()->columns(3)
+            Section::make('Datos del evaluado')->columnSpanFull()
                 ->visible(fn (Get $get) => filled($get('type_service')))
                 ->schema([
-                    Select::make('type_document')->label('Tipo de documento')->required()->live()
-                        ->options(fn () => CatalogItem::options(Catalog::DocumentTypes)),
-                    TextInput::make('identification_number')->label('Número de identificación')->required()
-                        ->helperText(fn (Get $get) => self::identificationHint($get('type_document')))
-                        ->rules(fn (Get $get, ?ServiceRequest $record) => [
-                            ...self::identificationRules($get('type_document')),
-                            function (string $attribute, mixed $value, Closure $fail) use ($get, $record) {
-                                if ($existing = self::rules()->openDuplicate(self::owner($record), $get('type_document'), (string) $value, $record?->id)) {
-                                    $fail(self::rules()->duplicateMessage($existing));
-                                }
-                            },
-                        ])
-                        ->validationMessages(['regex' => 'Solo números, sin puntos, guiones ni espacios.']),
-                    TextInput::make('name_of_the_evaluated')->label('Nombre o razón social')->required()->maxLength(255),
-                    Select::make('person_type')->label('Tipo de persona')->required()->live()
-                        ->options(fn () => CatalogItem::options(Catalog::PersonTypes)),
-                    Select::make('counterparty')->label('Contraparte')->required()->live()->searchable()
-                        ->helperText('Relación comercial con la persona o entidad a verificar.')
-                        ->options(fn (Get $get, ?ServiceRequest $record) => self::rules()->counterpartyOptions(self::owner($record), $get('type_service'))),
-                    TextInput::make('counterparty_detail')->label('¿Cuál?')->required()->maxLength(100)
-                        ->visible(fn (Get $get) => self::rules()->counterpartyRequiresDetail($get('counterparty'))),
-                    TextInput::make('workstation')->label('Cargo')->maxLength(100)
-                        ->helperText('Cargo que ocupa u ocupará la persona (opcional).'),
-                    TextInput::make('phone_1')->label('Teléfono 1')->tel()->maxLength(50),
-                    TextInput::make('phone_2')->label('Teléfono 2')->tel()->maxLength(50),
-                    TextInput::make('address')->label('Dirección')->maxLength(255),
-                    TextInput::make('city')->label('Ciudad')->required()->maxLength(255),
+                    Fieldset::make('Identificación')->columns(3)->schema([
+                        Select::make('person_type')->label('Tipo de persona')->required()->live()
+                            ->helperText('Natural si es una persona; jurídica si es una empresa o entidad.')
+                            ->options(fn () => CatalogItem::options(Catalog::PersonTypes)),
+                        Select::make('type_document')->label('Tipo de documento')->required()->live()
+                            ->helperText('Documento con el que se identifica la persona o empresa.')
+                            ->options(fn () => CatalogItem::options(Catalog::DocumentTypes)),
+                        TextInput::make('identification_number')->label('Número de identificación')->required()
+                            ->helperText(fn (Get $get) => self::identificationHint($get('type_document')) ?? 'Sin puntos, guiones ni espacios.')
+                            ->rules(fn (Get $get, ?ServiceRequest $record) => [
+                                ...self::identificationRules($get('type_document')),
+                                function (string $attribute, mixed $value, Closure $fail) use ($get, $record) {
+                                    if ($existing = self::rules()->openDuplicate(self::owner($record), $get('type_document'), (string) $value, $record?->id)) {
+                                        $fail(self::rules()->duplicateMessage($existing));
+                                    }
+                                },
+                            ])
+                            ->validationMessages(['regex' => 'Solo números, sin puntos, guiones ni espacios.']),
+                        TextInput::make('name_of_the_evaluated')->label('Nombre o razón social')->required()->maxLength(255)->columnSpanFull()
+                            ->helperText('Tal como aparece en el documento de identidad o en el RUT.'),
+                    ]),
+                    Fieldset::make('Relación con su empresa')->columns(3)->schema([
+                        Select::make('counterparty')->label('Contraparte')->required()->live()->searchable()
+                            ->helperText('Relación comercial con la persona o entidad a verificar.')
+                            ->options(fn (Get $get, ?ServiceRequest $record) => self::rules()->counterpartyOptions(self::owner($record), $get('type_service'))),
+                        TextInput::make('counterparty_detail')->label('¿Cuál?')->required()->maxLength(100)
+                            ->helperText('Describa la relación, por ejemplo: arrendador.')
+                            ->visible(fn (Get $get) => self::rules()->counterpartyRequiresDetail($get('counterparty'))),
+                        TextInput::make('workstation')->label('Cargo')->maxLength(100)
+                            ->helperText('Cargo que ocupa u ocupará la persona (opcional).'),
+                    ]),
+                    Fieldset::make('Representante legal')->columns(3)
+                        ->visible(fn (Get $get) => self::rules()->requiresLegalRepresentative($get('counterparty'), $get('person_type')))
+                        ->schema([
+                            TextInput::make('legal_representative_name')->label('Nombre completo')->required()->maxLength(255)->columnSpan(2)
+                                ->validationAttribute('nombre del representante legal')
+                                ->helperText('Tal como aparece en el certificado de existencia y representación legal.'),
+                            TextInput::make('legal_representative_identification')->label('Número de identificación')->required()->maxLength(50)
+                                ->validationAttribute('identificación del representante legal')
+                                ->helperText('Número de documento, sin puntos, guiones ni espacios.'),
+                        ]),
+                    Fieldset::make('Contacto y ubicación')->columns(3)->schema([
+                        TextInput::make('address')->label('Dirección')->required()->maxLength(255)->columnSpan(2)
+                            ->helperText('Dirección de residencia o domicilio principal.'),
+                        TextInput::make('city')->label('Ciudad')->required()->maxLength(255)
+                            ->helperText('Ciudad de la dirección.'),
+                        TextInput::make('phone_1')->label('Teléfono 1')->tel()->maxLength(50)
+                            ->helperText('Número de contacto principal (opcional).'),
+                        TextInput::make('phone_2')->label('Teléfono 2')->tel()->maxLength(50)
+                            ->helperText('Otro número de contacto (opcional).'),
+                    ]),
                 ]),
             Section::make('Miembros adicionales')->columnSpanFull()
                 ->description('Representantes legales, accionistas, junta directiva, etc.')

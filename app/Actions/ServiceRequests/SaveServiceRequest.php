@@ -35,7 +35,7 @@ class SaveServiceRequest
 
     /**
      * Datos del formulario: type_service, type_document, identification_number, name_of_the_evaluated,
-     * person_type, counterparty, counterparty_detail, workstation, phone_1, phone_2, address, city,
+     * person_type, counterparty, counterparty_detail, legal_representative_name, legal_representative_identification, workstation, phone_1, phone_2, address, city,
      * customer_comment, members (lista de type_document, identification_number, name, role) y documents
      * ({clave del catálogo document_kinds: ruta ya guardada en el disco de documentos}).
      *
@@ -81,6 +81,7 @@ class SaveServiceRequest
                 'name_of_the_evaluated' => mb_strtoupper(trim($data['name_of_the_evaluated'])),
                 'workstation' => filled($data['workstation'] ?? null) ? mb_strtoupper(trim($data['workstation'])) : null,
                 'counterparty_detail' => $this->rules->counterpartyRequiresDetail($data['counterparty']) ? ($data['counterparty_detail'] ?? null) : null,
+                ...$this->legalRepresentative($data),
             ])->save();
 
             // Solo se reemplaza el tipo de documento en el que se subió un archivo nuevo; los demás se conservan.
@@ -151,6 +152,8 @@ class SaveServiceRequest
             $identification[] = "max:{$max}";
         }
 
+        $legalRepresentative = $this->rules->requiresLegalRepresentative($data['counterparty'] ?? null, $data['person_type'] ?? null);
+
         $rules = [
             'type_service' => ['required', Rule::in(array_keys($this->rules->serviceTypeOptions($owner)))],
             'type_document' => ['required', Rule::in(CatalogItem::values(Catalog::DocumentTypes))],
@@ -159,10 +162,12 @@ class SaveServiceRequest
             'person_type' => ['required', Rule::in(CatalogItem::values(Catalog::PersonTypes))],
             'counterparty' => ['required', Rule::in(array_keys($this->rules->counterpartyOptions($owner, $data['type_service'] ?? null)))],
             'counterparty_detail' => [Rule::requiredIf(fn () => $this->rules->counterpartyRequiresDetail($data['counterparty'] ?? null)), 'nullable', 'string', 'max:100'],
+            'legal_representative_name' => [Rule::requiredIf($legalRepresentative), 'nullable', 'string', 'max:255'],
+            'legal_representative_identification' => [Rule::requiredIf($legalRepresentative), 'nullable', 'string', 'max:50'],
             'workstation' => ['nullable', 'string', 'max:100'],
             'phone_1' => ['nullable', 'string', 'max:50'],
             'phone_2' => ['nullable', 'string', 'max:50'],
-            'address' => ['nullable', 'string', 'max:255'],
+            'address' => ['required', 'string', 'max:255'],
             'city' => ['required', 'string', 'max:255'],
             'customer_comment' => ['nullable', 'string', 'max:5000'],
             'members' => ['nullable', 'array'],
@@ -208,5 +213,23 @@ class SaveServiceRequest
         }
 
         SendServiceRequestWebhook::dispatch($request);
+    }
+
+    /**
+     * Representante legal: solo si la contraparte lo pide para el tipo de persona; si no, se borra.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{legal_representative_name: string|null, legal_representative_identification: string|null}
+     */
+    private function legalRepresentative(array $data): array
+    {
+        if (! $this->rules->requiresLegalRepresentative($data['counterparty'] ?? null, $data['person_type'] ?? null)) {
+            return ['legal_representative_name' => null, 'legal_representative_identification' => null];
+        }
+
+        return [
+            'legal_representative_name' => mb_strtoupper(trim((string) $data['legal_representative_name'])),
+            'legal_representative_identification' => trim((string) $data['legal_representative_identification']),
+        ];
     }
 }

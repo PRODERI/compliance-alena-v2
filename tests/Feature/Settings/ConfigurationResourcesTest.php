@@ -93,6 +93,21 @@ describe('tipos de contraparte', function () {
         livewire(EditCounterpartyType::class, ['record' => $type->getKey()])
             ->assertFormFieldDisabled('name');
     });
+
+    it('Root elige para qué tipos de persona se pide el representante legal', function () {
+        actingAs(userWithRole('Root'));
+        $type = CounterpartyType::where('name', 'Empleado')->sole();
+
+        expect(CounterpartyType::where('name', 'Proveedor')->sole()->legal_representative_person_types)->toBe(['Juridica'])
+            ->and($type->legal_representative_person_types)->toBeNull();
+
+        livewire(EditCounterpartyType::class, ['record' => $type->getKey()])
+            ->fillForm(['legal_representative_person_types' => ['Juridica', 'Natural']])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        expect($type->refresh()->legal_representative_person_types)->toBe(['Juridica', 'Natural']);
+    });
 });
 
 describe('catálogos', function () {

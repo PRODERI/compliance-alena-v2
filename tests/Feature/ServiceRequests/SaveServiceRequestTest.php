@@ -9,6 +9,7 @@ use App\Jobs\SendServiceRequestWebhook;
 use App\Mail\ServiceRequests\Created;
 use App\Mail\ServiceRequests\DdiDocumentsUploaded;
 use App\Models\Company;
+use App\Models\CounterpartyType;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -41,6 +42,7 @@ function requestData(array $overrides = []): array
         'name_of_the_evaluated' => 'josé peña',
         'person_type' => 'Natural',
         'counterparty' => 'Proveedor',
+        'address' => 'Calle 1 # 2-3',
         'city' => 'Bogotá',
         'documents' => [
             'identification_document_file' => 'CONSULTORES/X/cedula.pdf',
@@ -79,6 +81,11 @@ describe('crear', function () {
             ->toThrow(ValidationException::class);
     });
 
+    it('exige la dirección del evaluado', function () {
+        expect(fn () => save(userWithRole('Standard'), requestData(['address' => ''])))
+            ->toThrow(fn (ValidationException $e) => expect($e->errors())->toHaveKey('address'));
+    });
+
     it('no acepta documentos ocultos para la contraparte', function () {
         $data = requestData();
         $data['documents']['vixor_file'] = 'vixor.pdf';
@@ -115,6 +122,8 @@ describe('crear', function () {
             'type_document' => 'NIT',
             'identification_number' => '900123456',
             'person_type' => 'Juridica',
+            'legal_representative_name' => 'ana gómez',
+            'legal_representative_identification' => '52123456',
             'members' => [
                 ['type_document' => 'Cedula de Ciudadania', 'identification_number' => '123', 'name' => 'ana', 'role' => 'representante legal '],
             ],
@@ -126,6 +135,38 @@ describe('crear', function () {
         $member = $request->members()->sole();
 
         expect($member->name)->toBe('ANA')->and($member->role)->toBe('representante legal ');
+    });
+
+    it('pide el representante legal a Cliente y Proveedor persona jurídica', function () {
+        $data = requestData(['type_document' => 'NIT', 'identification_number' => '900123456', 'person_type' => 'Juridica']);
+        $data['documents'] = ['knowledge_format_file' => 'f.pdf', 'rut_file' => 'r.pdf', 'chamber_commerce_file' => 'cc.pdf', 'identification_document_file' => 'c.pdf', 'shareholding_composition_file' => 's.pdf'];
+
+        expect(fn () => save(userWithRole('Standard'), $data))
+            ->toThrow(fn (ValidationException $e) => expect($e->errors())->toHaveKeys(['legal_representative_name', 'legal_representative_identification']));
+
+        $request = save(userWithRole('Standard'), [...$data, 'legal_representative_name' => ' ana gómez ', 'legal_representative_identification' => ' 52123456 ']);
+
+        expect($request->legal_representative_name)->toBe('ANA GÓMEZ')
+            ->and($request->legal_representative_identification)->toBe('52123456');
+    });
+
+    it('no pide ni guarda el representante legal en los demás casos', function () {
+        $request = save(userWithRole('Standard'), requestData([
+            'legal_representative_name' => 'no aplica',
+            'legal_representative_identification' => '1',
+        ]));
+
+        expect($request->person_type)->toBe('Natural')
+            ->and($request->legal_representative_name)->toBeNull()
+            ->and($request->legal_representative_identification)->toBeNull();
+    });
+
+    it('la contraparte decide para qué tipos de persona se pide el representante legal', function () {
+        CounterpartyType::query()->where('name', 'Proveedor')->update(['legal_representative_person_types' => null]);
+        $data = requestData(['type_document' => 'NIT', 'identification_number' => '900123456', 'person_type' => 'Juridica']);
+        $data['documents'] = ['knowledge_format_file' => 'f.pdf', 'rut_file' => 'r.pdf', 'chamber_commerce_file' => 'cc.pdf', 'identification_document_file' => 'c.pdf', 'shareholding_composition_file' => 's.pdf'];
+
+        expect(save(userWithRole('Standard'), $data)->legal_representative_name)->toBeNull();
     });
 
     it('quien no crea solicitudes no puede', function () {

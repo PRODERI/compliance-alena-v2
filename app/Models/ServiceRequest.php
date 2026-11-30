@@ -36,7 +36,7 @@ use Spatie\Activitylog\Support\LogOptions;
  */
 #[Fillable([
     'user_id', 'user_operador_id', 'code', 'type_service', 'name_of_the_evaluated', 'identification_number',
-    'type_document', 'person_type', 'counterparty', 'counterparty_detail', 'workstation', 'phone_1', 'phone_2', 'address', 'city',
+    'type_document', 'person_type', 'counterparty', 'counterparty_detail', 'legal_representative_name', 'legal_representative_identification', 'workstation', 'phone_1', 'phone_2', 'address', 'city',
     'customer_comment', 'operador_comment', 'operador_to_customer_comment', 'observacion',
     'ai_response', 'ai_response_status', 'result', 'is_pep', 'status',
     'intensified_at', 'intensified_reason', 'ddi_requested_docs', 'ddi_docs_uploaded_at', 'date_end_service',

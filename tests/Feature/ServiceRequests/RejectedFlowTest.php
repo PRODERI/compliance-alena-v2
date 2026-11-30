@@ -29,7 +29,7 @@ function rejectedFlowRequest(User $client): ServiceRequest
 {
     return app(SaveServiceRequest::class)->handle($client, [
         'type_service' => 'Debida Diligencia', 'type_document' => 'Cedula de Ciudadania', 'identification_number' => '1032456789',
-        'name_of_the_evaluated' => 'josé peña', 'person_type' => 'Natural', 'counterparty' => 'Proveedor', 'city' => 'Bogotá',
+        'name_of_the_evaluated' => 'josé peña', 'person_type' => 'Natural', 'counterparty' => 'Proveedor', 'address' => 'Calle 1 # 2-3', 'city' => 'Bogotá',
         'documents' => [
             'identification_document_file' => 'CONSULTORES/X/cedula.pdf',
             'rut_file' => 'CONSULTORES/X/rut.pdf',
@@ -70,7 +70,7 @@ it('al corregirla vuelve a En proceso con el mismo operador, se le avisa y todo 
     app(RejectRequest::class)->handle($operator, $request, 'Falta la firma del formato de conocimiento');
 
     $corrected = app(SaveServiceRequest::class)->handle($client, [
-        ...$request->only(['type_service', 'type_document', 'identification_number', 'name_of_the_evaluated', 'person_type', 'counterparty', 'city']),
+        ...$request->only(['type_service', 'type_document', 'identification_number', 'name_of_the_evaluated', 'person_type', 'counterparty', 'address', 'city']),
         'documents' => ['knowledge_format_file' => 'CONSULTORES/X/formato-firmado.pdf'],
     ], $request->refresh());
 
@@ -92,7 +92,7 @@ it('una rechazada sin operador (de v1) vuelve a Pendiente al corregirla y no avi
     $request->update(['status' => ServiceRequestStatus::Rejected]);
 
     $corrected = app(SaveServiceRequest::class)->handle($client, [
-        ...$request->only(['type_service', 'type_document', 'identification_number', 'name_of_the_evaluated', 'person_type', 'counterparty', 'city']),
+        ...$request->only(['type_service', 'type_document', 'identification_number', 'name_of_the_evaluated', 'person_type', 'counterparty', 'address', 'city']),
         'documents' => [],
     ], $request->refresh());
 

@@ -24,6 +24,7 @@ class ServiceRequestFactory extends Factory
             'type_document' => 'Cedula de Ciudadania',
             'person_type' => 'Natural',
             'counterparty' => 'Proveedor',
+            'address' => fake()->streetAddress(),
             'city' => fake()->city(),
             'status' => ServiceRequestStatus::Pending,
         ];

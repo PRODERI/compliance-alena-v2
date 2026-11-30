@@ -14,6 +14,9 @@
     $cards = [
         ['icon' => Heroicon::OutlinedUser, 'label' => __('ui.info_modal.person_type'), 'value' => $personType],
         ['icon' => Heroicon::OutlinedArrowsRightLeft, 'label' => __('ui.info_modal.counterparty'), 'value' => $counterparty],
+        ...(filled($request->legal_representative_name) ? [
+            ['icon' => Heroicon::OutlinedIdentification, 'label' => __('ui.info_modal.legal_representative'), 'value' => $request->legal_representative_name.' · '.$request->legal_representative_identification],
+        ] : []),
         ['icon' => Heroicon::OutlinedBriefcase, 'label' => __('ui.info_modal.workstation'), 'value' => $request->workstation],
         ['icon' => Heroicon::OutlinedMapPin, 'label' => __('ui.info_modal.city'), 'value' => $request->city],
         ['icon' => Heroicon::OutlinedPhone, 'label' => __('ui.info_modal.phone'), 'value' => implode(' · ', array_filter([$request->phone_1, $request->phone_2]))],
