@@ -15,6 +15,7 @@ use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Gate;
 
 /** Acciones de consulta que comparten Mis solicitudes y las bandejas del operador (v1: modales info e informes). */
 class RequestActions
@@ -31,6 +32,7 @@ class RequestActions
                 'documentType' => CatalogItem::labelFor(Catalog::DocumentTypes, $record->type_document),
                 'personType' => CatalogItem::labelFor(Catalog::PersonTypes, $record->person_type),
                 'documents' => self::documentItems($record, client: true),
+                'showInternalNotes' => Gate::allows('viewInternalNotes', $record),
             ]));
     }
 

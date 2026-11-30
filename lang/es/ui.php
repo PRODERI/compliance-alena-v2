@@ -265,6 +265,10 @@ return [
     ],
 
     // Ventana de información de una solicitud.
+    'internal_notes' => [
+        'label' => 'Notas internas',
+        'help' => 'Solo las ve el equipo que gestiona la solicitud; el cliente no.',
+    ],
     'info_modal' => [
         'evaluated' => 'Persona o empresa consultada',
         'status' => 'Estado',
