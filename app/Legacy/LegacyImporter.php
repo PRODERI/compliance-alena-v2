@@ -145,7 +145,7 @@ class LegacyImporter
 
         $this->each('profiles', 'id', function (Collection $rows): void {
             DB::table('profiles')->upsert($rows->map(fn (stdClass $r) => collect((array) $r)->only([
-                'id', 'user_id', 'workstation', 'department', 'mobile', 'signature_path', 'created_at', 'updated_at',
+                'id', 'user_id', 'workstation', 'department', 'mobile', 'created_at', 'updated_at',
             ])->all())->all(), ['id']);
             $this->report->written('profiles', $rows->count());
         });

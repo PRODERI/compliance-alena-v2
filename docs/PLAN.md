@@ -163,7 +163,7 @@ Principios: **conservar los UUID y los IDs enteros**, conservar `code`, conserva
 | `companies` | `companies` | Quitar `type_of_test` (tarifas de pruebas de poligrafía). `formats` está vacío en producción: no se migra. |
 | `company_services` | JSON `companies.services` | **Se conserva** (hallazgo H2): `services` guarda los servicios contratados con su tarifa, `{"Debida Diligencia": precio, "Debida Diligencia Intensificada": precio}`, en 44 empresas. Una fila por empresa y tipo de servicio, con `price`. Define qué tipos ve la empresa al crear una solicitud. |
 | `users` | `users` | Sin `operador` ni `current_team_id`. `status` → `is_active`. Conservar `password` (hash bcrypt compatible). En producción **nadie tiene 2FA** y **ningún correo está verificado** (H4): no activar la verificación de correo, o marcar `email_verified_at` en el ETL. |
-| `profiles` | `profiles` | Conservar `signature_path` (firma usada en el concepto). |
+| `profiles` | `profiles` | Sin `signature_path`: el concepto lleva un recuadro de firma electrónica, no una imagen. |
 | `company_user` | `companies_model_user` | Empresas asignadas al Oficial. |
 | `roles`, `permissions`, pivotes | spatie con UUID | **Re-sembrar** roles/permisos desde los enums usando la **matriz rol → permiso de producción** (inventario §4.6, 96 filas), sin los roles que se eliminan; migrar asignaciones usuario→rol **por nombre de rol**. Ignorar y reportar las 8 asignaciones huérfanas (H11). |
 | `counterparty_types` | igual | Sembrar **desde producción** (16 tipos, incluye `Fidelizados` y `Propietario de Vehiculos Vinculados`), no desde el seeder del repo. |

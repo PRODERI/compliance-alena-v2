@@ -30,7 +30,7 @@ class StagingAnonymize extends Command
         'companies' => ['name' => 'name', 'nit' => 'id_number', 'email' => 'email', 'phone' => 'phone', 'address' => 'text', 'contract' => 'null'],
         'users' => ['name' => 'name', 'lastname' => 'name', 'email' => 'email', 'profile_photo_path' => 'null', 'remember_token' => 'null',
             'app_authentication_secret' => 'null', 'app_authentication_recovery_codes' => 'null'],
-        'profiles' => ['mobile' => 'phone', 'signature_path' => 'null'],
+        'profiles' => ['mobile' => 'phone'],
         'service_requests' => ['name_of_the_evaluated' => 'name', 'identification_number' => 'id_number', 'phone_1' => 'phone', 'phone_2' => 'phone',
             'address' => 'text', 'customer_comment' => 'text', 'operador_comment' => 'text', 'operador_to_customer_comment' => 'text',
             'observacion' => 'text', 'ai_response' => 'null', 'intensified_reason' => 'text', 'ddi_requested_docs' => 'text',

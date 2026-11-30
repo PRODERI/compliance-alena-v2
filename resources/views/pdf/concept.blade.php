@@ -52,12 +52,14 @@
 
         .closing { width: 100%; border-collapse: collapse; margin-top: 12px; page-break-inside: avoid; }
         .closing td { vertical-align: bottom; }
-        .sign { text-align: center; width: 55%; }
-        .sign img { max-height: 46px; max-width: 180px; }
-        .sign .line { border-top: 1px solid #33414f; width: 200px; margin: 2px auto 4px auto; }
-        .sign .name { font-weight: bold; color: {{ $colors['navy'] }}; }
-        .sign .role { font-size: 8px; color: #4e5a67; }
-        .sign .signed { margin-top: 3px; font-size: 6.5px; color: #6b7682; }
+        .sign { width: 55%; padding-right: 12px; }
+        .sign .box { border: 1px solid {{ $colors['navy'] }}; border-radius: 10px; padding: 8px 10px; text-align: center; }
+        .sign .name { font-size: 10px; font-weight: bold; color: {{ $colors['navy'] }}; }
+        .sign .info { font-size: 7.5px; color: #6b7682; }
+        .sign .line { border-top: 1.5px solid {{ $colors['navy'] }}; width: 200px; margin: 8px auto 6px auto; }
+        .sign .badge { display: inline-block; padding: 2px 8px; border-radius: 8px; font-size: 6.5px; font-weight: bold; letter-spacing: 0.5px; text-transform: uppercase; color: #fff; background-color: #10b981; }
+        .sign .signed { margin-top: 4px; font-size: 7px; color: #6b7682; }
+        .sign .signed strong { color: #4e5a67; }
         .verify table { margin-left: auto; border-collapse: separate; border: 1px solid #e6eaef; border-radius: 12px; padding: 8px 10px; }
         .verify td { vertical-align: middle; padding: 0 0 0 8px; }
         .verify img { width: 64px; height: 64px; }
@@ -156,11 +158,15 @@
     <tr>
         <td class="sign">
             @if ($signer)
-                @if ($signature)<img src="{{ $signature }}" alt="">@endif
-                <div class="line"></div>
-                <div class="name">{{ mb_strtoupper($signer->fullName()) }}</div>
-                <div class="role">{{ __('concept.signer_role') }}</div>
-                <div class="signed">{{ __('concept.signed_electronically', ['date' => $signedAt]) }}</div>
+                <div class="box">
+                    <div class="name">{{ $signer->fullName() }}</div>
+                    <div class="info">@if (filled($signer->profile?->workstation)){{ $signer->profile->workstation }} · @endif{{ __('concept.signer_role') }}</div>
+                    <div class="info">{{ $signer->email }}</div>
+                    <div class="line"></div>
+                    <span class="badge">&#10003; {{ __('concept.signed_badge') }}</span>
+                    <div class="signed"><strong>{{ __('concept.signed_on') }}:</strong> {{ $signedAt }}</div>
+                    <div class="signed"><strong>{{ __('concept.verification') }}:</strong> {{ $verification->code }}</div>
+                </div>
             @endif
         </td>
         <td class="verify">

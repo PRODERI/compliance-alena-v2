@@ -10,12 +10,12 @@ use App\Services\Concepts\ConceptVerifications;
 use Barryvdh\DomPDF\Facade\Pdf;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Concepto de debida diligencia en PDF (v1: ConceptPdfService). Lo firma el oficial de cumplimiento que la
- * empresa del cliente tiene como firmante (Clientes → Oficiales de cumplimiento); si no tiene o el oficial no
- * cargó su firma, el operador que cerró la solicitud, como en v1. Texto y color por resultado salen del
+ * empresa del cliente tiene como firmante (Clientes → Oficiales de cumplimiento); si no tiene o el oficial está
+ * inactivo, el operador que cerró la solicitud, como en v1. La firma es un recuadro de firma electrónica con los
+ * datos del firmante (como en las actas), no una imagen cargada en el perfil. Texto y color por resultado salen del
  * catálogo de resultados; la fecha de verificación es la del cierre. Cada concepto lleva un código de
  * verificación con QR hacia la página pública /verificar.
  */
@@ -29,7 +29,7 @@ class ConceptPdf
     public function render(ServiceRequest $request): string
     {
         $request->loadMissing(['operator.profile', 'user.company.conceptSigner.profile']);
-        [$signer, $signature] = $this->signer($request);
+        $signer = $this->signer($request);
 
         $timezone = (string) config('compliance.display_timezone');
         $result = CatalogItem::item(Catalog::Results, $request->result);
@@ -66,7 +66,6 @@ class ConceptPdf
                 trim(strip_tags((string) $request->operador_to_customer_comment)),
             ])),
             'signer' => $signer,
-            'signature' => $signature,
             'verification' => $verification,
             'verifyHost' => preg_replace('#^https?://#', '', route('concepts.verify')),
             'qr' => (new QRCode(new QROptions(['outputBase64' => true, 'scale' => 6])))->render($verifyUrl),
@@ -91,32 +90,11 @@ class ConceptPdf
         return "Concepto_{$request->code}.pdf";
     }
 
-    /**
-     * Quién firma y su firma: el oficial firmante de la empresa (activo y con firma cargada) o, si no, el operador.
-     *
-     * @return array{0: User|null, 1: string|null}
-     */
-    private function signer(ServiceRequest $request): array
+    /** Quién firma: el oficial firmante de la empresa (activo) o, si no, el operador. */
+    private function signer(ServiceRequest $request): ?User
     {
         $officer = $request->user?->company?->conceptSigner;
 
-        if ($officer?->is_active && ($signature = $this->signature($officer)) !== null) {
-            return [$officer, $signature];
-        }
-
-        return [$request->operator, $request->operator ? $this->signature($request->operator) : null];
-    }
-
-    /** Firma del perfil en base64 (data URI), si está cargada. */
-    private function signature(User $user): ?string
-    {
-        $path = $user->profile?->signature_path;
-        $disk = Storage::disk(config('compliance.signatures.disk'));
-
-        if (! $path || ! $disk->exists($path)) {
-            return null;
-        }
-
-        return 'data:'.$disk->mimeType($path).';base64,'.base64_encode((string) $disk->get($path));
+        return $officer?->is_active ? $officer : $request->operator;
     }
 }
