@@ -554,7 +554,7 @@
         "knowledge_format_file": "required",
         "statement_income_file": "hidden",
         "bank_certification_file": "hidden",
-        "credit_application_file": "required",
+        "credit_application_file": "optional",
         "commercial_references_file": "hidden",
         "identification_document_file": "required",
         "shareholding_composition_file": "hidden"
@@ -569,7 +569,7 @@
         "knowledge_format_file": "optional",
         "statement_income_file": "hidden",
         "bank_certification_file": "hidden",
-        "credit_application_file": "required",
+        "credit_application_file": "optional",
         "commercial_references_file": "hidden",
         "identification_document_file": "required",
         "shareholding_composition_file": "hidden"
