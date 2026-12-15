@@ -27,18 +27,17 @@ class ThinCommandsAndScheduleTest extends ServiceTestCase
         $this->assertSame('Tickets liberados: 0', trim(Artisan::output()));
     }
 
-    public function test_programacion_de_los_cinco_comandos_y_backups_intactos(): void
+    public function test_programacion_de_los_cuatro_comandos_y_backups_intactos(): void
     {
         $events = collect(app(Schedule::class)->events());
         $support = $events->filter(fn ($e) => str_contains($e->command, 'support:'));
 
-        $this->assertCount(5, $support);
+        $this->assertCount(4, $support);
 
         $expected = [
             'support:close-expired' => '*/10 * * * *',
             'support:send-close-reminders' => '0 * * * *',
             'support:escalate-unassigned' => '*/30 * * * *',
-            'support:unassigned-digest' => '0 * * * *',
             'support:release-orphans' => '0 0 * * *',
         ];
 

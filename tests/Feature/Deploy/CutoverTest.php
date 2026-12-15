@@ -78,7 +78,7 @@ it('los comandos de soporte se pueden apagar mientras v1 los siga corriendo', fu
         ->filter(fn ($event) => str_contains((string) $event->command, 'support:'))
         ->filter(fn ($event) => $event->filtersPass(app()));
 
-    expect($support())->toHaveCount(5);
+    expect($support())->toHaveCount(4);
 
     config(['support.scheduler_enabled' => false]);
     expect($support())->toHaveCount(0);
