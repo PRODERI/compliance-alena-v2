@@ -392,17 +392,13 @@ class TicketNotificationServiceTest extends ServiceTestCase
         Mail::assertNothingQueued();
     }
 
-    public function test_unassigned_digest_y_orphaned_van_a_agentes_y_supervisores(): void
+    public function test_orphaned_va_a_agentes_y_supervisores(): void
     {
         $agent = $this->makeAgent();
         $manager = $this->makeManager();
         $this->withPermissions($this->makeUser(), [SupportPermission::REPORTS]);
         $tickets = collect([$this->ticket(), $this->ticket()]);
 
-        $this->service->unassignedDigest($tickets);
-        $this->assertSentOnly([$agent, $manager]);
-
-        Mail::fake();
         $this->service->ticketsOrphaned($tickets);
         $this->assertSentOnly([$agent, $manager]);
         $this->assertStringContainsString($tickets[0]->code, $this->body($this->sent()[$agent->email]));
@@ -413,7 +409,7 @@ class TicketNotificationServiceTest extends ServiceTestCase
         $agent = $this->makeAgent();
         $tickets = collect(range(1, 55))->map(fn () => $this->ticket());
 
-        $this->service->unassignedDigest($tickets);
+        $this->service->ticketsOrphaned($tickets);
 
         $lines = $this->sent()[$agent->email]->lines;
         $this->assertCount(1 + 50 + 1, $lines);
@@ -515,7 +511,7 @@ class TicketNotificationServiceTest extends ServiceTestCase
         $ticket = $ticket->fresh();
 
         $this->runAll($ticket);
-        $this->service->unassignedDigest(collect([$ticket]));
+        $this->service->ticketsOrphaned(collect([$ticket]));
 
         $mails = $this->allQueued();
         $this->assertNotEmpty($mails);

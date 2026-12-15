@@ -14,7 +14,6 @@ $support = fn () => (bool) config('support.scheduler_enabled');
 Schedule::command('support:close-expired')->everyTenMinutes()->when($support)->withoutOverlapping()->onOneServer();
 Schedule::command('support:send-close-reminders')->hourly()->when($support)->withoutOverlapping()->onOneServer();
 Schedule::command('support:escalate-unassigned')->everyThirtyMinutes()->when($support)->withoutOverlapping()->onOneServer();
-Schedule::command('support:unassigned-digest')->hourly()->when($support)->withoutOverlapping()->onOneServer();
 Schedule::command('support:release-orphans')->daily()->when($support)->withoutOverlapping()->onOneServer();
 
 Schedule::command('assistant:prune')->dailyAt('03:30')->onOneServer();

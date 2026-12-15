@@ -208,20 +208,6 @@ class TicketNotificationService
         ));
     }
 
-    /**
-     * A los agentes: resumen horario de tickets que siguen sin asignar.
-     *
-     * @param  Collection<int, mixed>  $tickets
-     */
-    public function unassignedDigest(Collection $tickets): void
-    {
-        $this->safely(fn () => $this->summary(
-            $this->team([SupportPermission::AGENT, SupportPermission::MANAGE]), $tickets,
-            '[Soporte] Resumen de tickets sin asignar', 'Tickets sin asignar',
-            'Estos tickets siguen sin asignar:'
-        ));
-    }
-
     /** A los supervisores: un ticket superó el máximo de reaperturas. */
     public function tooManyReopens(Ticket $ticket): void
     {
